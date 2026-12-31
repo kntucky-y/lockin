@@ -34,3 +34,15 @@ test("fits a phone, with a toggle big enough to tap", async ({ page }) => {
   expect(box?.width).toBeGreaterThanOrEqual(44);
   expect(box?.height).toBeGreaterThanOrEqual(44);
 });
+
+test("stops endless animations, such as a busy spinner, under reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  // No page shows a busy button yet, so the element stands in for its spinner.
+  const count = await page.evaluate(() => {
+    const spinner = document.body.appendChild(document.createElement("span"));
+    spinner.style.animation = "spin 1s linear infinite";
+    return getComputedStyle(spinner).animationIterationCount;
+  });
+  expect(count).toBe("1");
+});
