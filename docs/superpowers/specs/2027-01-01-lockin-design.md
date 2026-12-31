@@ -1,4 +1,4 @@
-# Woolgather design
+# Lockin design
 
 Date: 1 January 2027
 Status: reviewed once, then revised for Kent's feedback: no Supabase, page buttons beside the page, and motion like
@@ -12,7 +12,7 @@ words. When there is no PDF, he types keywords in class and explains them later.
 those notes before an exam.
 
 Today those steps live in different places, and it is hard to see how much of a PDF is still
-unstudied. Woolgather keeps the reading, the explaining and the reviewing on one screen.
+unstudied. Lockin keeps the reading, the explaining and the reviewing on one screen.
 
 **It works if** Kent can take a real lecture PDF from import to reviewed without leaving the app, and
 can see at any moment which pages he has not studied.
@@ -385,7 +385,7 @@ A note becomes due on the day its meaning is first written. Clearing the meaning
 - **Server-only keys:** the database address, the storage key and the sign-in cookie secret are environment
   variables without a public prefix. `.env.example` lists their names only.
 - **Who can use it:** Google can sign anyone in, so the server also checks a short list of allowed emails kept in
-  an environment variable. Anyone else sees "Woolgather is private for now." Opening it to classmates needs a
+  an environment variable. Anyone else sees "Lockin is private for now." Opening it to classmates needs a
   storage limit for each person and a "Delete my account" button. Both are left out for now.
 - **Deleting an account** means deleting its files first, then its rows, then the user.
 - **PDF contents are untrusted.** They are drawn on a canvas by PDF.js with scripting off, never opened as a

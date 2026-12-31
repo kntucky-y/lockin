@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Woolgather final UI</title>
-<meta name="claude:search" content="Clickable mockup of Woolgather, a study app for school. Read a PDF beside your notes, highlight text and explain it in your own words, type class keywords, mark each page as understood and review your notes as cards. Clean and neutral like NotebookLM and Notion, with light and dark themes.">
-<script>{let t;try{t=localStorage.getItem('woolgather-theme')}catch{}
+<title>Lockin final UI</title>
+<meta name="claude:search" content="Clickable mockup of Lockin, a study app for school. Read a PDF beside your notes, highlight text and explain it in your own words, type class keywords, mark each page as understood and review your notes as cards. Clean and neutral like NotebookLM and Notion, with light and dark themes.">
+<script>{let t;try{t=localStorage.getItem('lockin-theme')}catch{}
 document.documentElement.dataset.theme=t||document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
 <style>
@@ -146,10 +146,10 @@ function paint() {
   $('#dock').hidden = S.view !== 'study' || !d.pages; app.dataset.tab = S.tab; top.className = '';
   if (S.view === 'signin') {
     top.innerHTML = `<span class="push"></span>${themeBtn()}`; app.className = 'enter';
-    app.innerHTML = '<h1>Woolgather</h1><p>Read, explain and review your class notes and PDFs in one place.</p><button type="button" class="main" data-view="library">Continue with Google</button>'; return;
+    app.innerHTML = '<h1>Lockin</h1><p>Read, explain and review your class notes and PDFs in one place.</p><button type="button" class="main" data-view="library">Continue with Google</button>'; return;
   }
   if (S.view === 'library') {
-    top.className = 'lib-h'; top.innerHTML = `<b>Woolgather</b><form role="search"><input id="search" type="search" class="box" aria-label="Search your notes" placeholder="Search your notes" value="${esc(S.q)}"></form>${themeBtn()}<button type="button" data-view="signin">Sign out</button>`;
+    top.className = 'lib-h'; top.innerHTML = `<b>Lockin</b><form role="search"><input id="search" type="search" class="box" aria-label="Search your notes" placeholder="Search your notes" value="${esc(S.q)}"></form>${themeBtn()}<button type="button" data-view="signin">Sign out</button>`;
     app.className = 'library'; app.innerHTML = `<nav class="subjects" aria-label="Subjects">${subjects.map((s, i) => `<button type="button" class="${s.c}" data-sub="${i}" ${i === S.sub ? 'aria-current="true"' : ''}><i class="dot"></i>${s.n}</button>`).join('')}</nav><section class="pane"><div class="scroll"><div class="shelf"></div></div></section>`;
     drawShelf(); return;
   }
@@ -318,7 +318,7 @@ function check(f) {
 }
 $('#file').onchange = e => check(e.target.files[0]);
 $('#import').addEventListener('dragover', e => e.preventDefault()); $('#import').addEventListener('drop', e => { e.preventDefault(); check(e.dataTransfer.files[0]); });
-new MutationObserver(() => { try { localStorage.setItem('woolgather-theme', document.documentElement.dataset.theme); } catch {} const b = $('#theme'); if (b) b.textContent = document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+new MutationObserver(() => { try { localStorage.setItem('lockin-theme', document.documentElement.dataset.theme); } catch {} const b = $('#theme'); if (b) b.textContent = document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 let was = phone(); addEventListener('resize', () => { if (phone() !== was) { was = phone(); if (!was && S.tab === 'pdf') S.tab = 'notes'; draw(); } });
 draw();
 console.assert(nextStep(4, true) === 4 && nextStep(3, false) === 0 && DAYS[nextStep(1, true)] === 3, 'schedule');

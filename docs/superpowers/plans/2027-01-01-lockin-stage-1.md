@@ -1,4 +1,4 @@
-# Woolgather Stage 1 (Read and Note) Implementation Plan
+# Lockin Stage 1 (Read and Note) Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,13 +8,13 @@
 
 **Tech Stack:** Next.js 16.5.2, React 19.3.1, TypeScript 6.0.3 strict, Tailwind 4.3.5, zod 4.6.7, Neon (`@neon/auth` 0.10.1, `@neondatabase/serverless` 1.2.2), `@aws-sdk/*` 3.1200.0, `react-pdf` 11.1.0, Vitest 5.1.2, Playwright 1.66.0.
 
-**Spec:** `docs/superpowers/specs/2027-01-01-woolgather-design.md`. Clickable reference for layout, copy and motion: `final.html`.
+**Spec:** `docs/superpowers/specs/2027-01-01-lockin-design.md`. Clickable reference for layout, copy and motion: `final.html`.
 
 **Not in this plan:** stage 2 (Review) and stage 3 (scanned pages) each get their own plan. In stage 1 the Review tab, "Review 6 due" and every review control stay out of the UI. The `step` and `due_on` columns exist from the start so stage 2 needs no backfill.
 
 ## Global Constraints
 
-- Project folder: `~/Projects/Woolgather`. `.nvmrc` says 24 as in SantaCircle; the Mac's Node 22.24 also satisfies every package. npm, `save-exact=true`, lockfile committed.
+- Project folder: `~/Projects/Lockin`. `.nvmrc` says 24 as in SantaCircle; the Mac's Node 22.24 also satisfies every package. npm, `save-exact=true`, lockfile committed.
 - The only runtime packages are `next`, `react`, `react-dom`, `server-only`, `zod`, `react-pdf`, `@neon/auth`, `@neondatabase/serverless`, `@aws-sdk/client-s3`, `@aws-sdk/s3-presigned-post`, `@aws-sdk/s3-request-presigner`. Anything else needs Kent's OK first.
 - No `any`. No `@ts-ignore` or `@ts-expect-error` without a reason. Tailwind utilities and tokens only, no hex in components.
 - Read the matching guide in `node_modules/next/dist/docs/` before writing Next.js code.
@@ -27,7 +27,7 @@
 - Ask Kent before: creating the GitHub repository, running a migration, deploying.
 - Logs never hold note text, file names, words looked up or email addresses.
 - `scripts/` run with plain `node`, so they import nothing from `src/`.
-- Tests that touch Neon use `.env.test.local` only. From Task 2 (db) and Task 3 (e2e), their configs refuse to start unless `WOOLGATHER_TEST=yes` (set only in that file) and every env name above is present, because Next.js would quietly fill a missing one from the real `.env.local`.
+- Tests that touch Neon use `.env.test.local` only. From Task 2 (db) and Task 3 (e2e), their configs refuse to start unless `LOCKIN_TEST=yes` (set only in that file) and every env name above is present, because Next.js would quietly fill a missing one from the real `.env.local`.
 - In every task, write the tests first and see them fail for the expected reason before implementing.
 - Every task ends with `npm run lint && npm run typecheck && npm test` passing.
 
@@ -43,12 +43,12 @@
 
 Claude can't do these, because they create accounts and keys. Nothing here gets pasted into chat.
 
-1. Create a Neon project named `woolgather` in **AWS Singapore**, and turn on Better Auth for it.
+1. Create a Neon project named `lockin` in **AWS Singapore**, and turn on Better Auth for it.
 2. In Settings, Better Auth: turn **off** "Sign-up with Email". Keep Google on.
 3. Create a private bucket named `pdfs`, and a storage credential with read and write.
 4. Create a branch named `test`. On that branch only, turn "Sign-up with Email" **on**, so tests can sign in without Google.
-5. Fill in `.env.local` (main branch) and `.env.test.local` (test branch) from `.env.example`. Add `WOOLGATHER_TEST=yes` to the test file only.
-6. After the first migration, give the limited role a password in Neon's SQL editor on both branches, then put its address in `DATABASE_URL`: `alter role woolgather_app with login password '<a long random password>'`.
+5. Fill in `.env.local` (main branch) and `.env.test.local` (test branch) from `.env.example`. Add `LOCKIN_TEST=yes` to the test file only.
+6. After the first migration, give the limited role a password in Neon's SQL editor on both branches, then put its address in `DATABASE_URL`: `alter role lockin_app with login password '<a long random password>'`.
 
 ## File Structure
 
@@ -97,10 +97,10 @@ export type StudyData = { doc: Doc; subject: Subject; notes: Note[]; marks: Page
 
 Also `limits.ts` (`MAX_FILE_BYTES`, `TOTAL_BYTES`, `MAX_RECTS`), and `Button`, `Field`, `Dialog`, `Toast` with an optional `action: { label: string; onClick: () => void }`. A toast with an action stays for 8 seconds, others for 3.5.
 
-- [ ] **Step 1:** `git init` in `~/Projects/Woolgather`, move the `docs` folder and `final.html` (as `docs/final.html`) in. Commit `docs: add design spec and stage 1 plan`.
+- [ ] **Step 1:** `git init` in `~/Projects/Lockin`, move the `docs` folder and `final.html` (as `docs/final.html`) in. Commit `docs: add design spec and stage 1 plan`.
 - [ ] **Step 2:** Add `package.json` with the pinned versions above and scripts `dev`, `build`, `start`, `lint`, `typecheck` (`next typegen && tsc --noEmit`), `test`, `test:db`, `test:e2e` (both load `.env.test.local` with `node --env-file-if-exists`), `migrate` (`.env.local`) and `migrate:test` (`.env.test.local`). Run `npm install`, then `npm audit`. Report any high or critical finding to Kent. Commit.
 - [ ] **Step 3:** Add a plain `src/app/page.tsx` with the app name and the theme toggle. Task 3 replaces it. Write the failing e2e test `theme.spec.ts`: with a dark system setting, `html` has class `dark` before first paint; pressing the toggle gives light; a reload keeps light; `document.body.scrollWidth` equals 375 at 375px.
-- [ ] **Step 4:** Add the tokens from spec section 6 to `globals.css` on `:root` and `.dark`, mapped with `@theme inline`, plus `--ease-soft: cubic-bezier(0.22, 1, 0.36, 1)` and the reduced-motion block from Stillwater. Load Onest with `next/font`. `THEME_KEY` is `woolgather-theme`. The toggle cross-fades in 520 ms with `document.startViewTransition` when it exists and motion is allowed.
+- [ ] **Step 4:** Add the tokens from spec section 6 to `globals.css` on `:root` and `.dark`, mapped with `@theme inline`, plus `--ease-soft: cubic-bezier(0.22, 1, 0.36, 1)` and the reduced-motion block from Stillwater. Load Onest with `next/font`. `THEME_KEY` is `lockin-theme`. The toggle cross-fades in 520 ms with `document.startViewTransition` when it exists and motion is allowed.
 - [ ] **Step 5:** Build the policy in `src/lib/security-policy.ts` as `contentSecurityPolicy(options: { isDev: boolean; storageEndpoint?: string; authBaseUrl?: string }): string`, unit-tested first: with both addresses, only their origins appear, in `connect-src` and `form-action`; with neither, no empty entry appears; `'unsafe-eval'` only in dev. `next.config.ts` security headers as in SantaCircle, with these changes to the policy: `connect-src 'self'` plus the origin of `STORAGE_ENDPOINT`; `script-src` adds `'wasm-unsafe-eval'`; `worker-src 'self' blob:`; `img-src 'self' data: blob:`; `form-action 'self'` plus the origin of `NEON_AUTH_BASE_URL` and `https://accounts.google.com`. A missing address adds nothing, since Task 1 runs before the Neon setup. `vercel.json` region is `sin1`.
 - [ ] **Step 6:** Run `npm run test:e2e -- theme`. Expected: PASS. Commit tokens, theme, headers and UI parts as separate commits.
 
@@ -123,7 +123,7 @@ export async function getStudy(owner: string, documentId: string): Promise<Study
 `asOwner` runs one `sql.transaction([...])` whose first query is ``sql`select set_config('app.user_id', ${owner}, true)` `` and returns the results without that first entry.
 
 - [ ] **Step 1:** Write `0001_tables.sql` from spec section 8. Decisions the spec leaves open: ids are `uuid`; `owner` is `text`; `subjects` and `documents` have `unique (id, owner)`, and children use composite foreign keys `(subject_id, owner)` and `(document_id, owner)` with `on delete cascade`; colours are `check (color in ('yellow','blue','pink'))`; `file_size` is `integer`; pages are `between 1 and 5000`; `rects` is checked with `jsonb_array_length(rects) between 1 and 50`. Index every foreign key.
-- [ ] **Step 2:** Write `0002_access.sql`: `create role woolgather_app nologin nobypassrls`, grant it usage and `select, insert, update, delete` on the four tables only, enable row security on all four, and one policy per table for all commands: `using (owner = current_setting('app.user_id', true)) with check (owner = current_setting('app.user_id', true))`.
+- [ ] **Step 2:** Write `0002_access.sql`: `create role lockin_app nologin nobypassrls`, grant it usage and `select, insert, update, delete` on the four tables only, enable row security on all four, and one policy per table for all commands: `using (owner = current_setting('app.user_id', true)) with check (owner = current_setting('app.user_id', true))`.
 - [ ] **Step 3:** Write `scripts/migrate.ts`: reads `DATABASE_URL_OWNER`, connects with the driver's `Pool` (its `neon()` form can't run a file of several statements), applies files not yet in a `migrations` table, each in its own transaction, and prints file names only.
 - [ ] **Step 4:** Write the failing db test. In `vitest.config.ts`, alias `server-only` to its own `empty.js`, or importing `db.ts` throws. Each test creates two random owner ids and deletes its rows at the end.
 
@@ -160,7 +160,7 @@ export async function signInAs(page: Page, name: string): Promise<{ userId: stri
 - [ ] **Step 1:** Write the failing unit test for `isAllowed`: listed and verified is true; **listed but not verified is false**; unlisted is false; case and spaces in the list don't matter; an empty list allows nobody.
 - [ ] **Step 2:** Implement it, plus `auth.ts` with `createNeonAuth({ baseUrl, cookies: { secret }, logLevel: "error" })`.
 - [ ] **Step 3:** `proxy.ts` uses `auth.middleware({ loginUrl: "/sign-in", publicRoutes: ["/sign-in", "/private"] })` and matches everything except `_next`, `pdfjs`, icons and `/api`. The page Google returns to must be matched, because `@neon/auth` finishes the sign-in inside its middleware. Routes check the viewer themselves.
-- [ ] **Step 4:** Sign-in page and actions as in SantaCircle's `actions/auth.ts`, using `auth.signIn.social({ provider: "google", callbackURL: "/" })`. Failure copy: "Google sign-in didn't finish. Try again." `/private` reads "Woolgather is private for now." with Sign out. Both pages carry the theme toggle. Remove Task 1's plain page, and point `theme.spec.ts` at `/sign-in`.
+- [ ] **Step 4:** Sign-in page and actions as in SantaCircle's `actions/auth.ts`, using `auth.signIn.social({ provider: "google", callbackURL: "/" })`. Failure copy: "Google sign-in didn't finish. Try again." `/private` reads "Lockin is private for now." with Sign out. Both pages carry the theme toggle. Remove Task 1's plain page, and point `theme.spec.ts` at `/sign-in`.
 - [ ] **Step 5:** `signInAs(page, name)` uses `<name>@example.test`, one name per test so tests can run side by side. With `DATABASE_URL_OWNER` it deletes that user and their rows left from an earlier run, signs them up through `/api/auth/sign-up/email` with a random password, sets `"emailVerified" = true` in `neon_auth.user`, then signs in again, because the session cookie remembers the old value for 5 minutes. All names live in `tests/e2e/names.ts`, which the Playwright config joins into `ALLOWED_EMAILS`. It refuses any app address except localhost.
 - [ ] **Step 6:** E2e: signed out, `/` goes to `/sign-in`; an allowed verified user sees the Library; **an allowed but unverified user sees `/private`**; `POST /api/changes` signed out answers 401 (add this last one in Task 5). Run, expect PASS, commit.
 - [ ] **Step 7:** By hand with Kent: one real Google sign-in on localhost.
@@ -232,7 +232,7 @@ export function applyPending(data: StudyData, changes: Change[]): StudyData;
 export function useAutosave(): { push: (change: Change, delayMs?: number) => void; status: SaveStatus; outbox: Outbox }; // context set in (app)/layout
 ```
 
-Storage design: every change is its own `localStorage` entry, keyed `woolgather:${userId}:${sequence}`, so two tabs never overwrite each other's list. A new change removes older waiting entries for the same note or page once it is written. `delayMs` postpones the next send, and a send then takes everything waiting, in order. Sending holds `navigator.locks.request("woolgather-send")`, so only one tab sends at a time.
+Storage design: every change is its own `localStorage` entry, keyed `lockin:${userId}:${sequence}`, so two tabs never overwrite each other's list. A new change removes older waiting entries for the same note or page once it is written. `delayMs` postpones the next send, and a send then takes everything waiting, in order. Sending holds `navigator.locks.request("lockin-send")`, so only one tab sends at a time.
 
 - [ ] **Step 1:** Failing outbox tests, with fake timers and a fake storage:
   - a pushed change is in storage before `send` is called, and leaves only after `ok`
@@ -294,7 +294,7 @@ export function makePdf(pages: string[][]): Uint8Array;   // plain PDF 1.4, Helv
 - [ ] **Step 4:** Implement storage and actions. `startUpload` may be called again with the same id while the row isn't ready, which is how Try again works. The path is built from the session's user, never from input.
 - [ ] **Step 5:** `deleteDocument(id)` and `deleteSubject(id)`: files first, then rows. A failed file delete leaves the row and says "Couldn't delete it. Try again." Both ask first, naming what goes ("Delete Operating systems, with 4 documents and 61 notes?"), then call `outbox.dropDocument` and drop the cached PDF.
 - [ ] **Step 6:** Import UI from spec 5.3: button and drop anywhere on the Library. The new row's strip fills from left to right with real upload progress, with Cancel. The title is the file name without `.pdf`, cut to 120 characters. A row that isn't ready and isn't uploading in this tab shows "Upload stopped. Try again." with Try again and Delete.
-- [ ] **Step 7:** `loadPdf` looks in the browser cache `woolgather-pdfs-${userId}` first, then downloads with progress and stores it. If the cache is full or blocked, it still returns the file. Sign out calls `forgetPdfs`.
+- [ ] **Step 7:** `loadPdf` looks in the browser cache `lockin-pdfs-${userId}` first, then downloads with progress and stores it. If the cache is full or blocked, it still returns the file. Sign out calls `forgetPdfs`.
 - [ ] **Step 8:** E2e: import a 3-page fixture and land on its page; import a text file and read the message; block the upload midway and see "Upload stopped", then Try again works; cancel leaves nothing behind; delete asks, then removes it; reopening makes no second request to storage. By hand: a locked PDF, and a 40 MB file on a slow connection, to confirm the 2 minute link covers the start of the upload and not all of it. If Neon cuts it off, raise the link to 15 minutes and note it in the spec. Commit per piece.
 
 ### Task 9: PDF pane, strip, marks and keys
