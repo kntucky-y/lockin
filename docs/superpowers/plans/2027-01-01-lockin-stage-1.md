@@ -34,7 +34,7 @@
 ## Review Focus
 
 1. **A highlight across two lines** must keep the space between them ("of the", not "ofthe"). Task 10.
-2. **Someone else signs in on the same browser** while the first person has unsent changes: those changes must not be sent as, or shown to, the second person. Task 6.
+2. **Someone else signs in on the same browser** while the first person has unsent changes: those changes must not be sent as, or shown to, the second person. Tasks 5 and 6.
 3. **A stranger signs up by email using Kent's address** without verifying it: they must be refused even though the address is on the allowed list. Task 3.
 4. **A change the server will never accept** (its document was deleted on another device) must not block later saves or vanish silently. Task 6.
 5. **Reopening a document with unsent changes** must show the newer unsent text, not the older saved text. Task 6.
@@ -141,7 +141,7 @@ test("a PDF needs path, page count and size together", ...);           // reject
 ```
 
 - [ ] **Step 5:** Ask Kent to approve the migration, then run `npm run migrate:test`, and have Kent set the role password there. Run `npm run test:db`. Expected: PASS. Then the same for the main branch.
-- [ ] **Step 6:** Implement `queries.ts`. Dates are selected as `::text`, so no time zone shifts them. `getStudy` returns notes in page order, then top-to-bottom by the first rect, then keywords by `created_at`. Commit migration, helper and queries separately.
+- [ ] **Step 6:** Implement `queries.ts`. `exam_on` and `due_on` are selected as `::text`, so no time zone shifts them. `created_at` is returned as `toISOString()` gives it, because notes are compared and sent back in that form. `getStudy` returns notes in page order, then top-to-bottom by the first rect, then keywords by `created_at`. Commit migration, helper and queries separately.
 
 ### Task 3: Sign-in and the private list
 
@@ -200,17 +200,17 @@ export type Change =
   | { type: "saveNote"; note: NoteInput; restore?: { step: number; dueOn: string | null } }
   | { type: "deleteNote"; id: string; documentId: string }
   | { type: "markPage"; documentId: string; page: number; state: MarkState | null };
-export const requestSchema: z.ZodType<{ change: Change; today: string }>;
+export const requestSchema: z.ZodType<{ owner: string; change: Change; today: string }>;   // owner is whose queue it came from
 export async function applyChange(owner: string, change: Change, today: string): Promise<"ok" | "gone">;
 export function sameOrigin(request: Request): boolean;   // Origin header's host equals the Host header; missing Origin is false
 ```
 
-Route answers: 204 saved, 400 bad input, 401 signed out, 403 wrong origin, 409 gone (its document or note belongs to nobody the viewer owns), 500 with no details.
+Route answers: 204 saved, 400 bad input, 401 signed out or `owner` isn't the signed-in user, 403 wrong origin, 409 gone (its document or note belongs to nobody the viewer owns), 500 with no details.
 
-- [ ] **Step 1:** Failing unit tests for the schema: rects outside 0 to 1, 51 rects, a page without rects, rects without a page, a blank term, a 4001-character meaning and an unknown type are all refused. `today` more than one day from the server's date is refused.
+- [ ] **Step 1:** Failing unit tests for the schema: rects outside 0 to 1, 51 rects, a page without rects, rects without a page, a blank term, a 4001-character meaning, a term or meaning holding `\u0000` (Postgres can't store it) and an unknown type are all refused. `today` more than one day from the server's date is refused.
 - [ ] **Step 2:** Failing db tests for `applyChange`: saving the same note twice leaves one row; saving over another owner's note id answers `gone` and changes nothing; saving to a deleted document answers `gone`; deleting twice is `ok`; `state: null` removes the mark. **Due date:** set to `today` when a meaning is first written, unchanged by later edits, null when the meaning is cleared, and `restore` puts back `step` and `dueOn` on an undo. **Order:** two keywords saved in reverse still list in the order they were typed.
 - [ ] **Step 3:** Implement. `saveNote` is one upsert, and `document_id` never changes on conflict. Foreign key failure (`23503`) and row security failure (`42501`) both map to `gone`.
-- [ ] **Step 4:** Add the signed-out 401 and wrong-origin 403 e2e checks. Run all three suites, expect PASS, commit.
+- [ ] **Step 4:** Add the signed-out 401, wrong-origin 403 and **another person's `owner` 401** e2e checks. The last one matters: a tab left open by one person must not save, or quietly drop, their changes under whoever signed in next. The route answers these itself and never redirects. Run all three suites, expect PASS, commit.
 
 ### Task 6: The save queue
 
@@ -244,7 +244,7 @@ Storage design: every change is its own `localStorage` entry, keyed `lockin:${us
   - `signed-out` keeps everything and stops trying
   - **an outbox for user B never lists, sends or clears user A's entries**
   - when storage throws (full or blocked), the change is still sent from memory
-- [ ] **Step 2:** Implement `createOutbox`. The real `send` posts `{ change, today: localToday() }` with a 10 second timeout. `today` is read when sending, so a change queued days ago isn't refused for its date. 204 is `ok`; 401 is `signed-out`; 400, 403 and 409 are `refused`; anything else is `retry`.
+- [ ] **Step 2:** Implement `createOutbox`. The real sender is `sendChange(owner: string, change: Change)`. It posts `{ owner, change, today: localToday() }` with a 10 second timeout. `today` is read when sending, so a change queued days ago isn't refused for its date. 204 is `ok`; 401 is `signed-out`; 400, 403 and 409 are `refused`; anything else is `retry`.
 - [ ] **Step 3:** Failing tests for `applyPending`: **waiting text replaces the saved text**; a waiting new note appears in the right place; a waiting delete hides its note; a waiting mark shows. Implement.
 - [ ] **Step 4:** Header status copy: "Saving", "Saved", "Not saved yet. Retrying", "Signed out. Sign in to save", and "1 change couldn't be saved" with a **Copy text** button that also clears it. Sign out waits for the queue, or warns "3 changes aren't saved yet" with "Stay" and "Sign out anyway". Commit.
 
@@ -331,7 +331,7 @@ export type PaneHandle = { goTo(page: number, options?: { glow?: boolean }): voi
 ```ts
 type Box = { left: number; top: number; width: number; height: number };
 export function toPageRects(boxes: Box[], page: Box): Rect[];
-export function cleanTerm(text: string): string;            // joins lines with one space, mends "sched-\nuling", trims, cuts at 1000
+export function cleanTerm(text: string): string;            // joins lines with one space, mends "sched-\nuling", drops \u0000, trims, cuts at 1000
 export type PageSelection = { page: number; term: string; rects: Rect[]; anchor: Box; word: string | null };
 export function readSelection(selection: Selection): PageSelection | null;
 ```
