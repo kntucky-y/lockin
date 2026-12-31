@@ -137,13 +137,16 @@ export function createOutbox({
 
   async function sendAll() {
     while (!stopped) {
+      asked = false;
       const next = entries().find((entry) => !entry.refused);
       if (!next) return;
-      asked = false;
       const result = await send(next.change).catch((): SendResult => "retry");
       if (stopped) return;
       signedOut = result === "signed-out";
-      if (signedOut) return clearTimeout(timer);
+      if (signedOut) {
+        asked = false;
+        return clearTimeout(timer);
+      }
       if (result === "retry") {
         if (asked) continue;
         const wait = RETRY_MS[failures++];
@@ -171,7 +174,10 @@ export function createOutbox({
     if (running) asked = true;
     const run = async () => {
       try {
-        if (!stopped) await sendAll();
+        // Checked again in the same step that clears `running`, so a late request isn't lost.
+        do {
+          await sendAll();
+        } while (asked && !stopped);
       } finally {
         running = undefined;
         if (!stopped) report();

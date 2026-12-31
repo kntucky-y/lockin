@@ -180,6 +180,24 @@ describe("createOutbox", () => {
     expect(outbox.pending()).toEqual([]);
   });
 
+  it.each(["ok", "retry"] as const)("sends a change pushed just as a %s send is finishing", async (first) => {
+    for (let gap = 0; gap < 10; gap++) {
+      storage.map.clear();
+      let answer: (r: SendResult) => void = () => {};
+      let calls = 0;
+      const send = () => (++calls === 1 ? new Promise<SendResult>((resolve) => (answer = resolve)) : Promise.resolve<SendResult>("ok"));
+      const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });
+      outbox.push(save("n1"));
+      await tick();
+      answer(first);
+      for (let i = 0; i < gap; i++) await null;
+      outbox.push(save("n2"));
+      await tick();
+      expect(outbox.pending(), `after ${gap} microtasks`).toEqual([]);
+      outbox.stop();
+    }
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });
