@@ -1,0 +1,49 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { requestSchema } from "@/lib/schemas";
+
+const id = "3f2b8c1e-5a47-4d0b-9c3e-1a2b3c4d5e6f";
+const rect = { x: 0.1, y: 0.2, w: 0.3, h: 0.04 };
+const note = { id, documentId: id, term: "osmosis", meaning: "", color: "yellow", page: 1, rects: [rect], createdAt: "2027-01-18T08:00:00.000Z" };
+const save = (over: object = {}) => ({ type: "saveNote", note: { ...note, ...over } });
+const ok = (change: unknown, today = "2027-01-18") => requestSchema.safeParse({ change, today }).success;
+
+beforeEach(() => vi.useFakeTimers({ now: new Date("2027-01-18T12:00:00Z") }));
+afterEach(() => vi.useRealTimers());
+
+describe("requestSchema", () => {
+  it("accepts each change", () => {
+    expect(ok(save())).toBe(true);
+    expect(ok(save({ page: null, rects: null }))).toBe(true);
+    expect(ok({ ...save(), restore: { step: 4, dueOn: null } })).toBe(true);
+    expect(ok(save({ term: "t".repeat(1000), meaning: "m".repeat(4000), rects: Array(50).fill(rect) }))).toBe(true);
+    expect(ok({ type: "deleteNote", id, documentId: id })).toBe(true);
+    expect(ok({ type: "markPage", documentId: id, page: 5000, state: null })).toBe(true);
+    expect(ok({ type: "markPage", documentId: id, page: 1, state: "got_it" })).toBe(true);
+  });
+
+  it.each([
+    ["rect below 0", save({ rects: [{ ...rect, x: -0.1 }] })],
+    ["rect above 1", save({ rects: [{ ...rect, h: 1.1 }] })],
+    ["51 rects", save({ rects: Array(51).fill(rect) })],
+    ["no rects in the list", save({ rects: [] })],
+    ["page without rects", save({ rects: null })],
+    ["rects without page", save({ page: null })],
+    ["page 0", save({ page: 0 })],
+    ["blank term", save({ term: "  " })],
+    ["long term", save({ term: "t".repeat(1001) })],
+    ["long meaning", save({ meaning: "m".repeat(4001) })],
+    ["bad id", save({ id: "1" })],
+    ["bad createdAt", save({ createdAt: "yesterday" })],
+    ["step 5", { ...save(), restore: { step: 5, dueOn: null } }],
+    ["fractional page", { type: "markPage", documentId: id, page: 1.5, state: null }],
+    ["unknown type", { type: "dropTable", id }],
+  ])("refuses %s", (_name, change) => expect(ok(change)).toBe(false));
+
+  it("accepts today only within one day of the server's date", () => {
+    expect(ok(save(), "2027-01-17")).toBe(true);
+    expect(ok(save(), "2027-01-19")).toBe(true);
+    expect(ok(save(), "2027-01-16")).toBe(false);
+    expect(ok(save(), "2027-01-20")).toBe(false);
+    expect(ok(save(), "today")).toBe(false);
+  });
+});
