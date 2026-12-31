@@ -198,6 +198,22 @@ describe("createOutbox", () => {
     }
   });
 
+  it("retries when the lock is refused", async () => {
+    let locked = true;
+    const request = async (_name: string, run: () => Promise<void>) => {
+      if (locked) throw new Error("InvalidStateError");
+      return run();
+    };
+    vi.stubGlobal("navigator", { locks: { request } });
+    const t = setup();
+    t.outbox.push(save("n1"));
+    await tick();
+    expect(t.status()?.kind).toBe("retrying");
+    locked = false;
+    await tick(2000);
+    expect(t.sent).toHaveLength(1);
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });

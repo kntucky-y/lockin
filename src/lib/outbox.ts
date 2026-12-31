@@ -186,6 +186,10 @@ export function createOutbox({
     const locks = typeof navigator === "undefined" ? undefined : navigator.locks;
     running ??= (locks ? locks.request("lockin-send", run) : Promise.resolve().then(run)).catch(() => {
       running = undefined;
+      if (stopped) return;
+      const wait = RETRY_MS[failures++];
+      if (wait) schedule(wait);
+      report();
     });
     return running;
   }
