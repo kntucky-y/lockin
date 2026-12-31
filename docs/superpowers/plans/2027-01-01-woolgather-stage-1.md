@@ -27,7 +27,7 @@
 - Ask Kent before: creating the GitHub repository, running a migration, deploying.
 - Logs never hold note text, file names, words looked up or email addresses.
 - `scripts/` run with plain `node`, so they import nothing from `src/`.
-- Tests that touch Neon use `.env.test.local` only. The db and e2e configs refuse to start unless `WOOLGATHER_TEST=yes` (set only in that file) and every env name above is present, because Next.js would quietly fill a missing one from the real `.env.local`.
+- Tests that touch Neon use `.env.test.local` only. From Task 2 (db) and Task 3 (e2e), their configs refuse to start unless `WOOLGATHER_TEST=yes` (set only in that file) and every env name above is present, because Next.js would quietly fill a missing one from the real `.env.local`.
 - In every task, write the tests first and see them fail for the expected reason before implementing.
 - Every task ends with `npm run lint && npm run typecheck && npm test` passing.
 
@@ -67,8 +67,8 @@ src/actions/auth.ts, subjects.ts, documents.ts, uploads.ts, search.ts
 src/lib/types.ts, limits.ts, schemas.ts, action-result.ts, env.ts, cn.ts, theme.ts, use-theme.ts, dates.ts
 src/lib/auth.ts, viewer.ts, allowed.ts, same-origin.ts
 src/lib/db.ts, queries.ts, changes.ts
-src/lib/storage.ts, pdf-files.ts
-src/lib/outbox.ts, use-autosave.ts, apply-pending.ts
+src/lib/storage.ts, pdf-files.ts, security-policy.ts
+src/lib/outbox.ts, use-autosave.tsx, apply-pending.ts
 src/lib/anchor.ts, strip.ts, selection.ts, define.ts
 src/components/ui/            button, field, toast, dialog, menu (from SantaCircle and Stillwater)
 src/components/library/       subject-list, document-list, import-dialog, upload-row, search-box
@@ -80,7 +80,7 @@ tests/unit, tests/db, tests/e2e, tests/fixtures/make-pdf.ts
 
 ### Task 1: Project skeleton, theme and tokens
 
-**Files:** Create the config files, `src/app/layout.tsx`, `globals.css`, `src/lib/{cn,theme,use-theme,env,limits,types,action-result}.ts`, `src/components/ui/*`, `src/components/theme-toggle.tsx`, `.env.example`, `.gitignore`, `README.md`. Test: `tests/unit/setup.test.ts`, `tests/e2e/theme.spec.ts`. Copy from `~/Projects/SantaCircle`: `tsconfig.json`, `eslint.config.mjs`, `.gitignore`, `.npmrc`, `.nvmrc`, `lib/{cn,theme,use-theme,action-result}.ts`, `ui/{button,field,toast}.tsx`. Copy from `~/Projects/OS_Scheduling`: `Modal.tsx` as `ui/dialog.tsx`, and its dialog styles.
+**Files:** Create the config files, `src/app/layout.tsx`, `globals.css`, `src/lib/{cn,theme,use-theme,env,limits,types,action-result}.ts`, `src/components/ui/*`, `src/components/theme-toggle.tsx`, `.env.example`, `.gitignore`, `README.md`. Test: `tests/unit/security-policy.test.ts`, `tests/e2e/theme.spec.ts`. Copy from `~/Projects/SantaCircle`: `tsconfig.json`, `eslint.config.mjs`, `.gitignore`, `.npmrc`, `.nvmrc`, `lib/{cn,theme,use-theme,action-result}.ts`, `ui/{button,field,toast}.tsx`. Copy from `~/Projects/OS_Scheduling`: `Modal.tsx` as `ui/dialog.tsx`, and its dialog styles.
 
 **Interfaces — Produces** (`src/lib/types.ts`):
 
@@ -95,13 +95,13 @@ export type PageMark = { page: number; state: MarkState };
 export type StudyData = { doc: Doc; subject: Subject; notes: Note[]; marks: PageMark[] };
 ```
 
-Also `limits.ts` (`MAX_FILE_BYTES`, `TOTAL_BYTES`, `MAX_RECTS`), and `Button`, `Field`, `Dialog`, `Toast` with an optional `action: { label: string; onClick: () => void }`.
+Also `limits.ts` (`MAX_FILE_BYTES`, `TOTAL_BYTES`, `MAX_RECTS`), and `Button`, `Field`, `Dialog`, `Toast` with an optional `action: { label: string; onClick: () => void }`. A toast with an action stays for 8 seconds, others for 3.5.
 
 - [ ] **Step 1:** `git init` in `~/Projects/Woolgather`, move the `docs` folder and `final.html` (as `docs/final.html`) in. Commit `docs: add design spec and stage 1 plan`.
-- [ ] **Step 2:** Add `package.json` with the pinned versions above and scripts `dev`, `build`, `start`, `lint`, `typecheck` (`next typegen && tsc --noEmit`), `test`, `test:db`, `test:e2e`, `migrate` (the last three load their env file with `node --env-file`). Run `npm install`, then `npm audit`. Report any high or critical finding to Kent. Commit.
-- [ ] **Step 3:** Write the failing e2e test `theme.spec.ts`: with a dark system setting, `html` has class `dark` before first paint; pressing the toggle gives light; a reload keeps light; `document.body.scrollWidth` equals 375 at 375px.
+- [ ] **Step 2:** Add `package.json` with the pinned versions above and scripts `dev`, `build`, `start`, `lint`, `typecheck` (`next typegen && tsc --noEmit`), `test`, `test:db`, `test:e2e` (both load `.env.test.local` with `node --env-file-if-exists`), `migrate` (`.env.local`) and `migrate:test` (`.env.test.local`). Run `npm install`, then `npm audit`. Report any high or critical finding to Kent. Commit.
+- [ ] **Step 3:** Add a plain `src/app/page.tsx` with the app name and the theme toggle. Task 3 replaces it. Write the failing e2e test `theme.spec.ts`: with a dark system setting, `html` has class `dark` before first paint; pressing the toggle gives light; a reload keeps light; `document.body.scrollWidth` equals 375 at 375px.
 - [ ] **Step 4:** Add the tokens from spec section 6 to `globals.css` on `:root` and `.dark`, mapped with `@theme inline`, plus `--ease-soft: cubic-bezier(0.22, 1, 0.36, 1)` and the reduced-motion block from Stillwater. Load Onest with `next/font`. `THEME_KEY` is `woolgather-theme`. The toggle cross-fades in 520 ms with `document.startViewTransition` when it exists and motion is allowed.
-- [ ] **Step 5:** `next.config.ts` security headers as in SantaCircle, with these changes to the policy: `connect-src 'self'` plus the origin of `STORAGE_ENDPOINT`; `script-src` adds `'wasm-unsafe-eval'`; `worker-src 'self' blob:`; `img-src 'self' data: blob:`; `form-action 'self'` plus the origin of `NEON_AUTH_BASE_URL` and `https://accounts.google.com`. A missing address adds nothing, since Task 1 runs before the Neon setup. `vercel.json` region is `sin1`.
+- [ ] **Step 5:** Build the policy in `src/lib/security-policy.ts` as `contentSecurityPolicy(options: { isDev: boolean; storageEndpoint?: string; authBaseUrl?: string }): string`, unit-tested first: with both addresses, only their origins appear, in `connect-src` and `form-action`; with neither, no empty entry appears; `'unsafe-eval'` only in dev. `next.config.ts` security headers as in SantaCircle, with these changes to the policy: `connect-src 'self'` plus the origin of `STORAGE_ENDPOINT`; `script-src` adds `'wasm-unsafe-eval'`; `worker-src 'self' blob:`; `img-src 'self' data: blob:`; `form-action 'self'` plus the origin of `NEON_AUTH_BASE_URL` and `https://accounts.google.com`. A missing address adds nothing, since Task 1 runs before the Neon setup. `vercel.json` region is `sin1`.
 - [ ] **Step 6:** Run `npm run test:e2e -- theme`. Expected: PASS. Commit tokens, theme, headers and UI parts as separate commits.
 
 ### Task 2: Database, row security and the owner helper
@@ -140,7 +140,7 @@ test("deleting a subject removes its documents, notes and marks", ...);
 test("a PDF needs path, page count and size together", ...);           // rejects when only one is set
 ```
 
-- [ ] **Step 5:** Ask Kent to approve the migration, then run `npm run migrate` against the `test` branch, and have Kent set the role password there. Run `npm run test:db`. Expected: PASS. Then the same for the main branch.
+- [ ] **Step 5:** Ask Kent to approve the migration, then run `npm run migrate:test`, and have Kent set the role password there. Run `npm run test:db`. Expected: PASS. Then the same for the main branch.
 - [ ] **Step 6:** Implement `queries.ts`. Dates are selected as `::text`, so no time zone shifts them. `getStudy` returns notes in page order, then top-to-bottom by the first rect, then keywords by `created_at`. Commit migration, helper and queries separately.
 
 ### Task 3: Sign-in and the private list
@@ -160,7 +160,7 @@ export async function signInAs(page: Page, name: string): Promise<{ userId: stri
 - [ ] **Step 1:** Write the failing unit test for `isAllowed`: listed and verified is true; **listed but not verified is false**; unlisted is false; case and spaces in the list don't matter; an empty list allows nobody.
 - [ ] **Step 2:** Implement it, plus `auth.ts` with `createNeonAuth({ baseUrl, cookies: { secret }, logLevel: "error" })`.
 - [ ] **Step 3:** `proxy.ts` uses `auth.middleware({ loginUrl: "/sign-in", publicRoutes: ["/sign-in", "/private"] })` and matches everything except `_next`, `pdfjs`, icons and `/api`. The page Google returns to must be matched, because `@neon/auth` finishes the sign-in inside its middleware. Routes check the viewer themselves.
-- [ ] **Step 4:** Sign-in page and actions as in SantaCircle's `actions/auth.ts`, using `auth.signIn.social({ provider: "google", callbackURL: "/" })`. Failure copy: "Google sign-in didn't finish. Try again." `/private` reads "Woolgather is private for now." with Sign out.
+- [ ] **Step 4:** Sign-in page and actions as in SantaCircle's `actions/auth.ts`, using `auth.signIn.social({ provider: "google", callbackURL: "/" })`. Failure copy: "Google sign-in didn't finish. Try again." `/private` reads "Woolgather is private for now." with Sign out. Both pages carry the theme toggle. Remove Task 1's plain page, and point `theme.spec.ts` at `/sign-in`.
 - [ ] **Step 5:** `signInAs(page, name)` uses `<name>@example.test`, one name per test so tests can run side by side. With `DATABASE_URL_OWNER` it deletes that user and their rows left from an earlier run, signs them up through `/api/auth/sign-up/email` with a random password, sets `"emailVerified" = true` in `neon_auth.user`, then signs in again, because the session cookie remembers the old value for 5 minutes. All names live in `tests/e2e/names.ts`, which the Playwright config joins into `ALLOWED_EMAILS`. It refuses any app address except localhost.
 - [ ] **Step 6:** E2e: signed out, `/` goes to `/sign-in`; an allowed verified user sees the Library; **an allowed but unverified user sees `/private`**; `POST /api/changes` signed out answers 401 (add this last one in Task 5). Run, expect PASS, commit.
 - [ ] **Step 7:** By hand with Kent: one real Google sign-in on localhost.
@@ -214,7 +214,7 @@ Route answers: 204 saved, 400 bad input, 401 signed out, 403 wrong origin, 409 g
 
 ### Task 6: The save queue
 
-**Files:** Create `src/lib/{outbox,use-autosave,apply-pending}.ts`. Test: `tests/unit/outbox.test.ts`, `tests/unit/apply-pending.test.ts`.
+**Files:** Create `src/lib/{outbox,apply-pending}.ts`, `src/lib/use-autosave.tsx`. Test: `tests/unit/outbox.test.ts`, `tests/unit/apply-pending.test.ts`.
 
 **Interfaces — Consumes:** `Change`, `StudyData`, `localToday`. **Produces:**
 
