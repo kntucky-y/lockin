@@ -26,6 +26,11 @@ describe("parseDefinition", () => {
     expect(parseDefinition(body)).toBeNull();
   });
 
+  it("drops NULs before choosing a definition", () => {
+    const body = [entry("\u0000"), entry("A made\u0000-up sound.")];
+    expect(parseDefinition(body)?.meaning).toBe("A made-up sound.");
+  });
+
   it("cuts a long meaning at 4000 characters", () => {
     expect(parseDefinition([entry("a".repeat(4100))])?.meaning).toHaveLength(4000);
   });

@@ -14,7 +14,9 @@ export function parseDefinition(body: unknown): { meaning: string; url: string }
     .flatMap((entry) => list(field(entry, "meanings")))
     .flatMap((m) => list(field(m, "definitions")))
     .map((d) => field(d, "definition"))
-    .find((d): d is string => typeof d === "string" && d.trim() !== "");
+    // The note schema refuses a NUL, so a meaning holding one could never save.
+    .map((d) => (typeof d === "string" ? d.replaceAll("\u0000", "") : ""))
+    .find((d) => d.trim() !== "");
   const url = entries
     .flatMap((entry) => list(field(entry, "sourceUrls")))
     .find((u): u is string => typeof u === "string" && u.startsWith("https://"));
