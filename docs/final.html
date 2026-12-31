@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Woolgather final UI</title>
+<meta name="claude:search" content="Clickable mockup of Woolgather, a study app for school. Read a PDF beside your notes, highlight text and explain it in your own words, type class keywords, mark each page as understood and review your notes as cards. Clean and neutral like NotebookLM and Notion, with light and dark themes.">
+<script>{let t;try{t=localStorage.getItem('woolgather-theme')}catch{}
+document.documentElement.dataset.theme=t||document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light')}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--bg:#eff0ee;--surface:#fff;--sunk:#f6f7f5;--text:#1b1d1c;--muted:#5f6562;--border:#dfe2de;--accent:#cfe2f4;--fill:#5688b5;--danger:#a8443b;
+--c1:#fbe9a6;--c2:#cfe2f4;--c3:#f6d5d8;--good:#d3ead9;--sm:10px;--md:12px;--lg:18px;--xl:24px;--ease:cubic-bezier(.22,1,.36,1)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141716;--surface:#1c1f1e;--sunk:#232726;--text:#eceeea;--muted:#a2a9a5;--border:#343a37;--accent:#2f4659;--fill:#86b2d8;--danger:#e59a92;
+--c1:#5a4e22;--c2:#2f4a62;--c3:#5e3a40;--good:#2d4a37}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:var(--bg);color:var(--text);font:400 15px/1.6 Onest,system-ui,sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;border-radius:var(--sm);padding:6px 12px;min-height:36px;text-align:left;transition:background-color .18s,transform .18s var(--ease)}
+button:hover:not(:disabled){background:color-mix(in srgb,var(--text) 7%,transparent)}button:active:not(:disabled){transform:scale(.98)}button:disabled{cursor:default;color:var(--muted)}
+:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+h1,h2,h3,p,ul{margin:0}ul{list-style:none;padding:0}h1{font-size:28px;line-height:1.2;font-weight:600;letter-spacing:-.02em}h2{font-size:15px;font-weight:600}h3{font-size:22px;font-weight:600;line-height:1.35}
+small,.m{color:var(--muted);font-size:13px}
+.main,.main:hover:not(:disabled){background:var(--text);color:var(--surface);font-weight:500}.main:hover:not(:disabled){transform:translateY(-1px)}
+.line{border:1px solid var(--border);background:var(--surface)}
+[aria-pressed=true],[aria-current],[aria-pressed=true]:hover:not(:disabled),[aria-current]:hover:not(:disabled){background:var(--accent);font-weight:500}
+input:not([type=range]),textarea{width:100%;border:1px solid transparent;border-radius:var(--sm);background:var(--sunk);padding:8px 12px}input.box{border-color:var(--muted);background:var(--surface)}::placeholder{color:var(--muted);opacity:1}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.push{margin-left:auto}
+
+header{display:flex;gap:8px;align-items:center;padding:10px 16px}header b{font-weight:600;font-size:17px}header .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}header form{flex:0 1 360px;margin:0 auto}
+main{min-height:0;display:grid;gap:12px;padding:0 12px 12px}
+.pane{background:var(--surface);border:1px solid var(--border);border-radius:var(--lg);display:flex;flex-direction:column;min-height:0;overflow:hidden;position:relative}
+.head{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--border)}
+.scroll{overflow:auto;flex:1;padding:24px 32px}
+
+.library{grid-template-columns:232px minmax(0,1fr)}
+.subjects{display:grid;gap:4px;align-content:start;padding:8px 0}.subjects button{display:flex;gap:10px;align-items:center;width:100%}
+.dot{width:12px;height:12px;border-radius:4px;background:var(--c);box-shadow:inset 0 0 0 1px #0002;flex:none}.c1{--c:var(--c1)}.c2{--c:var(--c2)}.c3{--c:var(--c3)}
+.shelf{max-width:860px;width:100%;margin:auto;padding:16px 0}.shelf .row{margin:16px 0 32px}
+.doc{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:4px 24px;align-items:center;width:100%;padding:16px 12px;border-radius:0}.doc+.doc{border-top:1px solid var(--border)}
+.doc strong{font-weight:500;font-size:16px}.doc>span:first-child{display:grid}.doc .bars{height:20px;margin:0}.hit{display:block;width:100%;padding:12px}
+
+.strip{padding:10px 16px 12px;border-bottom:1px solid var(--border)}.strip p{display:flex;justify-content:space-between;gap:12px}
+.track{position:relative;margin-top:6px;border-radius:6px}.track:has(:focus-visible){outline:2px solid var(--text);outline-offset:3px}
+.track input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.bars{display:flex;gap:3px;height:28px}.bars span{flex:1;border-radius:5px;background:var(--sunk);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--muted) 45%,transparent);overflow:hidden;display:flex}.bars .now{box-shadow:0 0 0 2px var(--text)}
+.bars i{flex:1;background:var(--fill);transform:scaleY(var(--k));transform-origin:bottom;transition:transform .5s var(--ease)}
+
+.study{grid-template-columns:52px minmax(0,1.1fr) minmax(0,1fr)}.study.class,.study.alone{grid-template-columns:52px minmax(0,1fr)}.study.class .scroll>*,.study.alone .scroll>*{max-width:640px;margin-inline:auto}
+.rail{display:flex;flex-direction:column;align-items:center;gap:8px;padding-top:4px}.rail button{width:44px;height:44px;padding:0;text-align:center;font-weight:600;background:var(--c)!important}.rail [aria-current]{box-shadow:0 0 0 2px var(--text)}
+.study.alone .left{display:none}
+.pdf{background:var(--sunk);display:grid;grid-auto-rows:max-content;gap:16px;justify-items:center;align-content:start;padding:16px 24px 60vh;position:relative}
+.sheet{background:#fff;color:#1b1d1c;width:100%;max-width:640px;min-height:300px;padding:32px 40px;border-radius:4px;border:1px solid var(--border);line-height:1.7;display:flex;flex-direction:column;gap:12px}
+.sheet .m{color:#5f6562;margin-top:auto}.sheet ::selection{background:#b5d0ea}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}}@keyframes row{from{opacity:0;transform:translateY(12px)}}@keyframes fill{from{transform:scaleY(0)}}@keyframes settle{0%,45%{opacity:1}}@keyframes sweep{from{transform:scaleX(0)}}
+.arrive .pane,.arrive .shelf>*,.arrive.enter>*{animation:rise .64s var(--ease) both}.arrive .right,.arrive .shelf>:nth-child(2),.arrive.enter>:nth-child(2){animation-delay:80ms}.arrive .shelf>:nth-child(n+3),.arrive.enter>:nth-child(3){animation-delay:160ms}
+.arrive .bars i{animation:fill .6s var(--ease) both;animation-delay:calc(240ms + var(--i)*24ms)}
+.arrive .note,.arrive .kw{animation:row .36s var(--ease) both;animation-delay:calc(240ms + var(--i)*60ms)}.fresh{animation:row .36s var(--ease) both}
+.sheet{position:relative}.arrive .sheet::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(circle,#a9b3ad 1.4px,#0000 1.9px) 36px 30px/7px 26px content-box,#fff;padding:32px 40px;opacity:0;animation:settle 1.2s var(--ease) calc(var(--d)*140ms) backwards}
+mark.sweep{position:relative;display:inline-block;padding-block:0;background:none;isolation:isolate}mark.sweep::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--ink);transform-origin:left;animation:sweep .42s var(--ease) both}mark.c1{--ink:#fbe9a6}mark.c2{--ink:#cfe2f4}mark.c3{--ink:#f6d5d8}
+.reveal .left{animation:rise .46s var(--ease) both}.card.next h3{animation:row .36s var(--ease) both}#pop{animation:row .24s var(--ease)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.52s;animation-timing-function:var(--ease)}
+.sheet.flash{animation:flash 1.6s var(--ease)}@keyframes flash{0%,40%{box-shadow:0 0 0 4px var(--fill)}}
+.fake{height:120px;background:repeating-linear-gradient(#e8ebe8 0 8px,#fff 8px 24px);border-radius:4px}
+mark{color:#1b1d1c;border-radius:4px;padding:2px 3px;cursor:pointer}mark.c1{background:#fbe9a6}mark.c2{background:#cfe2f4}mark.c3{background:#f6d5d8}mark.on{box-shadow:0 0 0 2px #1b1d1c}
+.gantt{display:flex;gap:2px;font-size:13px;text-align:center}.gantt span{background:#e8ebe8;border-radius:4px;padding:6px 0}
+.leaf{width:100%;max-width:640px;display:grid;gap:8px}.ends{display:flex;gap:8px;align-items:center}.ends button{display:flex;gap:8px;align-items:center}kbd{font:inherit;font-size:12px;color:var(--muted);border:1px solid var(--border);border-radius:4px;padding:0 5px;line-height:18px;visibility:hidden}.leaf.now kbd{visibility:visible}[aria-pressed=true] kbd{color:inherit;border-color:currentColor}@media(hover:none){kbd{display:none}}.pdf:focus-visible{outline:none}.left:has(.pdf:focus-visible){outline:2px solid var(--fill);outline-offset:1px}
+
+.note{display:grid;gap:4px;padding:12px;margin:0 -12px}.note+.note{border-top:1px solid var(--border)}.note.on{background:var(--sunk)}
+.term{justify-self:start;background:var(--c)!important;min-height:28px;padding:2px 8px;border-radius:6px;font-weight:500}
+.note textarea{background:none;padding:4px 8px;resize:none;field-sizing:content;min-height:34px}.note textarea:hover,.note textarea:focus,.note.on textarea{background:var(--surface)}
+.foot{display:flex;gap:4px;align-items:center;padding-left:8px;min-height:32px}.foot button{min-height:30px;font-size:13px;padding:2px 8px}.tools{margin-left:auto;display:flex;gap:4px;opacity:0;transition:opacity .18s}.note:hover .tools,.note:focus-within .tools,.kw:hover .tools,.kw:focus-within .tools{opacity:1}
+.sw{width:30px;padding:0!important;border-radius:50%;background:var(--c)!important;border:1px solid var(--muted)}.del{color:var(--danger)}
+.sect{margin:32px 0 8px;display:flex;justify-content:space-between;align-items:baseline}
+.kw{display:grid;grid-template-columns:140px minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--border)}.kw b{font-weight:500}.kw textarea{background:none;resize:none;field-sizing:content}.kw textarea:focus{background:var(--sunk)}
+#add{margin-top:12px}
+
+.card{display:grid;gap:16px;padding-top:4vh}.answer{background:var(--sunk);border-radius:var(--md);padding:16px 20px;font-size:17px;animation:up .45s var(--ease)}@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.two button{text-align:center;min-height:48px;border:1px solid var(--border)}.two .yes,.two .yes:hover:not(:disabled){background:var(--good)}
+.meter{height:4px;border-radius:2px;background:var(--border);overflow:hidden}.meter i{display:block;height:100%;background:var(--fill);transform-origin:left;transform:scaleX(var(--k));transition:transform .5s var(--ease)}
+
+#pop{position:fixed;z-index:9;width:min(320px,calc(100vw - 24px));padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--md);box-shadow:0 10px 28px #14171626;display:grid;gap:8px}#pop .sw{width:32px;min-height:32px}
+#toast{position:fixed;z-index:10;left:50%;bottom:24px;translate:-50% 0;display:flex;gap:8px;align-items:center;background:var(--text);color:var(--surface);border-radius:var(--md);padding:4px 6px 4px 16px;min-height:44px}#toast button{font-weight:600}
+dialog{border:1px solid var(--border);border-radius:var(--xl);padding:32px;width:min(440px,calc(100vw - 32px));background:var(--surface);color:var(--text)}dialog::backdrop{background:#141716a6;opacity:0}dialog,dialog::backdrop{transition:opacity .22s var(--ease),transform .22s var(--ease),display .22s allow-discrete,overlay .22s allow-discrete}dialog{opacity:0;transform:translateY(14px) scale(.98)}dialog[open],dialog[open]::backdrop{opacity:1;transform:none;transition-duration:.46s}@starting-style{dialog[open]{opacity:0;transform:translateY(14px) scale(.98)}dialog[open]::backdrop{opacity:0}}dialog form{display:grid;gap:16px}
+.drop{display:grid;gap:4px;place-items:center;text-align:center;padding:32px 16px;border:1.5px dashed var(--muted);border-radius:var(--md);cursor:pointer}.drop:focus-within{outline:2px solid var(--text);outline-offset:2px}.err{color:var(--danger)}
+.enter{place-content:center;justify-items:center;text-align:center;gap:16px;padding:24px}.enter p{max-width:34ch;color:var(--muted)}.enter .main{min-height:48px;padding:0 24px}
+#dock{display:none}
+
+@media(max-width:899px){
+  button,.foot button{min-height:44px}.term{min-height:32px}#pop .sw,.sw{width:44px;min-height:44px}.tools{display:none;opacity:1}.note:focus-within .tools,.note.on .tools,.kw:focus-within .tools{display:flex}
+  header{padding:8px 12px}.lib-h{flex-wrap:wrap}.lib-h b{margin-right:auto}.lib-h form{order:3;flex:1 1 100%}
+  .library,.study,.study.class,.study.alone{grid-template-columns:minmax(0,1fr)}.library{grid-template-rows:auto minmax(0,1fr);gap:4px}
+  .subjects{display:flex;overflow-x:auto}.subjects button{width:auto;white-space:nowrap;flex:none}.rail{display:none}
+  .scroll{padding:16px}.pdf{padding:12px 12px 60vh}.sheet{padding:24px}.shelf{padding:0}.shelf .row{margin:12px 0 16px}.doc{grid-template-columns:1fr;padding:12px 4px}
+  .study .left,.study .right{display:none}.study[data-tab=pdf] .left,.study:not([data-tab=pdf]) .right{display:flex}.right>.head .tabs{display:none}.right>.head:not(:has(.keep)){display:none}
+  .kw{grid-template-columns:minmax(0,1fr) auto;padding:8px 0}.kw textarea{grid-column:1/-1;grid-row:2;padding-left:0}
+  #dock:not([hidden]){display:flex;padding:6px 12px 10px;background:var(--surface);border-top:1px solid var(--border)}#dock button{flex:1;text-align:center}
+  #toast{bottom:84px;width:max-content}
+}
+@media(prefers-reduced-motion:reduce){*,::before,::after,::backdrop,::view-transition-old(root),::view-transition-new(root){animation:none!important;transition:none!important}}
+</style></head><body>
+<header id="top"></header><main id="app"></main>
+<nav id="dock" aria-label="Study views" hidden><button type="button" data-tab="pdf">PDF</button><button type="button" data-tab="notes">Notes</button><button type="button" data-tab="review">Review</button></nav>
+<div id="pop" role="group" aria-label="Selected text" hidden></div>
+<div id="toast" role="status" hidden></div>
+<dialog id="import" aria-labelledby="imp"><form method="dialog"><h2 id="imp">Import a PDF</h2>
+  <label class="drop"><span>Drop a PDF here, or choose one</span><small>Up to 50 MB</small><input class="sr" type="file" id="file" accept="application/pdf"></label>
+  <p id="impmsg" role="alert" hidden></p><button class="line" style="justify-self:end">Close</button></form></dialog>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)], esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
+const phone = () => innerWidth < 900;
+const subjects = [{ n: 'Operating systems', s: 'OS', c: 'c2', exam: 'Exam in 17 days, 18 January' }, { n: 'Data structures', s: 'DS', c: 'c1', exam: 'Exam in 20 days, 21 January' }, { n: 'Philippine history', s: 'PH', c: 'c3', exam: 'No exam date yet' }];
+const TITLES = ['CPU scheduling', 'Why scheduling matters', 'CPU and I/O bursts', 'Scheduling goals', 'First come, first served', 'Shortest job first', 'Round robin', 'Priority scheduling', 'Multilevel queues', 'Feedback queues', 'Thread scheduling', 'Several processors', 'Load balancing', 'Processor affinity', 'Real-time scheduling', 'Deadlines', 'Linux scheduling', 'Windows scheduling', 'Comparing methods', 'Queueing models', 'Simulations', 'Worked example', 'Practice problems', 'Summary'];
+const docs = [
+  { id: 'cpu', sub: 0, title: 'CPU scheduling', marks: { 1: 1, 2: 1, 3: 1, 4: 1, 5: .5, 6: .5, 9: 1, 10: 1, 11: .5, 16: .5 }, pages: 24, page: 7 },
+  { id: 'lec', sub: 0, title: 'Class notes, 12 December', pages: 0, marks: {} },
+];
+let uid = 9, notes = [
+  { id: 1, doc: 'cpu', c: 'c3', term: 'starvation', page: 6, text: 'A long job never gets its turn because short ones keep cutting in.', step: 1 },
+  { id: 2, doc: 'cpu', c: 'c1', term: 'time quantum', page: 7, text: 'The turn each process gets before the CPU moves on.', step: 0 },
+  { id: 3, doc: 'cpu', c: 'c2', term: 'context switches', page: 7, text: '', step: 0 },
+  { id: 4, doc: 'cpu', c: 'c1', term: 'Convoy effect', text: 'Short jobs stuck behind one long job.', step: 0 },
+  { id: 5, doc: 'cpu', c: 'c1', term: 'Turnaround time', text: '', step: 0 },
+  { id: 6, doc: 'lec', c: 'c1', term: 'Dispatcher', text: 'Hands the CPU to the process the scheduler picked.', step: 0 },
+  { id: 7, doc: 'lec', c: 'c1', term: 'Preemption', text: '', step: 0 },
+];
+const DICT = { priority: 'Something treated as more important than other things.', process: 'A series of actions carried out to reach a result.', queue: 'A line of people or things waiting for their turn.', average: 'The result of adding amounts and dividing by how many there are.', forever: 'For all time, without end.', burst: 'A short, sudden period of activity.', aging: 'The process of growing older.' };
+const S = { view: 'library', sub: 0, doc: docs[0], tab: 'notes', q: '', color: 'c1', rev: null, all: false };
+const DAYS = [1, 1, 3, 7, 14];
+const nextStep = (step, knew) => knew ? Math.min(step + 1, 4) : 0;
+
+const bars = (d, now) => `<div class="bars" aria-hidden="true">${Array.from({ length: d.pages }, (_, i) => `<span class="${now === i + 1 ? 'now' : ''}"><i style="--i:${i};--k:${d.marks[i + 1] || 0}"></i></span>`).join('')}</div>`;
+const got = d => Object.values(d.marks).filter(k => k === 1).length;
+const mine = () => notes.filter(n => n.doc === S.doc.id);
+const themeBtn = () => `<button type="button" id="theme">${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'}</button>`;
+
+/* screens */
+const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+let shown, settled;
+function draw() {
+  paint(); const at = S.view + (S.view === 'study' ? S.doc.id : S.view === 'library' ? S.sub : '');
+  if (at === shown) return; shown = at; const app = $('#app'); app.classList.add('arrive');
+  clearTimeout(settled); settled = setTimeout(() => app.classList.remove('arrive'), 1900);
+}
+function paint() {
+  const app = $('#app'), top = $('#top'), d = S.doc; hidePop();
+  $('#dock').hidden = S.view !== 'study' || !d.pages; app.dataset.tab = S.tab; top.className = '';
+  if (S.view === 'signin') {
+    top.innerHTML = `<span class="push"></span>${themeBtn()}`; app.className = 'enter';
+    app.innerHTML = '<h1>Woolgather</h1><p>Read, explain and review your class notes and PDFs in one place.</p><button type="button" class="main" data-view="library">Continue with Google</button>'; return;
+  }
+  if (S.view === 'library') {
+    top.className = 'lib-h'; top.innerHTML = `<b>Woolgather</b><form role="search"><input id="search" type="search" class="box" aria-label="Search your notes" placeholder="Search your notes" value="${esc(S.q)}"></form>${themeBtn()}<button type="button" data-view="signin">Sign out</button>`;
+    app.className = 'library'; app.innerHTML = `<nav class="subjects" aria-label="Subjects">${subjects.map((s, i) => `<button type="button" class="${s.c}" data-sub="${i}" ${i === S.sub ? 'aria-current="true"' : ''}><i class="dot"></i>${s.n}</button>`).join('')}</nav><section class="pane"><div class="scroll"><div class="shelf"></div></div></section>`;
+    drawShelf(); return;
+  }
+  top.innerHTML = `<button type="button" data-view="library">Library</button><span class="t">${esc(d.title)}</span><small id="saved" role="status" class="push">Saved</small>${themeBtn()}`;
+  if (S.tab === 'review' && !S.rev) startReview();
+  const alone = d.pages && S.tab === 'review' && S.rev && !S.rev.open && !S.rev.done;
+  app.className = 'study' + (d.pages ? '' : ' class') + (alone ? ' alone' : '');
+  app.innerHTML = `<nav class="rail" aria-label="Subjects">${subjects.map((s, i) => `<button type="button" class="${s.c}" data-sub="${i}" ${i === d.sub ? 'aria-current="true"' : ''} aria-label="${s.n}" title="${s.n}">${s.s}</button>`).join('')}</nav>
+    ${d.pages ? `<section class="pane left" aria-label="PDF"><div class="strip"><p class="m"><span>${esc(d.title)}.pdf</span><span id="known"></span></p><div class="track"><div id="bars"></div><input type="range" id="seek" min="1" max="${d.pages}" aria-label="Go to page"></div></div><div class="scroll pdf" tabindex="0" aria-label="PDF pages">${pages()}</div></section>` : ''}
+    <section class="pane right" aria-label="${S.tab === 'review' ? 'Review' : 'Notes'}"><div class="head"><h2 class="${d.pages ? '' : 'keep'}">${S.tab === 'review' ? 'Review' : 'Notes'}</h2><div class="${d.pages ? 'tabs' : ''}"><button type="button" data-tab="notes" aria-pressed="${S.tab !== 'review'}">Notes</button><button type="button" data-tab="review" aria-pressed="${S.tab === 'review'}">Review</button></div></div><div class="scroll" id="side"></div></section>`;
+  $$('#dock button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === S.tab));
+  if (S.tab === 'review') drawReview(); else drawNotes();
+  if (d.pages) { drawPage(); go(d.page, false); $('.pdf').addEventListener('scroll', onScroll); }
+}
+function drawShelf() {
+  const s = subjects[S.sub], list = docs.filter(d => d.sub === S.sub), q = S.q.trim().toLowerCase(), box = $('.shelf');
+  if (q) {
+    const hits = notes.filter(n => (n.term + ' ' + n.text).toLowerCase().includes(q));
+    box.innerHTML = `<h1>${hits.length} ${hits.length === 1 ? 'note' : 'notes'} found</h1><br>` + (hits.map(n => `<button type="button" class="hit" data-hit="${n.id}"><strong>${esc(n.term)}</strong><br><small>${esc(n.text || 'Not explained yet')}</small></button>`).join('') || '<p>No note has that word. Try a shorter one.</p>'); return;
+  }
+  const due = notes.filter(n => n.text && !n.later && list.some(d => d.id === n.doc)).length;
+  box.innerHTML = `<h1>${s.n}</h1><p class="m">${s.exam}</p><div class="row"><button type="button" class="main" data-import>Import PDF</button><button type="button" class="line" data-newclass>New class note</button>${due ? `<button type="button" class="line" data-due>Review ${due} due</button>` : ''}</div>` +
+    (list.map(d => { const w = notes.filter(n => n.doc === d.id), left = w.filter(n => !n.text).length;
+      return `<button type="button" class="doc" data-doc="${d.id}"><span><strong>${esc(d.title)}</strong><small>${d.pages ? `PDF, ${got(d)} of ${d.pages} pages` : `${w.length} ${w.length === 1 ? 'keyword' : 'keywords'}`}${left ? `, ${left} to explain` : ''}</small></span>${d.pages ? bars(d) : ''}</button>`; }).join('') || '<p>Nothing here yet. Import a PDF, or start a class note and type keywords as you listen.</p>');
+}
+function pages() {
+  const m = n => `<mark class="${n.c}" data-n="${n.id}">${esc(n.term)}</mark>`, body = {
+    6: '<p>The CPU goes to the process with the shortest next burst. For a given set of jobs, this gives the lowest average waiting time.</p><p>There is a cost. If short jobs keep arriving, long ones may wait forever. This is called starvation.</p>',
+    7: '<p>Each process gets a small unit of CPU time called a time quantum, often 10 to 100 milliseconds. When it runs out, the process goes to the back of the ready queue.</p><div class="gantt" role="img" aria-label="Timeline with a quantum of 4: P1 from 0 to 4, P2 from 4 to 7, P3 from 7 to 10, P1 from 10 to 30"><span style="flex:4">P1</span><span style="flex:3">P2</span><span style="flex:3">P3</span><span style="flex:20">P1</span></div><p>If the quantum is too large, round robin behaves like first come, first served. If it is too small, the CPU spends its time on context switches.</p>',
+    8: '<p>Each process has a priority and the CPU goes to the highest one. Low priority processes can starve here too.</p><p>Aging fixes this. The longer a process waits, the higher its priority climbs.</p>' };
+  return TITLES.map((t, i) => { const p = i + 1; let h = body[p] || '<div class="fake" role="img" aria-label="Sample page, text left out"></div>';
+    // shortcut: finds a highlight by its words, the real app stores its position on the page
+    for (const n of mine().filter(n => n.page === p)) h = h.replace(esc(n.term), () => m(n));
+    return `<div class="leaf" style="--d:${Math.min(Math.abs(p - S.doc.page), 3)}"><article class="sheet" data-p="${p}"><h3>${t}</h3>${h}</article><div class="ends"><span class="m">Page ${p}</span>${[[.5, 'Look again', 'L'], [1, 'Got it', 'G']].map(([k, label, key], i) => `<button type="button" class="line${i ? '' : ' push'}" data-mark="${k}" data-page="${p}" aria-label="${label}, page ${p}">${label}<kbd aria-hidden="true">${key}</kbd></button>`).join('')}</div></div>`; }).join('');
+}
+function drawPage() {
+  const d = S.doc, k = d.marks[d.page]; if (!$('#bars').firstChild) $('#bars').innerHTML = bars(d);
+  $$('#bars span').forEach((b, i) => { b.classList.toggle('now', i + 1 === d.page); b.firstChild.style.setProperty('--k', d.marks[i + 1] || 0); });
+  $$('.leaf').forEach((l, i) => l.classList.toggle('now', i + 1 === d.page));
+  $$('[data-mark]').forEach(b => b.setAttribute('aria-pressed', d.marks[b.dataset.page] === +b.dataset.mark));
+  $('#known').textContent = `${got(d)} of ${d.pages} pages got`;
+  const r = $('#seek'); r.value = d.page; r.setAttribute('aria-valuetext', `Page ${d.page}, ${k === 1 ? 'got it' : k ? 'look again' : 'not marked'}`);
+}
+const setMark = (p, k) => { if (k) S.doc.marks[p] = k; else delete S.doc.marks[p]; drawPage(); saved(); };
+let gliding;
+function onScroll() {
+  hidePop(); if (gliding) return;
+  const top = $('.pdf').getBoundingClientRect().top + 120, hit = $$('.sheet').findLast(s => s.getBoundingClientRect().top <= top);
+  if (hit && +hit.dataset.p !== S.doc.page) { S.doc.page = +hit.dataset.p; drawPage(); }
+}
+function go(p, flash = true) {
+  S.doc.page = p; drawPage(); const s = $(`.sheet[data-p="${p}"]`), box = $('.pdf'), by = s.getBoundingClientRect().top - box.getBoundingClientRect().top - 16;
+  // Near pages glide. Far ones jump, so nobody watches twenty pages fly past.
+  const smooth = flash !== false && !still() && Math.abs(by) < box.clientHeight * 1.5;
+  clearTimeout(gliding); gliding = setTimeout(() => { gliding = 0; }, smooth ? 700 : 60);
+  box.scrollTo({ top: box.scrollTop + by, behavior: smooth ? 'smooth' : 'instant' });
+  if (flash === true) { s.classList.remove('flash'); void s.offsetWidth; s.classList.add('flash'); }
+}
+const tools = n => `<span class="tools">${n.page ? ['c1', 'c2', 'c3'].map((c, i) => `<button type="button" class="sw ${c}" data-paint="${c}" data-id="${n.id}" aria-label="Make it ${['yellow', 'blue', 'pink'][i]}"></button>`).join('') : ''}<button type="button" class="del" data-del="${n.id}" aria-label="Delete ${esc(n.term)}">Delete</button></span>`;
+function drawNotes() {
+  const hi = mine().filter(n => n.page).sort((a, b) => a.page - b.page), kw = mine().filter(n => !n.page);
+  $('#side').innerHTML = `<div>${S.doc.pages ? (hi.map((n, i) => `<div class="note ${n.c}" style="--i:${i}" data-note="${n.id}"><button type="button" class="term" data-go="${n.id}">${esc(n.term)}</button><textarea rows="1" data-text="${n.id}" aria-label="Meaning of ${esc(n.term)}" placeholder="Write what you understood">${esc(n.text)}</textarea><div class="foot"><small>Page ${n.page}</small>${tools(n)}</div></div>`).join('') || '<p>Select text in the PDF to make your first note.</p>') : ''}
+    <div class="sect" ${S.doc.pages ? '' : 'style="margin-top:0"'}><h2>Class keywords</h2><small id="todo"></small></div>${kw.map((n, i) => `<div class="kw" style="--i:${hi.length + i}" data-note="${n.id}"><b>${esc(n.term)}</b><textarea rows="1" data-text="${n.id}" placeholder="Explain it later" aria-label="Meaning of ${esc(n.term)}">${esc(n.text)}</textarea>${tools(n)}</div>`).join('')}
+    <form id="add"><input id="kw" autocomplete="off" maxlength="1000" placeholder="Type a keyword, press Enter" aria-label="New keyword"></form></div>`;
+  count();
+}
+const count = () => { if ($('#todo')) $('#todo').textContent = `${mine().filter(n => !n.page && !n.text).length} to explain`; };
+function focusNote(id) { $$('[data-note]').forEach(n => n.classList.toggle('on', +n.dataset.note === id)); $$('mark').forEach(m => m.classList.toggle('on', +m.dataset.n === id)); $(`[data-note="${id}"]`)?.scrollIntoView({ block: 'nearest' }); }
+
+/* review */
+function startReview(scope = mine()) {
+  const ready = scope.filter(n => n.text), queue = ready.filter(n => S.all || !n.later);
+  S.rev = { queue, total: queue.length, i: 0, open: false, again: 0, ready: ready.length, skip: scope.length - ready.length, scope, done: !queue.length };
+}
+function drawReview() {
+  const r = S.rev, n = r.queue[0], pick = `<div class="row"><button type="button" data-all="" aria-pressed="${!S.all}">Due</button><button type="button" data-all="1" aria-pressed="${S.all}">All</button>${r.skip ? `<small class="push">${r.skip} still ${r.skip === 1 ? 'needs' : 'need'} explaining</small>` : ''}</div>`;
+  if (r.done) {
+    $('#side').innerHTML = `<div class="card">${pick}<h3>${r.i ? `${r.total} ${r.total === 1 ? 'card' : 'cards'} done` : r.ready ? 'Nothing due today' : 'No cards yet'}</h3><p>${r.i ? (r.again ? `${r.again} you missed ${r.again === 1 ? "comes" : "come"} back tomorrow.` : 'You knew every one of them.') : r.ready ? 'Your next cards are due tomorrow.' : 'Explain a highlight or keyword and it becomes a card.'}</p><div class="row">${r.ready ? '<button type="button" class="main" data-again>Review all</button>' : ''}<button type="button" class="line" data-tab="notes">Back to notes</button></div></div>`; return;
+  }
+  $('#side').innerHTML = `<div class="card ${r.open ? '' : 'next'}">${pick}<div class="meter"><i style="--k:${1 - r.queue.length / r.total}"></i></div><small>${r.queue.length} left${n.page ? `, from page ${n.page}` : ', from class'}</small><h3>${esc(n.term)}</h3>
+    ${r.open ? `<div class="answer" tabindex="-1">${esc(n.text)}</div><div class="two"><button type="button" data-grade="">Not yet</button><button type="button" class="yes" data-grade="1">Knew it</button></div>` : '<p class="m">Say what it means, then check.</p><button type="button" class="main" style="justify-self:start" data-open>Show my note</button>'}</div>`;
+}
+function reveal() {
+  const n = S.rev.queue[0]; S.rev.open = true;
+  if (n.doc !== S.doc.id) S.doc = docs.find(d => d.id === n.doc);
+  if (n.page) S.doc.page = n.page;
+  draw(); $('#app').classList.add('reveal'); $('.answer').focus();
+}
+function grade(knew) {
+  const r = S.rev, n = r.queue.shift(); r.i++;
+  if (knew) { n.step = nextStep(n.step, true); n.later = DAYS[n.step]; } else { n.step = 0; if (!n.missed) r.again++; n.missed = true; r.queue.push(n); }
+  if (knew) delete n.missed;
+  r.open = false; r.done = !r.queue.length; draw(); ($('[data-open]') || $('[data-again]')).focus();
+}
+
+/* selecting text in the PDF */
+let sel;
+const hidePop = () => { $('#pop').hidden = true; };
+document.addEventListener('selectionchange', () => { clearTimeout(sel?.t); const t = setTimeout(() => {
+  const s = getSelection(); if ($('#pop').contains(document.activeElement)) return;
+  if (!s.rangeCount || s.isCollapsed || !s.toString().trim()) return hidePop();
+  const r = s.getRangeAt(0), sheet = r.startContainer.parentElement?.closest('.sheet p')?.closest('.sheet'); if (!sheet || r.startContainer !== r.endContainer) return hidePop();
+  const text = s.toString().trim(), def = DICT[text.toLowerCase()], b = r.getBoundingClientRect(), pop = $('#pop');
+  sel = { text, page: +sheet.dataset.p, def, r: r.cloneRange() };
+  pop.innerHTML = `${def ? `<p><b>${esc(text)}</b><br>${def}</p>` : ''}<div class="row">${['c1', 'c2', 'c3'].map((c, i) => `<button type="button" class="sw ${c}" data-hl="${c}" aria-label="Highlight ${['yellow', 'blue', 'pink'][i]}"></button>`).join('')}<button type="button" data-hl="">Explain</button>${def ? '<button type="button" data-hl="def">Use this</button>' : ''}</div>`;
+  pop.hidden = false; pop.style.left = Math.max(12, Math.min(b.left, innerWidth - pop.offsetWidth - 12)) + 'px';
+  pop.style.top = (b.bottom + pop.offsetHeight + 24 > innerHeight ? Math.max(12, b.top - pop.offsetHeight - 10) : b.bottom + 10) + 'px';
+}, 200); sel = { ...sel, t }; });
+$('#pop').addEventListener('mousedown', e => e.preventDefault());
+function highlight(kind) {
+  if (/^c\d$/.test(kind)) S.color = kind;
+  const n = { id: ++uid, doc: S.doc.id, c: S.color, term: sel.text, page: sel.page, text: kind === 'def' ? sel.def : '', step: 0 }; notes.push(n);
+  const m = document.createElement('mark'); m.className = n.c; m.dataset.n = n.id; const line = sel.r.getClientRects().length === 1; sel.r.surroundContents(m);
+  if (line) { m.classList.add('sweep'); setTimeout(() => m.classList.remove('sweep'), 450); }
+  getSelection().removeAllRanges(); hidePop(); saved();
+  if (phone() && kind !== 'def' && !kind) { S.tab = 'notes'; draw(); } else if (S.tab === 'notes') drawNotes();
+  $(`[data-note="${n.id}"]`)?.classList.add('fresh'); focusNote(n.id); if (!/^c\d$/.test(kind)) $(`[data-text="${n.id}"]`)?.focus();
+}
+
+let st, tt;
+function saved() { const s = $('#saved'); if (!s) return; s.textContent = 'Saving'; clearTimeout(st); st = setTimeout(() => { if ($('#saved')) $('#saved').textContent = 'Saved'; }, 600); }
+function toast(msg, undo) { const t = $('#toast'); t.innerHTML = `<span>${msg}</span><button type="button">Undo</button>`; t.hidden = false; t.lastChild.onclick = () => { undo(); t.hidden = true; }; clearTimeout(tt); tt = setTimeout(() => t.hidden = true, 8000); }
+const redraw = () => { const y = $('.pdf')?.scrollTop, z = $('#side').scrollTop; draw(); if ($('.pdf')) $('.pdf').scrollTop = y; $('#side').scrollTop = z; };
+function show(d, tab) { S.doc = d; S.sub = d.sub; S.view = 'study'; S.rev = null; S.tab = tab || (phone() && d.pages ? 'pdf' : 'notes'); draw(); if (d.pages && S.tab !== 'review') $('.pdf').focus({ preventScroll: true }); if (!d.pages && S.tab === 'notes') $('#kw').focus(); }
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button,mark'); if (!t) return; const d = t.dataset;
+  if (t.id === 'theme') { const r = document.documentElement, flip = () => { r.dataset.theme = r.dataset.theme === 'dark' ? 'light' : 'dark'; }; if (document.startViewTransition && !still()) document.startViewTransition(flip); else flip(); }
+  else if (d.view) { S.view = d.view; S.q = ''; draw(); }
+  else if (d.sub) { S.sub = +d.sub; S.view = 'library'; S.q = ''; draw(); }
+  else if (d.doc) show(docs.find(x => x.id === d.doc));
+  else if ('import' in d) { $('#impmsg').hidden = true; $('#file').value = ''; $('#import').showModal(); }
+  else if ('newclass' in d) { const x = { id: 'n' + ++uid, sub: S.sub, title: 'Class notes, 1 January', pages: 0, marks: {} }; docs.push(x); show(x); }
+  else if ('due' in d) { const ids = docs.filter(x => x.sub === S.sub).map(x => x.id); S.all = false; startReview(notes.filter(n => ids.includes(n.doc))); S.view = 'study'; S.doc = docs.find(x => x.id === S.rev.queue[0].doc); S.tab = 'review'; draw(); }
+  else if (d.hit) { const n = notes.find(n => n.id === +d.hit); show(docs.find(x => x.id === n.doc), 'notes'); if (n.page) go(n.page); focusNote(n.id); }
+  else if (d.tab) { S.tab = d.tab; S.rev = null; draw(); }
+  else if (d.mark) { const p = +d.page, k = +d.mark; setMark(p, S.doc.marks[p] === k ? 0 : k); }
+  else if (d.n) { if (S.tab !== 'notes') { S.tab = 'notes'; draw(); } focusNote(+d.n); }
+  else if (d.go) { const n = notes.find(n => n.id === +d.go); if (phone()) { S.tab = 'pdf'; draw(); } go(n.page); focusNote(n.id); }
+  else if (d.paint) { notes.find(n => n.id === +d.id).c = d.paint; saved(); redraw(); focusNote(+d.id); }
+  else if (d.del) { const i = notes.findIndex(n => n.id === +d.del), [n] = notes.splice(i, 1); saved(); redraw(); toast('Note deleted', () => { notes.splice(i, 0, n); if (S.view === 'study' && S.tab !== 'review') redraw(); }); }
+  else if ('hl' in d) highlight(d.hl);
+  else if ('all' in d) { S.all = !!d.all; startReview(S.rev.scope); draw(); }
+  else if ('open' in d) reveal();
+  else if ('grade' in d) grade(!!d.grade);
+  else if ('again' in d) { S.all = true; startReview(S.rev.scope); draw(); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.text) { notes.find(n => n.id === +t.dataset.text).text = t.value.trim(); count(); saved(); }
+  if (t.id === 'search') { S.q = t.value; drawShelf(); }
+  if (t.id === 'seek') go(+t.value, false);
+});
+document.addEventListener('submit', e => { if (e.target.id === 'add') { e.preventDefault(); const v = $('#kw').value.trim(); if (v) { notes.push({ id: ++uid, doc: S.doc.id, c: 'c1', term: v, text: '', step: 0 }); drawNotes(); $(`[data-note="${uid}"]`).classList.add('fresh'); saved(); $('#kw').focus(); } } else if (e.target.role === 'search') e.preventDefault(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { hidePop(); if (e.target.dataset?.text && $('.left')) $('.pdf').focus({ preventScroll: true }); }
+  const k = { g: 1, l: .5 }[e.key.toLowerCase()];
+  if (k && !e.metaKey && !e.ctrlKey && !e.altKey && $('.left')?.contains(document.activeElement)) { const p = S.doc.page; e.preventDefault(); setMark(p, k); if (p < S.doc.pages) go(p + 1, 'quiet'); return; }
+  if (S.view !== 'study' || S.tab !== 'review' || !S.rev || S.rev.done || e.target.matches('input,textarea,button')) return;
+  if (e.key === ' ' && !S.rev.open) { e.preventDefault(); reveal(); }
+  else if (S.rev.open && (e.key === '1' || e.key === '2')) grade(e.key === '2');
+});
+function check(f) {
+  const m = $('#impmsg'); if (!f) return; const mb = Math.round(f.size / 1048576), bad = f.type !== 'application/pdf' ? "That file isn't a PDF. Export it as a PDF, then import it." : f.size > 50 * 1048576 ? `This PDF is ${mb} MB. The limit is 50 MB. Try compressing or splitting it.` : '';
+  m.className = bad ? 'err' : ''; m.textContent = bad || 'That file would import. This mockup stops here and keeps nothing.'; m.hidden = false;
+}
+$('#file').onchange = e => check(e.target.files[0]);
+$('#import').addEventListener('dragover', e => e.preventDefault()); $('#import').addEventListener('drop', e => { e.preventDefault(); check(e.dataTransfer.files[0]); });
+new MutationObserver(() => { try { localStorage.setItem('woolgather-theme', document.documentElement.dataset.theme); } catch {} const b = $('#theme'); if (b) b.textContent = document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+let was = phone(); addEventListener('resize', () => { if (phone() !== was) { was = phone(); if (!was && S.tab === 'pdf') S.tab = 'notes'; draw(); } });
+draw();
+console.assert(nextStep(4, true) === 4 && nextStep(3, false) === 0 && DAYS[nextStep(1, true)] === 3, 'schedule');
+}
+</script></body></html>
