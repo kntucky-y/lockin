@@ -166,6 +166,20 @@ describe("createOutbox", () => {
     expect(setup().status()).toEqual({ kind: "saved", refused: 1 });
   });
 
+  it("sends a change once even if it can't be removed from storage", async () => {
+    storage.removeItem = () => {
+      throw new Error("SecurityError");
+    };
+    let calls = 0;
+    // Gives up after a few, so the bug can't hang the test.
+    const send = async (): Promise<SendResult> => (++calls < 5 ? "ok" : "retry");
+    const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });
+    outbox.push(save("n1"));
+    await tick();
+    expect(calls).toBe(1);
+    expect(outbox.pending()).toEqual([]);
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });

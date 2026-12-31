@@ -64,6 +64,8 @@ export function createOutbox({
   const prefix = `lockin:${userId}:`;
   // Only what storage refused to take.
   const memory = new Map<string, string>();
+  // Entries that are done with but that storage wouldn't delete.
+  const unremovable = new Set<string>();
   let running: Promise<void> | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
@@ -91,6 +93,7 @@ export function createOutbox({
     } catch {
       // Blocked storage: memory is all there is.
     }
+    for (const key of unremovable) keys.delete(key);
     return [...keys].sort().flatMap((key) => {
       const raw = read(key);
       return (raw && parse(key, raw)) || [];
@@ -114,7 +117,7 @@ export function createOutbox({
     try {
       storage.removeItem(key);
     } catch {
-      // Blocked storage never held it.
+      unremovable.add(key);
     }
   }
 
