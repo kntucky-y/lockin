@@ -52,6 +52,21 @@ test("without an owner nothing is visible", async () => {
   expect(await sql.transaction(readAll(sql))).toEqual([[], [], [], []]);
   const [, ...emptied] = await sql.transaction([sql`select set_config('app.user_id', '', true)`, ...readAll(sql)]);
   expect(emptied).toEqual([[], [], [], []]);
+  await expect(
+    sql.transaction([
+      sql`select set_config('app.user_id', '', true)`,
+      sql`insert into subjects (owner, name, color) values ('', 'x', 'blue')`,
+    ]),
+  ).rejects.toMatchObject({ code: "42501" });
+});
+
+test("the table itself refuses an empty owner", async () => {
+  // The owner role skips the policies, which leaves only the column's check.
+  const sql = neon(process.env.DATABASE_URL_OWNER ?? "");
+  await expect(
+    // The division always fails, so a row that gets past the check is still rolled back.
+    sql.transaction([sql`insert into subjects (owner, name, color) values ('', 'x', 'blue')`, sql`select 1 / 0`]),
+  ).rejects.toMatchObject({ code: "23514" });
 });
 
 test("one owner can't read, change or delete another's rows", async () => {
