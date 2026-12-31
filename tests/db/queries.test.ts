@@ -1,0 +1,76 @@
+import { randomUUID } from "node:crypto";
+import { afterEach, beforeEach, expect, test } from "vitest";
+import { asOwner } from "@/lib/db";
+import { getStudy, listDocuments, listSubjects } from "@/lib/queries";
+import { newOwner, removeAll, seed } from "./seed";
+
+let a: string;
+let b: string;
+let ids: Awaited<ReturnType<typeof seed>>;
+
+beforeEach(async () => {
+  a = newOwner();
+  b = newOwner();
+  ids = await seed(a);
+});
+afterEach(() => removeAll(a, b));
+
+test("listSubjects returns the exam day unshifted", async () => {
+  await asOwner(a, (sql) => [sql`update subjects set exam_on = '2027-03-01' where id = ${ids.subject}`]);
+  expect(await listSubjects(a)).toEqual([{ id: ids.subject, name: "Made-up subject", color: "blue", examOn: "2027-03-01" }]);
+  expect(await listSubjects(b)).toEqual([]);
+});
+
+test("listDocuments counts notes and lists marks", async () => {
+  await asOwner(a, (sql) => [
+    sql`insert into notes (id, owner, document_id, term, meaning, color) values (${randomUUID()}, ${a}, ${ids.document}, 'another', 'explained', 'pink')`,
+    sql`insert into page_marks (owner, document_id, page, state) values (${a}, ${ids.document}, 3, 'look_again')`,
+  ]);
+  expect(await listDocuments(a, ids.subject)).toEqual([
+    {
+      id: ids.document,
+      subjectId: ids.subject,
+      title: "Made-up lecture",
+      isPdf: false,
+      pageCount: null,
+      fileSize: null,
+      ready: true,
+      lastPage: 1,
+      createdAt: expect.any(String),
+      noteCount: 2,
+      toExplain: 1,
+      marks: [
+        { page: 1, state: "got_it" },
+        { page: 3, state: "look_again" },
+      ],
+    },
+  ]);
+  expect(await listDocuments(b, ids.subject)).toEqual([]);
+});
+
+test("getStudy orders highlights by page then position, then keywords as typed", async () => {
+  const add = (term: string, page: number | null, y: number, createdAt: string) =>
+    asOwner(a, (sql) => [
+      sql`insert into notes (id, owner, document_id, term, color, page, rects, due_on, created_at)
+        values (${randomUUID()}, ${a}, ${ids.document}, ${term}, 'yellow', ${page},
+          ${page === null ? null : JSON.stringify([{ x: 0, y, w: 0.5, h: 0.1 }])}::jsonb, '2027-01-02', ${createdAt})`,
+    ]);
+  await asOwner(a, (sql) => [sql`delete from notes where id = ${ids.note}`]);
+  await add("second keyword", null, 0, "2027-01-01T02:00:00.000Z");
+  await add("page two", 2, 0.1, "2027-01-01T00:00:00.000Z");
+  await add("page one, lower", 1, 0.8, "2027-01-01T00:00:00.000Z");
+  await add("first keyword", null, 0, "2027-01-01T01:00:00.000Z");
+  await add("page one, upper", 1, 0.2, "2027-01-01T03:00:00.000Z");
+
+  const study = await getStudy(a, ids.document);
+  expect(study?.notes.map((note) => note.term)).toEqual(["page one, upper", "page one, lower", "page two", "first keyword", "second keyword"]);
+  expect(study?.notes[0]).toMatchObject({ dueOn: "2027-01-02", createdAt: "2027-01-01T03:00:00.000Z", rects: [{ x: 0, y: 0.2, w: 0.5, h: 0.1 }] });
+  expect(study?.subject.id).toBe(ids.subject);
+  expect(study?.doc.id).toBe(ids.document);
+  expect(study?.marks).toEqual([{ page: 1, state: "got_it" }]);
+});
+
+test("getStudy is null for another owner's document or a made-up address", async () => {
+  expect(await getStudy(b, ids.document)).toBeNull();
+  expect(await getStudy(a, "not-an-id")).toBeNull();
+});
