@@ -32,7 +32,8 @@ const note = z
 // The browser may be in another time zone, never more than a day away.
 const today = day.refine((value) => Math.abs(Date.parse(value) - Date.parse(new Date().toISOString().slice(0, 10))) <= 86_400_000);
 
-export const requestSchema: z.ZodType<{ change: Change; today: string }> = z.object({
+export const requestSchema: z.ZodType<{ owner: string; change: Change; today: string }> = z.object({
+  owner: z.string().min(1),
   change: z.discriminatedUnion("type", [
     z.object({
       type: z.literal("saveNote"),

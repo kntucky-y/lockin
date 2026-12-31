@@ -9,13 +9,13 @@ type Entry = { key: string; raw: string; change: Change; refused: boolean };
 
 const RETRY_MS = [2000, 5000, 15_000];
 
-export async function sendChange(change: Change): Promise<SendResult> {
+export async function sendChange(owner: string, change: Change): Promise<SendResult> {
   try {
     const { status } = await fetch("/api/changes", {
       method: "POST",
       headers: { "content-type": "application/json" },
       // Read now, not when queued, so an old change isn't refused for its date.
-      body: JSON.stringify({ change, today: localToday() }),
+      body: JSON.stringify({ owner, change, today: localToday() }),
       signal: AbortSignal.timeout(10_000),
     });
     if (status === 204) return "ok";

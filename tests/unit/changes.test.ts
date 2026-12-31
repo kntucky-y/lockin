@@ -5,7 +5,7 @@ const id = "3f2b8c1e-5a47-4d0b-9c3e-1a2b3c4d5e6f";
 const rect = { x: 0.1, y: 0.2, w: 0.3, h: 0.04 };
 const note = { id, documentId: id, term: "osmosis", meaning: "", color: "yellow", page: 1, rects: [rect], createdAt: "2027-01-18T08:00:00.000Z" };
 const save = (over: object = {}) => ({ type: "saveNote", note: { ...note, ...over } });
-const ok = (change: unknown, today = "2027-01-18") => requestSchema.safeParse({ change, today }).success;
+const ok = (change: unknown, today = "2027-01-18") => requestSchema.safeParse({ owner: "u1", change, today }).success;
 
 beforeEach(() => vi.useFakeTimers({ now: new Date("2027-01-18T12:00:00Z") }));
 afterEach(() => vi.useRealTimers());
@@ -40,6 +40,12 @@ describe("requestSchema", () => {
     ["fractional page", { type: "markPage", documentId: id, page: 1.5, state: null }],
     ["unknown type", { type: "dropTable", id }],
   ])("refuses %s", (_name, change) => expect(ok(change)).toBe(false));
+
+  it("needs an owner", () => {
+    const request = { change: save(), today: "2027-01-18" };
+    expect(requestSchema.safeParse(request).success).toBe(false);
+    expect(requestSchema.safeParse({ ...request, owner: "" }).success).toBe(false);
+  });
 
   it("accepts today only within one day of the server's date", () => {
     expect(ok(save(), "2027-01-17")).toBe(true);

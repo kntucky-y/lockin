@@ -351,22 +351,22 @@ describe("sendChange", () => {
     [204, "ok"], [401, "signed-out"], [400, "refused"], [403, "refused"], [409, "refused"], [200, "retry"], [500, "retry"],
   ])("maps %i to %s", async (status, result) => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status })));
-    expect(await sendChange(save("n1"))).toBe(result);
+    expect(await sendChange("a", save("n1"))).toBe(result);
   });
 
   it("posts the change with today's date and a time limit", async () => {
     const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 204 }));
     vi.stubGlobal("fetch", fetch);
-    await sendChange(save("n1"));
+    await sendChange("a", save("n1"));
     const [url, init] = fetch.mock.calls[0]!;
     expect(url).toBe("/api/changes");
     expect(init.method).toBe("POST");
     expect(init.signal).toBeInstanceOf(AbortSignal);
-    expect(JSON.parse(String(init.body))).toEqual({ change: save("n1"), today: "2027-01-18" });
+    expect(JSON.parse(String(init.body))).toEqual({ owner: "a", change: save("n1"), today: "2027-01-18" });
   });
 
   it("retries when the request fails", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
-    expect(await sendChange(save("n1"))).toBe("retry");
+    expect(await sendChange("a", save("n1"))).toBe("retry");
   });
 });
