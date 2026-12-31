@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_RECTS } from "@/lib/limits";
+import { MAX_RECTS, MAX_TERM } from "@/lib/limits";
 import type { MarkState, Note } from "@/lib/types";
 
 export type NoteInput = Omit<Note, "step" | "dueOn">;
@@ -20,7 +20,7 @@ const note = z
   .object({
     id,
     documentId: id,
-    term: text(1000).refine((term) => term.trim() !== ""),
+    term: text(MAX_TERM).refine((term) => term.trim() !== ""),
     meaning: text(4000),
     color: z.enum(["yellow", "blue", "pink"]),
     page: page.nullable(),
