@@ -72,13 +72,30 @@ test("one owner can't read, change or delete another's rows", async () => {
 
 describe("a row can't claim another owner", () => {
   const refused = { code: "42501" };
+  let theirs: typeof ids;
 
-  test("on insert", async () => {
-    await expect(run(a, (sql) => sql`insert into subjects (owner, name, color) values (${b}, 'x', 'blue')`)).rejects.toMatchObject(refused);
+  // Their real parent ids, so no foreign key can stand in for a missing policy.
+  beforeEach(async () => {
+    theirs = await seed(b);
   });
 
-  test("on update", async () => {
-    await expect(run(a, (sql) => sql`update page_marks set owner = ${b} where document_id = ${ids.document}`)).rejects.toMatchObject(refused);
+  test.each<[string, (sql: Sql) => ReturnType<Sql>]>([
+    ["subjects", (sql) => sql`insert into subjects (owner, name, color) values (${b}, 'x', 'blue')`],
+    ["documents", (sql) => sql`insert into documents (owner, subject_id, title) values (${b}, ${theirs.subject}, 'x')`],
+    ["notes", (sql) => sql`insert into notes (id, owner, document_id, term, color) values (${randomUUID()}, ${b}, ${theirs.document}, 'x', 'pink')`],
+    ["page_marks", (sql) => sql`insert into page_marks (owner, document_id, page, state) values (${b}, ${theirs.document}, 2, 'got_it')`],
+  ])("on insert into %s", async (_table, query) => {
+    await expect(run(a, query)).rejects.toMatchObject(refused);
+  });
+
+  // No where clause: with one, Postgres also checks the new row against `using`, which would hide a weak `with check`.
+  test.each<[string, (sql: Sql) => ReturnType<Sql>]>([
+    ["subjects", (sql) => sql`update subjects set owner = ${b}`],
+    ["documents", (sql) => sql`update documents set owner = ${b}, subject_id = ${theirs.subject}`],
+    ["notes", (sql) => sql`update notes set owner = ${b}, document_id = ${theirs.document}`],
+    ["page_marks", (sql) => sql`update page_marks set owner = ${b}, document_id = ${theirs.document}, page = 2`],
+  ])("on update of %s", async (_table, query) => {
+    await expect(run(a, query)).rejects.toMatchObject(refused);
   });
 });
 
