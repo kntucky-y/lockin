@@ -57,6 +57,8 @@ export function cleanTerm(text: string): string {
       // Before soft hyphens are dropped: one at a line end also marks a split word.
       .replace(/(?<=[\p{L}\p{M}])[-\u2010\u00AD][ \t]*[\r\n]\s*(?=\p{Ll})/gu, "")
       .replaceAll("\u00AD", "")
+      // Any other hyphen on a letter belongs to the word, so only the line break goes.
+      .replace(/(?<=[\p{L}\p{M}][-\u2010])[ \t]*[\r\n]\s*/gu, "")
       .replace(/\s*[\r\n]\s*/g, " ")
       .trim()
       .slice(0, MAX_TERM)

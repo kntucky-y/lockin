@@ -60,7 +60,8 @@ describe("cleanTerm", () => {
   });
 
   it("keeps the hyphen when no lowercase letter follows", () => {
-    expect(cleanTerm("Navier-\nStokes")).toBe("Navier- Stokes");
+    expect(cleanTerm("Navier-\nStokes")).toBe("Navier-Stokes");
+    expect(cleanTerm("one -\nTwo")).toBe("one - Two");
     expect(cleanTerm("5 -\nthe rest")).toBe("5 - the rest");
   });
 
