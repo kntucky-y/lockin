@@ -128,3 +128,10 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Switching themes cross-fades between snapshots of the page. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 520ms;
+  animation-timing-function: var(--ease-soft);
+}
