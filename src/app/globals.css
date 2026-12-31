@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --bg: #eff0ee;
+  --surface: #ffffff;
+  --sunk: #f6f7f5;
+  --text: #1b1d1c;
+  --muted: #5f6562;
+  --border: #dfe2de;
+  --accent: #cfe2f4;
+  --fill: #5688b5;
+  --danger: #a8443b;
+
+  /* The PDF page stays white in dark mode, so marks on it keep the light values. */
+  --mark-yellow: #fbe9a6;
+  --mark-blue: #cfe2f4;
+  --mark-pink: #f6d5d8;
+  --note-yellow: var(--mark-yellow);
+  --note-blue: var(--mark-blue);
+  --note-pink: var(--mark-pink);
+
+  --shadow: rgb(27 29 28 / 0.12);
+  --scrim: rgb(20 23 22 / 0.65);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg: #141716;
+  --surface: #1c1f1e;
+  --sunk: #232726;
+  --text: #eceeea;
+  --muted: #a2a9a5;
+  --border: #343a37;
+  --accent: #2f4659;
+  --fill: #86b2d8;
+  --danger: #e59a92;
+  --note-yellow: #5a4e22;
+  --note-blue: #2f4a62;
+  --note-pink: #5e3a40;
+  /* Shadows vanish on charcoal, so borders carry the depth. */
+  --shadow: transparent;
+}
+
+@theme {
+  --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-accent: var(--accent);
+  --color-fill: var(--fill);
+  --color-danger: var(--danger);
+  --color-mark-yellow: var(--mark-yellow);
+  --color-mark-blue: var(--mark-blue);
+  --color-mark-pink: var(--mark-pink);
+  --color-note-yellow: var(--note-yellow);
+  --color-note-blue: var(--note-blue);
+  --color-note-pink: var(--note-pink);
+
+  --font-sans: var(--font-onest), system-ui, sans-serif;
+
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.5;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.6;
+
+  --radius-control: 10px;
+  --radius-card: 12px;
+  --radius-pane: 18px;
+  --radius-dialog: 24px;
+
+  --shadow-lift: 0 10px 28px var(--shadow);
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+  }
+
+  /* Quick taps on the same thing shouldn't make a phone zoom in. */
+  a,
+  button,
+  label,
+  summary {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+}
+
+/* Every effect settles instantly when motion is reduced. Animations keep 1ms so animationend still fires;
+   transitions drop to zero, since a 1ms transition would carry a visibility change down the tree
+   and leave it unfocusable for that instant. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}
