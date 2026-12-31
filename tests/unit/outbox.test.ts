@@ -158,6 +158,14 @@ describe("createOutbox", () => {
     expect(send).toHaveBeenCalledOnce();
   });
 
+  it("reports a refused change straight after a reload", async () => {
+    const first = setup("a", "refused");
+    first.outbox.push(save("n1"));
+    await tick();
+    first.outbox.stop();
+    expect(setup().status()).toEqual({ kind: "saved", refused: 1 });
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });

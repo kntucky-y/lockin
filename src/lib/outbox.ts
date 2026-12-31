@@ -191,6 +191,8 @@ export function createOutbox({
   if (typeof window !== "undefined") window.addEventListener("online", retryNow);
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", onShown);
   if (entries().some((entry) => !entry.refused)) void drain();
+  // A refused change starts no send, but still has to be shown.
+  report();
 
   return {
     push(change: Change, delayMs = 0) {
