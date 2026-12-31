@@ -8,7 +8,7 @@
 
 **Tech Stack:** Next.js 16.5.2, React 19.3.1, TypeScript 6.0.3 strict, Tailwind 4.3.5, zod 4.6.7, Neon (`@neon/auth` 0.10.1, `@neondatabase/serverless` 1.2.2), `@aws-sdk/*` 3.1200.0, `react-pdf` 11.1.0, Vitest 5.1.2, Playwright 1.66.0.
 
-**Spec:** `docs/superpowers/specs/2027-01-01-lockin-design.md`. Clickable reference for layout, copy and motion: `final.html`.
+**Spec:** `docs/superpowers/specs/2027-01-01-lockin-design.md`. Clickable reference for layout, copy and motion: `docs/final.html`.
 
 **Not in this plan:** stage 2 (Review) and stage 3 (scanned pages) each get their own plan. In stage 1 the Review tab, "Review 6 due" and every review control stay out of the UI. The `step` and `due_on` columns exist from the start so stage 2 needs no backfill.
 
