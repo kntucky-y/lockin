@@ -35,11 +35,16 @@ test("the app role has nothing beyond the four tables", async () => {
     (sql) => sql`
       select
         has_table_privilege('public.migrations', 'select, insert, update, delete') as migrations,
+        -- Truncate ignores row security.
+        has_table_privilege('public.subjects', 'truncate')
+          or has_table_privilege('public.documents', 'truncate')
+          or has_table_privilege('public.notes', 'truncate')
+          or has_table_privilege('public.page_marks', 'truncate') as truncate,
         has_schema_privilege('public', 'create') as create_in_public,
         has_database_privilege(current_database(), 'create') as create_in_database,
         coalesce((select has_schema_privilege(oid, 'usage, create') from pg_namespace where nspname = 'neon_auth'), false) as neon_auth`,
   );
-  expect(rights).toEqual([{ migrations: false, create_in_public: false, create_in_database: false, neon_auth: false }]);
+  expect(rights).toEqual([{ migrations: false, truncate: false, create_in_public: false, create_in_database: false, neon_auth: false }]);
 });
 
 test("asOwner refuses an empty owner", async () => {
