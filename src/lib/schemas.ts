@@ -13,12 +13,15 @@ const page = z.int().min(1).max(5000);
 const share = z.number().min(0).max(1);
 const day = z.iso.date();
 
+// Postgres can't store a NUL, so it would answer 500 on every retry.
+const text = (max: number) => z.string().max(max).refine((value) => !value.includes("\u0000"));
+
 const note = z
   .object({
     id,
     documentId: id,
-    term: z.string().max(1000).refine((term) => term.trim() !== ""),
-    meaning: z.string().max(4000),
+    term: text(1000).refine((term) => term.trim() !== ""),
+    meaning: text(4000),
     color: z.enum(["yellow", "blue", "pink"]),
     page: page.nullable(),
     rects: z.array(z.object({ x: share, y: share, w: share, h: share })).min(1).max(MAX_RECTS).nullable(),

@@ -31,6 +31,8 @@ describe("requestSchema", () => {
     ["page 0", save({ page: 0 })],
     ["blank term", save({ term: "  " })],
     ["long term", save({ term: "t".repeat(1001) })],
+    ["NUL in term", save({ term: "a\u0000b" })],
+    ["NUL in meaning", save({ meaning: "a\u0000b" })],
     ["long meaning", save({ meaning: "m".repeat(4001) })],
     ["bad id", save({ id: "1" })],
     ["bad createdAt", save({ createdAt: "yesterday" })],
