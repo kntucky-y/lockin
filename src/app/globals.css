@@ -135,3 +135,69 @@
   animation-duration: 520ms;
   animation-timing-function: var(--ease-soft);
 }
+
+/* One dialog shell: a centered card on wide screens and a bottom sheet on phones. */
+@layer components {
+  .dialog {
+    --dialog-from: translateY(14px) scale(0.98);
+    margin: auto;
+    width: min(440px, calc(100% - 32px));
+    max-width: none;
+    max-height: min(92dvh, 920px);
+    overflow: auto;
+    padding: 32px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-dialog);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lift);
+  }
+  .dialog[open] {
+    animation: dialog-in 460ms var(--ease-soft) both;
+  }
+  .dialog::backdrop {
+    background: var(--scrim);
+  }
+  .dialog[open]::backdrop {
+    animation: scrim-in 460ms var(--ease-soft) both;
+  }
+  .dialog[data-closing] {
+    animation: dialog-out 220ms var(--ease-soft) both;
+  }
+  .dialog[data-closing]::backdrop {
+    animation: scrim-out 220ms var(--ease-soft) both;
+  }
+  @media (max-width: 639px) {
+    .dialog {
+      --dialog-from: translateY(48px);
+      margin: auto 0 0;
+      width: 100%;
+      max-height: 94dvh;
+      border-width: 1px 0 0;
+      border-radius: var(--radius-dialog) var(--radius-dialog) 0 0;
+    }
+  }
+
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: var(--dialog-from);
+    }
+  }
+  @keyframes dialog-out {
+    to {
+      opacity: 0;
+      transform: var(--dialog-from);
+    }
+  }
+  @keyframes scrim-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes scrim-out {
+    to {
+      opacity: 0;
+    }
+  }
+}

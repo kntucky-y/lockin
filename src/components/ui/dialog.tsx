@@ -1,0 +1,84 @@
+'use client';
+
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
+
+interface DialogProps {
+  open: boolean;
+  titleId: string;
+  onClose(): void;
+  onClosed?(): void;
+  children: ReactNode;
+}
+
+const exitFallback = 400;
+
+// A native modal dialog that animates out before it closes, then returns focus to its opener.
+export function Dialog({ open, titleId, onClose, onClosed, children }: DialogProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const pressStartedOnBackdrop = useRef(false);
+  const closed = useRef(onClosed);
+
+  useEffect(() => {
+    closed.current = onClosed;
+  });
+
+  useLayoutEffect(() => {
+    const element = dialog.current;
+    if (!element) return;
+    if (open) {
+      if (!element.open) {
+        opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        element.removeAttribute('data-closing');
+        element.showModal();
+      }
+      return;
+    }
+    if (!element.open) return;
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      element.removeEventListener('animationend', onAnimationEnd);
+      clearTimeout(timer);
+      element.removeAttribute('data-closing');
+      element.close();
+      const previous = opener.current;
+      if (previous?.isConnected) previous.focus({ preventScroll: true });
+      closed.current?.();
+    };
+    const onAnimationEnd = (event: AnimationEvent) => {
+      if (event.target === element && event.animationName === 'dialog-out') finish();
+    };
+    element.addEventListener('animationend', onAnimationEnd);
+    element.setAttribute('data-closing', '');
+    // Closes even if the exit animation never runs.
+    const timer = setTimeout(finish, exitFallback);
+    return finish;
+  }, [open]);
+
+  return (
+    <dialog
+      ref={dialog}
+      className="dialog"
+      aria-labelledby={titleId}
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      // A browser can still force-close on a repeated Escape, so state follows the element.
+      onClose={() => {
+        if (open) closed.current?.();
+      }}
+      onPointerDown={event => {
+        pressStartedOnBackdrop.current = event.target === event.currentTarget;
+      }}
+      onClick={event => {
+        if (pressStartedOnBackdrop.current && event.target === event.currentTarget) onClose();
+      }}
+    >
+      {children}
+    </dialog>
+  );
+}
