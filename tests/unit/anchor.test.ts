@@ -17,6 +17,14 @@ describe("toPageRects", () => {
     expect(toPageRects([box(160, 130, 60, 16), box(220, 132, 60, 16)], page)).toEqual([{ x: 0.1, y: 0.1, w: 0.2, h: 0.0225 }]);
   });
 
+  it("joins a superscript to its line", () => {
+    expect(toPageRects([box(160, 130, 60, 16), box(220, 126, 12, 10)], page)).toEqual([{ x: 0.1, y: 0.095, w: 0.12, h: 0.025 }]);
+  });
+
+  it("absorbs a box nested in another", () => {
+    expect(toPageRects([box(160, 130, 60, 16), box(172, 134, 12, 8)], page)).toEqual([{ x: 0.1, y: 0.1, w: 0.1, h: 0.02 }]);
+  });
+
   it("joins boxes bridged by a later one", () => {
     expect(toPageRects([box(160, 130, 60, 16), box(280, 130, 60, 16), box(220, 130, 60, 16)], page)).toHaveLength(1);
   });

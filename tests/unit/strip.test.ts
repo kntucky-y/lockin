@@ -16,6 +16,11 @@ describe("stripBars", () => {
     bars.slice(1).forEach((bar, i) => expect(bar.from).toBe((bars[i]?.to ?? 0) + 1));
   });
 
+  it("starts grouping one page past what fits", () => {
+    expect(stripBars(38, [], 343)).toHaveLength(38);
+    expect(stripBars(39, [], 343)).toHaveLength(20);
+  });
+
   it("averages the marks over a bar's pages", () => {
     // 9px holds one bar, 18px two.
     expect(stripBars(2, [{ page: 1, state: "got_it" }], 9)).toEqual([{ from: 1, to: 2, fill: 0.5 }]);
