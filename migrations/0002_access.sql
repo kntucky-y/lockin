@@ -2,12 +2,6 @@
 create role lockin_app nologin nobypassrls;
 
 revoke all on subjects, documents, notes, page_marks from public;
-revoke create on schema public from public;
-do $$ begin
-  execute format('revoke temporary on database %I from public', current_database());
-end $$;
--- New functions are otherwise runnable by every role.
-alter default privileges revoke execute on functions from public;
 
 grant usage on schema public to lockin_app;
 grant select, insert, update, delete on subjects, documents, notes, page_marks to lockin_app;

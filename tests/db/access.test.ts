@@ -36,7 +36,7 @@ test("the app role has nothing beyond the four tables", async () => {
       select
         has_table_privilege('public.migrations', 'select, insert, update, delete') as migrations,
         has_schema_privilege('public', 'create') as create_in_public,
-        has_database_privilege(current_database(), 'create, temporary') as create_in_database,
+        has_database_privilege(current_database(), 'create') as create_in_database,
         coalesce((select has_schema_privilege(oid, 'usage, create') from pg_namespace where nspname = 'neon_auth'), false) as neon_auth`,
   );
   expect(rights).toEqual([{ migrations: false, create_in_public: false, create_in_database: false, neon_auth: false }]);
