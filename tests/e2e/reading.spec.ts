@@ -174,6 +174,12 @@ test("a phone shows one side at a time, and keeps its place", async ({ page }) =
   await expect(strip(page)).toBeHidden();
   await views.getByRole("button", { name: "PDF" }).click();
   await expect.poll(() => offset(page, 6)).toBe(16);
+  // Esc goes back to the PDF, which can take the focus while it is still fading in.
+  await views.getByRole("button", { name: "Notes" }).click();
+  await page.getByLabel("New keyword").focus();
+  await page.keyboard.press("Escape");
+  await expect(reader(page)).toBeFocused();
+  await expect(page.getByLabel("New keyword")).toBeHidden();
   const sideways = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight);
   expect(sideways).toBe(false);
 });

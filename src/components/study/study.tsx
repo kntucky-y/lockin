@@ -25,6 +25,10 @@ import { useToday } from "@/lib/use-today";
 
 const LAST_PAGE_MS = 2000;
 
+// How a phone's two sides change places. Only leaving waits to hide, since a side still hidden can't take focus.
+const sideIn = "max-[899px]:transition-[opacity,translate] max-[899px]:duration-200 max-[899px]:ease-soft";
+const sideOut = "max-[899px]:invisible max-[899px]:translate-y-2 max-[899px]:opacity-0 max-[899px]:transition-[opacity,translate,visibility] max-[899px]:duration-200 max-[899px]:ease-soft";
+
 // The browser's Back shows the page Next kept, whose data is older than what was written on it since.
 const latest = new WeakMap<StudyData, StudyData>();
 
@@ -200,11 +204,11 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     <div className="absolute inset-0 flex flex-col">
       {/* On a phone both lie in the same place. The hidden one keeps its size, and so where it was scrolled to. */}
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-3 px-3 pb-3 max-[899px]:*:[grid-area:1/1] min-[900px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <PdfSide handle={pdf} owner={owner} doc={study.doc} marks={study.marks} onMark={mark} onPage={read} highlights={highlights} shown={shown} onHighlight={highlight} onPick={pick} scan={scan} onScan={() => setScan(true)} className={cn("animate-rise", side !== "pdf" && "max-[899px]:invisible")} />
+        <PdfSide handle={pdf} owner={owner} doc={study.doc} marks={study.marks} onMark={mark} onPage={read} highlights={highlights} shown={shown} onHighlight={highlight} onPick={pick} scan={scan} onScan={() => setScan(true)} className={cn("animate-rise", side === "pdf" ? sideIn : sideOut)} />
         <section
           aria-label="Notes"
           onKeyDown={onNotesKey}
-          className={cn("animate-rise overflow-y-auto rounded-pane border border-border bg-surface px-4 py-4 [animation-delay:80ms] min-[900px]:px-8 min-[900px]:py-6", side !== "notes" && "max-[899px]:invisible")}
+          className={cn("animate-rise overflow-y-auto rounded-pane border border-border bg-surface px-4 py-4 [animation-delay:80ms] min-[900px]:px-8 min-[900px]:py-6", side === "notes" ? sideIn : sideOut)}
         >
           {notes}
         </section>
