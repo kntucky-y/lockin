@@ -5,14 +5,14 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-type Params = { problem?: string; error?: string };
+type Params = { problem?: string; error?: string; neon_auth_session_verifier?: string };
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<Params> }) {
-  const { problem, error } = await searchParams;
+  const { problem, error, neon_auth_session_verifier: verifier } = await searchParams;
   const message =
     problem === "session"
       ? "Lockin couldn't check your sign-in. Try again."
-      : (problem || error) && "Google sign-in didn't finish. Try again.";
+      : (problem || error || verifier) && "Google sign-in didn't finish. Try again.";
 
   return (
     <div className="flex min-h-dvh flex-col">

@@ -10,6 +10,14 @@ const guard = auth.middleware({ loginUrl: "/sign-in", publicRoutes: ["/private"]
 export default async function proxy(request: NextRequest) {
   const response = await guard(request);
   const token = request.cookies.get(SESSION)?.value;
+  const setsToken = response.headers.getSetCookie().filter((cookie) => cookie.startsWith(`${SESSION}=`));
+
+  // Back from Google: the only good ending is a redirect that hands out a session.
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname !== "/sign-in" && searchParams.has("neon_auth_session_verifier")) {
+    const signedIn = response.headers.has("location") && setsToken.some((cookie) => !cookie.startsWith(`${SESSION}=;`));
+    return signedIn ? response : NextResponse.redirect(new URL("/sign-in?problem=google", request.url));
+  }
 
   if (!token) return response;
   if (response.headers.has("location")) return NextResponse.next();

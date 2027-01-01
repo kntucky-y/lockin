@@ -9,6 +9,7 @@ vi.hoisted(() => {
 });
 
 const TOKEN = "__Secure-neon-auth.session_token";
+const CHALLENGE = "__Secure-neon-auth.session_challenge";
 const live = `${TOKEN}=abc.d%2Be%3D`;
 const deletion = `${TOKEN}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 
@@ -17,6 +18,9 @@ vi.stubGlobal("fetch", fetchStub);
 
 const answer = (body: unknown, status = 200, cookie?: string) => () =>
   Promise.resolve(Response.json(body, { status, headers: cookie ? { "set-cookie": cookie } : {} }));
+const date = new Date(Date.now() + 86_400_000).toISOString();
+const dates = { createdAt: date, updatedAt: date };
+const signedIn = answer({ session: { id: "s", expiresAt: date, ...dates }, user: { id: "u", ...dates } });
 
 function visit(path: string, cookie = "", method = "GET") {
   return proxy(new NextRequest(`http://localhost:3000${path}`, { method, headers: cookie ? { cookie } : {} }));
@@ -51,4 +55,24 @@ describe("proxy", () => {
     expect(tokenCookies(response)).toEqual([]);
   });
 
+  it.each([
+    ["the service answers 502", `${CHALLENGE}=x`, answer({}, 502)],
+    ["the service gives a code nobody knows", `${CHALLENGE}=x`, answer({ code: "SOMETHING_NEW" }, 400)],
+    ["the service refuses the verifier", `${CHALLENGE}=x`, answer({ code: "INVALID_SESSION_VERIFIER" }, 400)],
+    ["the service answers with no session", `${CHALLENGE}=x`, answer(null)],
+    ["the challenge cookie is missing", "", answer(null)],
+    ["an old session cookie is still there", live, answer({}, 502)],
+  ])("ends a Google return on the sign-in message when %s", async (_, cookie, service) => {
+    fetchStub.mockImplementation(service);
+    const response = await visit("/?neon_auth_session_verifier=v", cookie);
+    expect(target(response)).toBe("/sign-in?problem=google");
+  });
+
+  it("finishes a good Google return", async () => {
+    fetchStub.mockImplementation(answer(null, 200, `${TOKEN}=new.token; Path=/; Max-Age=604800`));
+    fetchStub.mockImplementationOnce(answer({}, 200, `${TOKEN}=new.token; Path=/; Max-Age=604800`));
+    const response = await visit("/?neon_auth_session_verifier=v", `${CHALLENGE}=x`);
+    expect(target(response)).toBe("/");
+    expect(tokenCookies(response)[0]).toContain(`${TOKEN}=new.token`);
+  });
 });

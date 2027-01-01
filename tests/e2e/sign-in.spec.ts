@@ -66,4 +66,6 @@ test("says which part of signing in failed", async ({ page }) => {
   const alert = page.getByRole("alert").filter({ hasText: /./ });
   await page.goto("/sign-in?problem=session");
   await expect(alert).toHaveText("Lockin couldn't check your sign-in. Try again.");
+  await page.goto("/sign-in?neon_auth_session_verifier=made-up");
+  await expect(alert).toHaveText("Google sign-in didn't finish. Try again.");
 });
