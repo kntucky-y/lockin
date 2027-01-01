@@ -61,6 +61,14 @@ export function unstored(storage: Storage, memory: Map<string, string>): boolean
   });
 }
 
+// For a page whose person isn't the one being sent for: queued as theirs, and left for their own outbox.
+export function queueFor({ userId, storage, memory }: { userId: string; storage: Storage; memory: Map<string, string> }, change: Change) {
+  const outbox = createOutbox({ userId, storage, memory, send: async () => "retry", onStatus: () => {} });
+  // Stopped in the same step, so nothing already queued is sent from here either.
+  outbox.stop();
+  outbox.push(change);
+}
+
 export function createOutbox({
   userId,
   storage,
@@ -247,7 +255,7 @@ export function createOutbox({
         else memory.delete(entry.key);
       }
       report();
-      if (signedOut) return;
+      if (stopped || signedOut) return;
       if (delayMs > 0) schedule(delayMs);
       else void drain();
     },

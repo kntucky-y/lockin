@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createOutbox, sendChange, type SaveStatus, type SendResult } from "@/lib/outbox";
+import { createOutbox, queueFor, sendChange, type SaveStatus, type SendResult } from "@/lib/outbox";
 import type { Change } from "@/lib/schemas";
 
 function fakeStorage() {
@@ -306,6 +306,16 @@ describe("createOutbox", () => {
     await tick();
     expect(terms(sent)).toEqual(["kept"]);
     expect(memory.size).toBe(0);
+  });
+
+  it("queues for another person without sending", async () => {
+    const memory = new Map<string, string>();
+    queueFor({ userId: "b", storage, memory }, save("n1", "theirs"));
+    await tick(60_000);
+    const b = setup("b", "signed-out");
+    await tick();
+    expect(terms(b.outbox.pending())).toEqual(["theirs"]);
+    expect([...storage.map.keys()].every((key) => key.startsWith("lockin:b:"))).toBe(true);
   });
 
   it("treats a send that throws as retry", async () => {
