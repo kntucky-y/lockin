@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { icon } from "@/components/ui/icon";
 import { Toast } from "@/components/ui/toast";
+import { forgetPdfs } from "@/lib/pdf-files";
 import { useAutosave } from "@/lib/use-autosave";
 
 const WAIT_MS = 10_000;
@@ -56,6 +57,8 @@ export function SignOut({ owner, className }: { owner: string; className?: strin
   }
 
   async function submit(event: FormEvent) {
+    // First, while this is surely still their page. Staying after all only means downloading again.
+    void forgetPdfs(owner);
     // With nothing queued, the form posts as it would without this.
     if (!queued().length) return;
     event.preventDefault();
