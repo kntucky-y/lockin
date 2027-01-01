@@ -4,8 +4,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { DocumentList } from "@/components/library/document-list";
 import { LibraryFrame } from "@/components/library/frame";
+import { useFormDialog } from "@/components/library/form-dialog";
 import { Shelf } from "@/components/library/shelf";
 import { NewSubject, SubjectHeading } from "@/components/library/subject-list";
+import { latestFirst } from "@/lib/notebooks";
 import { putDown, settled, useCarried, withCarried } from "@/lib/opening";
 import { showSubject } from "@/lib/show-subject";
 import type { LibraryDoc, Subject } from "@/lib/types";
@@ -48,12 +50,14 @@ export function Library({ owner, name, days, subjects, docs, initial }: LibraryP
   const [first] = useState(initial);
   const subject = [wanted, first, initial].map((id) => subjects.find((each) => each.id === id)).find(Boolean) ?? subjects[0]!;
   const all = useNewest(docs);
-  const documents = useMemo(() => all.filter((doc) => doc.subjectId === subject.id), [all, subject.id]);
+  const documents = useMemo(() => latestFirst(all.filter((doc) => doc.subjectId === subject.id)), [all, subject.id]);
   const again = useMemo(() => {
     const pages = new Map<string, number>();
     for (const { subjectId, marks } of all) pages.set(subjectId, (pages.get(subjectId) ?? 0) + marks.filter((mark) => mark.state === "look_again").length);
     return pages;
   }, [all]);
+
+  const edit = useFormDialog();
 
   // Deleting a subject takes the button that did it, so focus goes on to the one shown instead.
   const deleted = useRef<string | null>(null);
@@ -71,13 +75,19 @@ export function Library({ owner, name, days, subjects, docs, initial }: LibraryP
 
   return (
     <LibraryFrame search="ready" color={subject.color} days={days} name={name} owner={owner}>
-      <div className="flex justify-end sm:mt-4">
+      <div className="mt-3 flex justify-end min-[760px]:mt-5">
         <NewSubject variant="plain" subjects={subjects} />
       </div>
       <Shelf subjects={subjects} selected={subject.id} again={again} onChoose={showSubject} />
       <section aria-label={subject.name} className="mt-6">
-        <SubjectHeading key={subject.id} owner={owner} subject={subject} documents={documents} onDeleted={onDeleted} />
-        <DocumentList key={`documents-${subject.id}`} owner={owner} subject={subject} subjects={subjects} documents={documents} />
+        <DocumentList
+          key={subject.id}
+          owner={owner}
+          subject={subject}
+          subjects={subjects}
+          documents={documents}
+          heading={<SubjectHeading owner={owner} subject={subject} documents={documents} edit={edit} onDeleted={onDeleted} />}
+        />
       </section>
     </LibraryFrame>
   );

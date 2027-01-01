@@ -219,7 +219,7 @@ test("the browser's Back returns to the page and its marks", async ({ page }) =>
   await page.keyboard.press("g");
   await expect(page.getByText("Page 11 of 24")).toBeVisible();
   await page.getByRole("link", { name: "Library" }).click();
-  await expect(page.getByText("PDF, 1 of 24 pages")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Documents" }).getByText("23 pages left")).toBeVisible();
   await page.goBack();
   await expect(page.getByText("Page 11 of 24")).toBeVisible();
   await expect(page.getByText("1 got it")).toBeVisible();

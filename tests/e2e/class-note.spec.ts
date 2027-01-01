@@ -137,7 +137,7 @@ test("stays in the app when going back with no connection", async ({ page, conte
   await expect(page.getByRole("heading", { level: 1, name: "First" })).toBeVisible();
   await context.setOffline(false);
   await savedNow(page);
-  await expect(page.getByText("1 keyword, 1 to explain")).toBeVisible();
+  await expect(page.getByRole("list", { name: "Documents" }).getByRole("link", { name: "1 keyword 1 to explain" })).toBeVisible();
 
   // The same when everything was saved before the connection went.
   await page.goForward();

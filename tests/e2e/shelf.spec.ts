@@ -211,7 +211,7 @@ test("coming back shows what was just read and marked, even before it is saved",
   await expect(page.getByText("Page 8 of 24")).toBeVisible();
   await page.getByRole("link", { name: "Library" }).click();
   const row = page.getByRole("list", { name: "Documents" }).getByRole("listitem");
-  await expect(row).toContainText("1 of 24");
+  await expect(row).toContainText("23 pages left");
   await expect.poll(() => held.length).toBeGreaterThan(0);
   expect(await sql()`select page from page_marks where owner = ${userId}`).toEqual([]);
 
@@ -225,9 +225,9 @@ test("coming back shows what was just read and marked, even before it is saved",
   for (const route of held) await route.continue();
   await expect.poll(async () => (await sql()`select page from page_marks where owner = ${userId}`).length).toBe(1);
   await page.waitForTimeout(2000);
-  await expect(row).toContainText("1 of 24");
-  expect((await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).filter((text) => text && !text.includes("1 of 24"))).toEqual([]);
+  await expect(row).toContainText("23 pages left");
+  expect((await page.evaluate(() => (window as unknown as { seen: string[] }).seen)).filter((text) => text && !text.includes("23 pages left"))).toEqual([]);
   await page.reload();
-  await expect(row).toContainText("1 of 24");
+  await expect(row).toContainText("23 pages left");
   expect((await sql()`select last_page from documents where id = ${documentId}`)[0]!.last_page).toBe(8);
 });

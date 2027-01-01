@@ -1,12 +1,14 @@
 "use client";
 
-import { FileText, FileUp, FolderInput, NotebookPen, Pencil, SquarePen, Trash2 } from "lucide-react";
+import { FileUp, FolderInput, Pencil, SquarePen, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, ViewTransition, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, ViewTransition, type ReactNode, type RefObject } from "react";
+import { flushSync } from "react-dom";
 import { createClassNote, deleteDocument, updateDocument } from "@/actions/documents";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { DropArea, ImportDialog, useImport } from "@/components/library/import-dialog";
+import { PagePicture, useSheet } from "@/components/library/page-picture";
 import { STRIP_WIDTH, UploadRow } from "@/components/library/upload-row";
 import { useSave } from "@/components/library/use-save";
 import { Button } from "@/components/ui/button";
@@ -17,6 +19,7 @@ import { Toast } from "@/components/ui/toast";
 import { StripBars } from "@/components/strip-bars";
 import { deleteQuestion } from "@/lib/delete-question";
 import { classNoteTitle } from "@/lib/dates";
+import { progress } from "@/lib/notebooks";
 import { remember } from "@/lib/opening";
 import { forgetPdf } from "@/lib/pdf-files";
 import type { LibraryDoc, Subject } from "@/lib/types";
@@ -25,14 +28,8 @@ import { onFinished, useUploads, type Upload } from "@/lib/uploads";
 import { useAutosave } from "@/lib/use-autosave";
 import { useSlide } from "@/lib/use-slide";
 
-function summary({ isPdf, pageCount, marks, noteCount, toExplain }: LibraryDoc): string {
-  const what = isPdf
-    ? `PDF, ${marks.filter((mark) => mark.state === "got_it").length} of ${pageCount} pages`
-    : `${noteCount} ${noteCount === 1 ? "keyword" : "keywords"}`;
-  return toExplain ? `${what}, ${toExplain} to explain` : what;
-}
-
 type RowProps = {
+  owner: string;
   item: LibraryDoc;
   upload: Upload | undefined;
   delay: number;
@@ -45,7 +42,7 @@ type RowProps = {
 };
 
 // Each row saves on its own, so one move never holds back another.
-function DocumentRow({ item, upload, delay, targets, fallback, onRename, onDelete, onImport, say }: RowProps) {
+function DocumentRow({ owner, item, upload, delay, targets, fallback, onRename, onDelete, onImport, say }: RowProps) {
   const { busy, save } = useSave();
   const [to, setTo] = useState("");
   const row = useRef<HTMLLIElement>(null);
@@ -72,7 +69,9 @@ function DocumentRow({ item, upload, delay, targets, fallback, onRename, onDelet
     },
   }));
 
-  const Kind = item.isPdf ? FileText : NotebookPen;
+  const sheet = useSheet(owner, item);
+  const { state, left } = progress(item);
+  const bars = stripBars(item.pageCount ?? 1, item.marks, STRIP_WIDTH);
 
   // Only its leaving needs a picture of it: what stays moves as itself, so it still takes clicks.
   return (
@@ -80,22 +79,25 @@ function DocumentRow({ item, upload, delay, targets, fallback, onRename, onDelet
       <li ref={row} aria-busy={busy} className="flex animate-row items-center gap-2 py-1" style={{ animationDelay: `${delay}ms` }}>
         {item.ready ? (
           <>
-            <Link href={`/d/${item.id}`} transitionTypes={["screen"]} className="flex min-w-0 flex-1 gap-3 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
-              {/* As tall as the title's first line, to sit level with it. */}
-              <span className="flex h-[1lh] shrink-0 items-center text-base text-muted">
-                <Kind {...icon} />
+            <Link href={`/d/${item.id}`} transitionTypes={["screen"]} className="group flex min-w-0 flex-1 items-center gap-4 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/5">
+              <span className="grid w-12 shrink-0 place-items-center transition-transform duration-300 ease-soft group-hover:-translate-y-0.5 group-hover:-rotate-3">
+                <PagePicture sheet={sheet} isPdf={item.isPdf} width={48} height={66} />
               </span>
-              <span className="grid min-w-0 flex-1 items-center gap-x-6 gap-y-2 min-[900px]:grid-cols-[minmax(0,1fr)_auto]">
-                <span className="grid min-w-0">
+              <span className="grid min-w-0 flex-1">
                 {/* Keyed, so a new name fades in. */}
                 <strong key={item.title} className="animate-arrive text-base font-medium wrap-anywhere">{item.title}</strong>
                 <small className="flex items-center gap-2 text-sm text-muted">
                   {busy && <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />}
-                  <span className="min-w-0 wrap-anywhere">{busy ? `Moving to ${to}` : summary(item)}</span>
+                  <span className="min-w-0 wrap-anywhere">{busy ? `Moving to ${to}` : state}</span>
                 </small>
-                </span>
-                {item.isPdf && <StripBars className="h-5 min-[900px]:w-[220px]" bars={stripBars(item.pageCount ?? 1, item.marks, STRIP_WIDTH)} />}
               </span>
+              {item.isPdf && (
+                // A short one has a short strip, not wider pages.
+                <span className="flex shrink-0 max-[759px]:hidden" style={{ width: Math.min(STRIP_WIDTH, bars.length * 10) }}>
+                  <StripBars className="h-3.5 flex-1" bars={bars} />
+                </span>
+              )}
+              <small className="w-24 shrink-0 text-right text-sm text-muted max-[759px]:w-auto">{left}</small>
             </Link>
             <Menu
               label={`Options for ${item.title}`}
@@ -114,9 +116,12 @@ function DocumentRow({ item, upload, delay, targets, fallback, onRename, onDelet
   );
 }
 
-type DocumentListProps = { owner: string; subject: Subject; subjects: Subject[]; documents: LibraryDoc[] };
+// The latest few, which are the ones being studied.
+const FEW = 4;
 
-export function DocumentList({ owner, subject, subjects, documents }: DocumentListProps) {
+type DocumentListProps = { owner: string; subject: Subject; subjects: Subject[]; documents: LibraryDoc[]; heading: ReactNode };
+
+export function DocumentList({ owner, subject, subjects, documents, heading }: DocumentListProps) {
   const subjectId = subject.id;
   const { outbox } = useAutosave();
   const uploads = useUploads();
@@ -135,6 +140,8 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
 
   useEffect(() => documents.forEach(remember), [documents]);
 
+  const [whole, setWhole] = useState(false);
+  const shown = whole ? documents : documents.slice(0, FEW);
   const list = useRef<HTMLUListElement>(null);
   useSlide(list);
 
@@ -151,11 +158,8 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
 
   return (
     <>
-      <div className="mt-3 mb-4 flex animate-arrive flex-wrap gap-2 min-[900px]:mb-8">
-        <Button ref={importButton} data-tour="import" onClick={() => importing.open()}>
-          <FileUp {...icon} />
-          Import PDF
-        </Button>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        {heading}
         <Button
           data-tour="class-note"
           variant="quiet"
@@ -178,17 +182,21 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
           <SquarePen {...icon} />
           New class note
         </Button>
+        <Button ref={importButton} data-tour="import" variant="quiet" onClick={() => importing.open()}>
+          <FileUp {...icon} />
+          Import PDF
+        </Button>
       </div>
 
       {documents.length === 0 ? (
-        <div className="grid animate-row gap-4">
-          <p className="text-muted">Nothing here yet. Import a PDF, or start a class note and type keywords as you listen.</p>
+        <div className="mt-4 animate-row">
           <DropArea busy={importing.busy} over={importing.over} take={importing.take} />
         </div>
       ) : (
         <ul ref={list} aria-label="Documents" className="divide-y divide-border">
-          {documents.map((item, index) => (
+          {shown.map((item, index) => (
             <DocumentRow
+              owner={owner}
               key={item.id}
               item={item}
               upload={uploads.get(item.id)}
@@ -209,6 +217,19 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
             />
           ))}
         </ul>
+      )}
+      {shown.length < documents.length && (
+        <Button
+          variant="plain"
+          className="mt-1.5 font-medium"
+          onClick={() => {
+            flushSync(() => setWhole(true));
+            // This button is gone now, so focus goes on to the first it brought.
+            list.current?.children[FEW]?.querySelector<HTMLElement>("a, button")?.focus();
+          }}
+        >
+          Show all {documents.length}
+        </Button>
       )}
       <FormDialog
         dialog={dialog}

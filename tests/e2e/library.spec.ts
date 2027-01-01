@@ -69,7 +69,7 @@ test("keeps subjects and class notes", async ({ page }) => {
   await dialog(page).getByLabel("Exam date").fill("2099-03-05");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(heading(page, "Systems")).toBeVisible();
-  await expect(page.getByText(/^Exam in \d+ days, 5 March$/)).toBeVisible();
+  await expect(page.getByText(/^Exam on \w+ 5 March\.$/)).toBeVisible();
 
   await addSubject(page, "History");
   await subjects(page).getByRole("link", { name: "Systems" }).click();
@@ -78,7 +78,7 @@ test("keeps subjects and class notes", async ({ page }) => {
   await addClassNote(page);
   const title = await page.evaluate(() => `Class notes, ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(new Date())}`);
   await expect(documents(page).getByRole("link", { name: title })).toBeVisible();
-  await expect(documents(page).getByText("0 keywords")).toBeVisible();
+  await expect(documents(page).getByText("No keywords yet")).toBeVisible();
 
   await choose(page, `Options for ${title}`, "Rename");
   await dialog(page).getByLabel("Title").fill("Scheduling lecture");
@@ -91,7 +91,7 @@ test("keeps subjects and class notes", async ({ page }) => {
 
   await page.reload();
   await expect(heading(page, "Systems")).toBeVisible();
-  await expect(page.getByText(/5 March$/)).toBeVisible();
+  await expect(page.getByText(/5 March\.$/)).toBeVisible();
   await expect(subjects(page).getByRole("link", { name: "Systems" })).toHaveAttribute("aria-current", "page");
   await choose(page, "Options for Systems", "Edit subject");
   await expect(dialog(page).getByRole("slider", { name: "Hue" })).toHaveValue("252");

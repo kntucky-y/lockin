@@ -1,16 +1,17 @@
 "use client";
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createSubject, deleteSubject, updateSubject } from "@/actions/subjects";
 import { ColourPad } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
-import { IconPicker } from "@/components/library/subject-icon";
+import { IconPicker, SubjectGlyph } from "@/components/library/subject-icon";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
-import { examLabel } from "@/lib/dates";
+import { examDay } from "@/lib/dates";
+import { contents } from "@/lib/notebooks";
 import { deleteQuestion } from "@/lib/delete-question";
 import { freshHue } from "@/lib/hue";
 import { forgetPdf } from "@/lib/pdf-files";
@@ -18,7 +19,6 @@ import type { SubjectIcon } from "@/lib/subject-icons";
 import { showSubject } from "@/lib/show-subject";
 import type { LibraryDoc, Subject } from "@/lib/types";
 import { useAutosave } from "@/lib/use-autosave";
-import { useToday } from "@/lib/use-today";
 
 type FieldsProps = { subject?: Subject; used?: number[]; errors: Partial<Record<string, string>> };
 
@@ -63,29 +63,43 @@ export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "p
   );
 }
 
-type SubjectHeadingProps = { owner: string; subject: Subject; documents: LibraryDoc[]; onDeleted: () => void };
+type SubjectHeadingProps = { owner: string; subject: Subject; documents: LibraryDoc[]; edit: ReturnType<typeof useFormDialog>; onDeleted: () => void };
 
-export function SubjectHeading({ owner, subject, documents, onDeleted }: SubjectHeadingProps) {
+export function SubjectHeading({ owner, subject, documents, edit, onDeleted }: SubjectHeadingProps) {
   const { outbox } = useAutosave();
-  const dialog = useFormDialog();
   const deletion = useFormDialog();
-  // The server leaves the countdown's line empty.
-  const today = useToday();
+  const heading = useRef<HTMLDivElement>(null);
+  const holds = contents(documents);
 
   return (
-    <div className="animate-arrive">
-      <div className="flex items-start justify-between gap-2">
-        <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight wrap-anywhere">{subject.name}</h1>
+    <>
+      <div ref={heading} className="flex min-w-0 flex-1 basis-full animate-arrive items-center gap-3 min-[760px]:basis-0">
+        <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-card bg-(--cover)">
+          <SubjectGlyph icon={subject.icon} size={24} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[22px] leading-snug font-semibold tracking-tight wrap-anywhere">{subject.name}</h1>
+          <p className="text-sm text-muted">
+            {holds && `${holds}. `}
+            {subject.examOn ? `Exam on ${examDay(subject.examOn).long}.` : "No exam date yet."}
+          </p>
+        </div>
         <Menu
           label={`Options for ${subject.name}`}
           items={[
-            { id: "edit", label: "Edit subject", icon: <Pencil {...icon} />, onSelect: dialog.show },
+            { id: "edit", label: "Edit subject", icon: <Pencil {...icon} />, onSelect: edit.show },
             { id: "delete", label: "Delete subject", icon: <Trash2 {...icon} />, onSelect: deletion.show },
           ]}
         />
       </div>
-      <p className="min-h-[1lh] text-sm text-muted">{(today || !subject.examOn) && examLabel(subject.examOn, today ?? "")}</p>
-      <FormDialog dialog={dialog} title="Edit subject" submitLabel="Save" action={(form) => updateSubject({ id: subject.id, ...read(form) })}>
+      <FormDialog
+        dialog={edit}
+        title="Edit subject"
+        submitLabel="Save"
+        action={(form) => updateSubject({ id: subject.id, ...read(form) })}
+        // "Add a date" opens it too, and is gone once there is one.
+        onClosed={() => document.activeElement === document.body && heading.current?.querySelector("button")?.focus()}
+      >
         {(errors) => <SubjectFields subject={subject} errors={errors} />}
       </FormDialog>
       <FormDialog
@@ -108,6 +122,6 @@ export function SubjectHeading({ owner, subject, documents, onDeleted }: Subject
       >
         {() => <p className="text-muted">{"You can't undo this."}</p>}
       </FormDialog>
-    </div>
+    </>
   );
 }

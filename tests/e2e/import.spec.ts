@@ -67,7 +67,7 @@ test("a PDF goes from the empty subject to its own page", async ({ page }) => {
   expect(await documents(userId)).toMatchObject([{ title: "CPU scheduling", ready: true }]);
 
   await page.getByRole("link", { name: "Library" }).click();
-  await expect(rows(page)).toContainText("PDF, 0 of 3 pages");
+  await expect(rows(page)).toContainText("3 pages left");
 });
 
 test("says why a file can't be imported, and takes another", async ({ page }) => {
@@ -149,7 +149,7 @@ test("an upload carries on while another subject is open, and doesn't pull the p
   const [doc] = await documents(userId);
   await expect.poll(() => picture(page, doc!.id)).toEqual({ page: 1, width: 400 });
   await page.getByRole("link", { name: "First" }).click();
-  await expect(rows(page)).toContainText("PDF, 0 of 3 pages");
+  await expect(rows(page)).toContainText("3 pages left");
   expect(page.url()).toContain("?s=");
 });
 
