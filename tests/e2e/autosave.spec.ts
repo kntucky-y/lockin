@@ -152,6 +152,10 @@ test("still sends when the browser blocks storage, and warns before losing what 
   await expect(header(page).getByText("1 change couldn't be saved")).toBeVisible();
   expect(await saved(userId)).toEqual(["osmosis"]);
   expect(sends).toBe(2);
+  // Storage still holds the refused change itself, so closing loses nothing.
+  expect(await closingWarns(page)).toBe(false);
+  // Now only the tab holds it.
+  await page.evaluate(() => localStorage.clear());
   expect(await closingWarns(page)).toBe(true);
 });
 

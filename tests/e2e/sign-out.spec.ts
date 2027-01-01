@@ -69,8 +69,8 @@ test("sends what is waiting, then signs out", async ({ page }) => {
 
 test("asks before deleting what can't be sent, and stays on Stay", async ({ page }) => {
   const { userId } = await waiting(page, "outstay", ["osmosis", "diffusion", "mitosis"]);
-  // Never answered, so only the time limit can end the wait.
-  await page.route("**/api/changes", () => {});
+  // Held as another tab's send would, so nothing is sent and only the time limit can end the wait.
+  await page.evaluate(() => void navigator.locks.request("lockin-send", () => new Promise<void>(() => {})));
   await signOut(page).click();
   const asked = dialog(page, "3 changes aren't saved yet");
   await expect(asked).toBeVisible({ timeout: 15_000 });
