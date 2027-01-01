@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_MEANING, MAX_RECTS, MAX_TERM } from "@/lib/limits";
+import { MAX_FILE_BYTES, MAX_MEANING, MAX_RECTS, MAX_TERM } from "@/lib/limits";
 import type { MarkState, Note } from "@/lib/types";
 
 export type NoteInput = Omit<Note, "step" | "dueOn">;
@@ -9,6 +9,7 @@ export type Change =
   | { type: "markPage"; documentId: string; page: number; state: MarkState | null };
 
 const id = z.uuid();
+export const idSchema = id;
 const page = z.int().min(1).max(5000);
 const share = z.number().min(0).max(1);
 const day = z.iso.date();
@@ -73,3 +74,10 @@ export const subjectSchema = z.object({ id, ...subject });
 const title = label(120, "title");
 export const classNoteSchema = z.object({ subjectId: id, title });
 export const documentSchema = z.object({ id, title: title.optional(), subjectId: id.optional(), lastPage: page.optional() });
+export const uploadSchema = z.object({
+  id,
+  subjectId: id,
+  title,
+  pageCount: z.int().min(1).max(5000, "This PDF has more than 5,000 pages. Try splitting it."),
+  fileSize: z.int().min(1).max(MAX_FILE_BYTES),
+});
