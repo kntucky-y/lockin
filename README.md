@@ -103,4 +103,4 @@ The design is in `docs/superpowers/specs/`, and `docs/final.html` is the clickab
 
 ## License
 
-Copyright (c) 2027 Kent Jester Gatchalian. All rights reserved. You can read the code here, but please ask before using any of it. See [LICENSE](LICENSE).
+Lockin is not open source. You may read the code here. Any other use, including copying, changing or sharing it, needs written permission from Kent Jester Gatchalian. See [LICENSE](LICENSE).
