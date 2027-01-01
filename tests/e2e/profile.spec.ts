@@ -54,9 +54,8 @@ test.describe("far from the server", () => {
     const box = (await bar(page).boundingBox())!;
     expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
 
-    // The keyboard reaches it, after the theme button.
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
+    // The keyboard reaches it, after the search field and the theme button.
+    for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
     await expect(bar(page)).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL("/profile");
