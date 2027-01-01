@@ -64,12 +64,22 @@ export const keepPdf = (documentId: string, userId: string, file: Blob) =>
 export const forgetPdf = (documentId: string, userId: string) =>
   withCache(async () => void (await (await caches.open(cacheName(userId))).delete(cacheKey(documentId))));
 
-export const forgetPdfs = (userId: string) => withCache(async () => void (await caches.delete(cacheName(userId))));
+// Goes up each time everything is forgotten, so a download still on its way then isn't kept after all.
+let forgotten = 0;
+
+/** Everyone's, since a browser shows one person at a time and the others have left. */
+export const forgetPdfs = () =>
+  withCache(async () => {
+    forgotten++;
+    const names = (await caches.keys()).filter((name) => name.startsWith(cacheName("")));
+    await Promise.all(names.map((name) => caches.delete(name)));
+  });
 
 export async function loadPdf(documentId: string, userId: string, onProgress: (share: number) => void): Promise<Blob> {
   const kept = await withCache(async () => (await (await caches.open(cacheName(userId))).match(cacheKey(documentId)))?.blob());
   if (kept) return kept;
 
+  const before = forgotten;
   const { url, message } = await openPdf(documentId);
   if (!url) throw new Error(message);
   const response = await fetch(url);
@@ -85,6 +95,6 @@ export async function loadPdf(documentId: string, userId: string, onProgress: (s
     if (total) onProgress(loaded / total);
   }
   const file = new Blob(parts, { type: "application/pdf" });
-  await keepPdf(documentId, userId, file);
+  if (forgotten === before) await keepPdf(documentId, userId, file);
   return file;
 }

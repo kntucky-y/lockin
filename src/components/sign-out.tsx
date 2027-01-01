@@ -58,7 +58,7 @@ export function SignOut({ owner, className }: { owner: string; className?: strin
 
   async function submit(event: FormEvent) {
     // First, while this is surely still their page. Staying after all only means downloading again.
-    void forgetPdfs(owner);
+    void forgetPdfs();
     // With nothing queued, the form posts as it would without this.
     if (!queued().length) return;
     event.preventDefault();

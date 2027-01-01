@@ -197,4 +197,9 @@ test("signing out removes the PDFs kept in this browser", async ({ page }) => {
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/sign-in/);
   expect(await kept()).toEqual([]);
+
+  // Nor do any left by someone who was signed out some other way.
+  await page.evaluate(() => caches.open("lockin-pdfs-someone"));
+  await page.reload();
+  await expect.poll(kept).toEqual([]);
 });
