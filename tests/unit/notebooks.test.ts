@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { pickUp, subjectToOpen, tally } from "@/lib/notebooks";
+import { contents, latestFirst, pickUp, progress, subjectToOpen, tally } from "@/lib/notebooks";
 import type { DatedMark, LibraryDoc, Subject } from "@/lib/types";
 
 const today = "2027-01-02";
@@ -48,4 +48,36 @@ test("opens on the subject read last, or else the first", () => {
   expect(subjectToOpen(subjects, [pdf()])).toBe("one");
   expect(subjectToOpen(subjects, [pdf({ readAt: "2027-01-01T08:00:00.000Z" }), pdf({ subjectId: "two", readAt: "2027-01-02T08:00:00.000Z" })])).toBe("two");
   expect(subjectToOpen([], [])).toBeUndefined();
+});
+
+const again = (page: number): DatedMark => ({ page, state: "look_again", on: today });
+const read = "2027-01-01T09:00:00.000Z";
+test.each<[string, Partial<LibraryDoc>, { state: string; left: string }]>([
+  ["nobody opened", {}, { state: "Not started", left: "10 pages left" }],
+  ["being read", { lastPage: 4, readAt: read, marks: [got(1)] }, { state: "On page 4", left: "9 pages left" }],
+  ["with pages to look at again", { lastPage: 4, readAt: read, marks: [got(1), again(2), again(3)], toExplain: 2 }, { state: "2 to look at again, 2 to explain", left: "9 pages left" }],
+  ["with one page left", { pageCount: 2, readAt: read, lastPage: 2, marks: [got(1)] }, { state: "On page 2", left: "1 page left" }],
+  ["read to the end", { pageCount: 1, readAt: read, marks: [got(1)] }, { state: "1 page", left: "All read" }],
+])("says how far a PDF %s has got", (_, over, words) => {
+  expect(progress(pdf(over))).toEqual(words);
+});
+
+test("says how far a class note has got", () => {
+  const note = (noteCount: number, toExplain: number) => progress(pdf({ isPdf: false, pageCount: null, noteCount, toExplain }));
+  expect(note(0, 0)).toEqual({ state: "No keywords yet", left: "" });
+  expect(note(1, 1)).toEqual({ state: "1 keyword", left: "1 to explain" });
+  expect(note(5, 0)).toEqual({ state: "5 keywords", left: "All explained" });
+});
+
+test("counts what a subject holds", () => {
+  const note = pdf({ isPdf: false });
+  expect(contents([pdf(), pdf(), note])).toBe("2 PDFs, 1 class note");
+  expect(contents([note, note])).toBe("2 class notes");
+  expect(contents([])).toBe("");
+});
+
+test("puts what was read or added last first, and keeps the rest in order", () => {
+  const day = (n: number) => `2027-01-0${n}T08:00:00.000Z`;
+  const docs = [pdf({ id: "old", createdAt: day(1) }), pdf({ id: "same", createdAt: day(1) }), pdf({ id: "added", createdAt: day(3) }), pdf({ id: "read", createdAt: day(1), readAt: day(4) })];
+  expect(latestFirst(docs).map((doc) => doc.id)).toEqual(["read", "added", "old", "same"]);
 });

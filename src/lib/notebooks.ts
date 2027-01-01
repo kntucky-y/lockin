@@ -23,3 +23,27 @@ export function pickUp(docs: LibraryDoc[]): LibraryDoc | undefined {
 export function subjectToOpen(subjects: Subject[], docs: LibraryDoc[]): string | undefined {
   return latest(docs, (doc) => doc.readAt)?.subjectId ?? subjects[0]?.id;
 }
+
+const some = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
+
+/** Where a document stands, in a line of its own, and what is left of it. */
+export function progress({ isPdf, pageCount, lastPage, readAt, marks, noteCount, toExplain }: LibraryDoc): { state: string; left: string } {
+  const explain = toExplain ? `${toExplain} to explain` : "";
+  if (!isPdf) return { state: noteCount ? some(noteCount, "keyword") : "No keywords yet", left: explain || (noteCount ? "All explained" : "") };
+  const total = pageCount ?? 0;
+  const again = marks.filter((mark) => mark.state === "look_again").length;
+  const left = total - marks.length + again;
+  const at = again ? `${again} to look at again` : !left ? some(total, "page") : marks.length || readAt ? `On page ${lastPage}` : "Not started";
+  return { state: explain ? `${at}, ${explain}` : at, left: left ? `${some(left, "page")} left` : "All read" };
+}
+
+export function contents(docs: LibraryDoc[]): string {
+  const pdfs = docs.filter((doc) => doc.isPdf).length;
+  const notes = docs.length - pdfs;
+  return [pdfs && some(pdfs, "PDF"), notes && some(notes, "class note")].filter(Boolean).join(", ");
+}
+
+const touched = ({ readAt, createdAt }: LibraryDoc) => (readAt && readAt > createdAt ? readAt : createdAt);
+
+/** What was read or added last comes first. */
+export const latestFirst = (docs: LibraryDoc[]): LibraryDoc[] => docs.toSorted((a, b) => (touched(a) === touched(b) ? 0 : touched(a) > touched(b) ? -1 : 1));
