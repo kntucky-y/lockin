@@ -49,6 +49,7 @@ const steps: Record<Part, Step[]> = {
       text: "Once you have written some meanings, Hide meanings covers them. Say each one to yourself, then press it to check.",
       targets: ['[data-tour="hide"]', 'section[aria-label="Notes"]', '[data-tour="notes-tab"]'],
     },
+    { title: "Lock in for a while", text: "Choose 15, 25 or 50 minutes, and only your pages and notes stay. At the end it says what you finished.", targets: ['[data-tour="lock-in"]', '[data-tour="notes-tab"]'] },
     { title: "Keywords from class", text: "Type a keyword and press Enter. Explain it now, or come back to it.", targets: ['[data-tour="keyword"]', '[data-tour="notes-tab"]'] },
   ],
   profile: [
