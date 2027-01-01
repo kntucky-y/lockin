@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, ViewTransition, type KeyboardEvent, type R
 import { colors, noteColor } from "@/components/study/colors";
 import type { Shown } from "@/components/study/highlight-layer";
 import { TYPING_MS } from "@/components/study/keyword-list";
+import { ShowMeaning } from "@/components/study/show-meaning";
 import { icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { MAX_MEANING, MAX_TERM } from "@/lib/limits";
@@ -18,6 +19,9 @@ type NoteListProps = {
   shown: Shown;
   onSave: (note: NoteInput, delayMs?: number) => void;
   onDelete: (note: Note) => void;
+  /** Whether its meaning waits behind a button. */
+  covered: (note: Note) => boolean;
+  onUncover: (id: string) => void;
   /** Goes to its highlight. */
   onGo: (note: Note) => void;
   /** Takes focus when the button that had it goes. */
@@ -26,7 +30,7 @@ type NoteListProps = {
 
 const tool = "grid size-11 place-items-center rounded-control transition duration-200 ease-soft hover:bg-text/7 active:scale-95 min-[900px]:size-8";
 
-export function NoteList({ notes, shown, onSave, onDelete, onGo, heading }: NoteListProps) {
+export function NoteList({ notes, shown, onSave, onDelete, covered, onUncover, onGo, heading }: NoteListProps) {
   const [opened] = useState(() => new Set(notes.map((note) => note.id)));
   const [editing, setEditing] = useState<string | null>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -66,15 +70,20 @@ export function NoteList({ notes, shown, onSave, onDelete, onGo, heading }: Note
                 <span className="line-clamp-4 wrap-anywhere">{note.term}</span>
               </button>
             )}
-            <textarea
-              rows={1}
-              aria-label={`Meaning of ${note.term}`}
-              placeholder="Write what you understood"
-              maxLength={MAX_MEANING}
-              value={note.meaning}
-              onChange={(event) => onSave({ ...note, meaning: event.target.value }, TYPING_MS)}
-              className="mt-1 block field-sizing-content min-h-11 w-full resize-none rounded-control px-2 pt-2 pb-2 text-[1rem] transition-colors duration-200 placeholder:text-muted hover:bg-text/4 focus:bg-text/4 min-[900px]:min-h-9 min-[900px]:py-1.5 min-[900px]:text-base"
-            />
+            {covered(note) ? (
+              <ShowMeaning term={note.term} onPress={() => onUncover(note.id)} className="mt-1 px-2" />
+            ) : (
+              <textarea
+                data-meaning=""
+                rows={1}
+                aria-label={`Meaning of ${note.term}`}
+                placeholder="Write what you understood"
+                maxLength={MAX_MEANING}
+                value={note.meaning}
+                onChange={(event) => onSave({ ...note, meaning: event.target.value }, TYPING_MS)}
+                className="mt-1 block field-sizing-content min-h-11 w-full resize-none rounded-control px-2 pt-2 pb-2 text-[1rem] transition-colors duration-200 placeholder:text-muted hover:bg-text/4 focus:bg-text/4 min-[900px]:min-h-9 min-[900px]:py-1.5 min-[900px]:text-base"
+              />
+            )}
             <div className="flex min-h-11 items-center pl-2 min-[900px]:min-h-8">
               <span className="mr-auto text-sm text-muted tabular-nums">Page {note.page}</span>
               {/* Their place is always kept, so the note never moves as they appear. */}
@@ -135,7 +144,7 @@ function TermField({ term, onDone }: { term: string; onDone: (term: string) => v
     const note = event.currentTarget.closest("li");
     event.currentTarget.blur();
     // Its meaning, since this field is about to go.
-    note?.querySelector<HTMLElement>("textarea:last-of-type")?.focus();
+    note?.querySelector<HTMLElement>("[data-meaning]")?.focus();
   }
 
   return (

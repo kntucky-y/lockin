@@ -11,7 +11,9 @@ import { recall, wait } from "@/lib/opening";
 const heading = (
   <>
     <div className={`${line} w-72 max-w-full text-[28px] leading-tight`} />
-    <div className={`${line} mt-1 mb-8 w-40 text-sm [--wave:1]`} />
+    <div className="mb-3 flex min-h-11 items-center min-[900px]:mb-5 min-[900px]:min-h-9">
+      <div className={`${line} w-40 text-sm [--wave:1]`} />
+    </div>
   </>
 );
 

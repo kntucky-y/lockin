@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, NotebookPen } from "lucide-react";
+import { Eye, EyeOff, FileText, NotebookPen } from "lucide-react";
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { updateDocument } from "@/actions/documents";
@@ -95,6 +95,9 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   const [shown, setShown] = useState<Shown>(null);
   const show = useCallback((id: string) => setShown((shown) => ({ id, key: (shown?.key ?? 0) + 1 })), []);
   const [scan, setScan] = useState(false);
+  // The meanings covered when Hide was pressed, and not shown since. One written later is open, even as it is typed.
+  const [covers, setCovers] = useState<ReadonlySet<string>>(new Set());
+  const hiding = study.notes.some((note) => covers.has(note.id));
   const inBrowser = useToday() !== null;
 
   const change = useCallback(
@@ -163,6 +166,12 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     pdf.current?.goTo(note.page!, { at: note.rects?.[0] });
   }
 
+  const covered = (note: Note) => covers.has(note.id);
+  function uncover(id: string) {
+    flushSync(() => setCovers(new Set([...covers].filter((each) => each !== id))));
+    document.querySelector<HTMLElement>(`#note-${id} [data-meaning]`)?.focus();
+  }
+
   // A search result leads to one note. Its address is used once, so a reload later opens the page being read.
   useEffect(() => {
     const id = location.hash.match(/^#note-([0-9a-f-]{36})$/)?.[1];
@@ -190,12 +199,23 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     <>
       <h1 className="animate-row text-[28px] leading-tight font-semibold tracking-tight wrap-anywhere">{study.doc.title}</h1>
       {/* Only the browser knows which day that was here, so the line waits for it. */}
-      <p className="mt-1 mb-8 min-h-[1lh] text-sm text-muted">
-        {inBrowser && <span className="block animate-arrive">{longDate(study.doc.createdAt)}</span>}
-      </p>
+      <div className="mb-3 flex min-h-11 items-center justify-between gap-3 min-[900px]:mb-5 min-[900px]:min-h-9">
+        <p className="text-sm text-muted">{inBrowser && <span className="block animate-arrive">{longDate(study.doc.createdAt)}</span>}</p>
+        {study.notes.some((note) => note.meaning.trim()) && (
+          <Button
+            data-tour="hide"
+            variant="plain"
+            className="-mr-3 shrink-0 text-sm"
+            onClick={() => setCovers(new Set(hiding ? [] : study.notes.filter((note) => note.meaning.trim()).map((note) => note.id)))}
+          >
+            {hiding ? <Eye {...icon} /> : <EyeOff {...icon} />}
+            {hiding ? "Show all" : "Hide meanings"}
+          </Button>
+        )}
+      </div>
       {isPdf && (
         <div className="mb-8">
-          <NoteList notes={highlights} shown={shown} onSave={(note, delayMs) => change({ type: "saveNote", note }, delayMs)} onDelete={remove} onGo={goTo} heading={heading} />
+          <NoteList notes={highlights} shown={shown} onSave={(note, delayMs) => change({ type: "saveNote", note }, delayMs)} onDelete={remove} covered={covered} onUncover={uncover} onGo={goTo} heading={heading} />
           {highlights.length === 0 && !scan && <p className="text-muted">Select text in the PDF to make your first note.</p>}
         </div>
       )}
@@ -204,6 +224,8 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
         notes={study.notes.filter((note) => note.page === null)}
         onSave={(note, delayMs) => change({ type: "saveNote", note }, delayMs)}
         onDelete={remove}
+        covered={covered}
+        onUncover={uncover}
         shown={shown}
         autoFocus={!isPdf}
         heading={heading}

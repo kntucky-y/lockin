@@ -105,9 +105,13 @@ for (const [name, theme, size] of [
       await page.getByRole("button", { name: "Notes", exact: true }).click();
       await look("pdf-notes");
     }
+    await page.getByRole("button", { name: "Hide meanings" }).click();
+    await look("pdf-hidden");
     await page.goto(`/d/${classNote!.id}`);
     await expect(page.getByLabel("New keyword")).toBeVisible();
     await look("class-note");
+    await page.getByRole("button", { name: "Hide meanings" }).click();
+    await look("class-note-hidden");
     await page.goto("/");
     await expect(page.getByRole("link", { name: /^CPU scheduling/ })).toBeVisible();
     await look("library");

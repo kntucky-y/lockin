@@ -3,6 +3,7 @@
 import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, ViewTransition, type FormEvent, type RefObject } from "react";
 import type { Shown } from "@/components/study/highlight-layer";
+import { ShowMeaning } from "@/components/study/show-meaning";
 import { TextField } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
 import { MAX_MEANING, MAX_TERM } from "@/lib/limits";
@@ -18,13 +19,16 @@ type KeywordListProps = {
   shown: Shown;
   onSave: (note: NoteInput, delayMs?: number) => void;
   onDelete: (note: Note) => void;
+  /** Whether its meaning waits behind a button. */
+  covered: (note: Note) => boolean;
+  onUncover: (id: string) => void;
   /** Whether typing keywords is what the screen opens for. */
   autoFocus: boolean;
   /** Takes focus when the button that had it goes. */
   heading: RefObject<HTMLHeadingElement | null>;
 };
 
-export function KeywordList({ documentId, notes, shown, onSave, onDelete, autoFocus, heading }: KeywordListProps) {
+export function KeywordList({ documentId, notes, shown, onSave, onDelete, covered, onUncover, autoFocus, heading }: KeywordListProps) {
   const [opened] = useState(() => new Set(notes.map((note) => note.id)));
   const list = useRef<HTMLUListElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -67,16 +71,21 @@ export function KeywordList({ documentId, notes, shown, onSave, onDelete, autoFo
               style={{ animationDelay: `${opened.has(note.id) ? Math.min(index, 8) * 60 : 0}ms` }}
             >
               <span className="py-2.5 font-medium wrap-anywhere min-[900px]:py-1.5">{note.term}</span>
-              {/* shortcut: grows by CSS field-sizing. A browser without it scrolls inside one line. */}
-              <textarea
-                rows={1}
-                aria-label={`Meaning of ${note.term}`}
-                placeholder="Explain it later"
-                maxLength={MAX_MEANING}
-                value={note.meaning}
-                onChange={(event) => onSave({ ...note, meaning: event.target.value }, TYPING_MS)}
-                className="field-sizing-content min-h-11 resize-none rounded-control px-3 pt-1.5 pb-2.5 text-[1rem] transition-colors duration-200 placeholder:text-muted hover:bg-sunk focus:bg-sunk max-[899px]:col-span-full max-[899px]:row-start-2 max-[899px]:-mx-3 min-[900px]:min-h-9 min-[900px]:py-1.5 min-[900px]:text-base"
-              />
+              {covered(note) ? (
+                <ShowMeaning term={note.term} onPress={() => onUncover(note.id)} className="px-3 max-[899px]:col-span-full max-[899px]:row-start-2" />
+              ) : (
+                // shortcut: grows by CSS field-sizing. A browser without it scrolls inside one line.
+                <textarea
+                  data-meaning=""
+                  rows={1}
+                  aria-label={`Meaning of ${note.term}`}
+                  placeholder="Explain it later"
+                  maxLength={MAX_MEANING}
+                  value={note.meaning}
+                  onChange={(event) => onSave({ ...note, meaning: event.target.value }, TYPING_MS)}
+                  className="field-sizing-content min-h-11 resize-none rounded-control px-3 pt-1.5 pb-2.5 text-[1rem] transition-colors duration-200 placeholder:text-muted hover:bg-sunk focus:bg-sunk max-[899px]:col-span-full max-[899px]:row-start-2 max-[899px]:-mx-3 min-[900px]:min-h-9 min-[900px]:py-1.5 min-[900px]:text-base"
+                />
+              )}
               {/* Its place is always kept, so the row never moves as it appears. */}
               <button
                 type="button"
