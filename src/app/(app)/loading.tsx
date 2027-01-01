@@ -5,6 +5,7 @@ import { block, line } from "@/components/ui/waiting";
 export default function Loading() {
   return (
     <LibraryFrame
+      search="waiting"
       nav={
         <div aria-hidden="true" className="flex gap-1 overflow-hidden p-1 min-[900px]:flex-col min-[900px]:self-start min-[900px]:py-2">
           {[0, 1, 2].map((item) => (

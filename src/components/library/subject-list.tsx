@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createSubject, deleteSubject, updateSubject } from "@/actions/subjects";
 import { ColourPad, SubjectDot } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
+import { useClearSearch } from "@/components/library/search-box";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
@@ -48,6 +49,7 @@ const read = (form: FormData) => ({
 export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "plain"; subjects?: Subject[] }) {
   const dialog = useFormDialog();
   const router = useRouter();
+  const clearSearch = useClearSearch();
   return (
     <>
       <Button variant={variant} onClick={dialog.show} className="shrink-0 justify-start whitespace-nowrap">
@@ -60,6 +62,7 @@ export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "p
         submitLabel="Add subject"
         action={(form) => createSubject(read(form))}
         onSaved={(result) => {
+          clearSearch();
           if ("id" in result) router.push(`/?s=${result.id}`);
         }}
       >
@@ -70,6 +73,7 @@ export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "p
 }
 
 export function SubjectList({ subjects, selected }: { subjects: Subject[]; selected: string }) {
+  const clearSearch = useClearSearch();
   const current = useRef<HTMLAnchorElement>(null);
   const previous = useRef<HTMLAnchorElement>(null);
   // The highlight starts where the last subject's was and slides over.
@@ -100,6 +104,7 @@ export function SubjectList({ subjects, selected }: { subjects: Subject[]; selec
           key={subject.id}
           ref={subject.id === selected ? current : undefined}
           href={`/?s=${subject.id}`}
+          onClick={clearSearch}
           aria-current={subject.id === selected ? "page" : undefined}
           className="relative flex min-h-11 max-w-60 shrink-0 items-center gap-2 rounded-control px-3 py-1.5 transition-colors duration-200 hover:bg-text/7 aria-[current]:font-medium min-[900px]:min-h-9 min-[900px]:max-w-none"
         >
