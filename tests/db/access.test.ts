@@ -22,6 +22,7 @@ const readAll = (sql: Sql) => [
   sql`select id from documents`,
   sql`select id from notes`,
   sql`select page from page_marks`,
+  sql`select page from page_summaries`,
   sql`select day from study_days`,
 ];
 
@@ -41,6 +42,7 @@ test("the app role has nothing beyond its own tables", async () => {
           or has_table_privilege('public.documents', 'truncate')
           or has_table_privilege('public.notes', 'truncate')
           or has_table_privilege('public.page_marks', 'truncate')
+          or has_table_privilege('public.page_summaries', 'truncate')
           or has_table_privilege('public.study_days', 'truncate') as truncate,
         has_schema_privilege('public', 'create') as create_in_public,
         has_database_privilege(current_database(), 'create') as create_in_database,
@@ -58,9 +60,9 @@ test("without an owner nothing is visible", async () => {
   const sql = neon(process.env.DATABASE_URL ?? "");
   await run(a, (own) => own`insert into study_days (owner, day) values (${a}, '2027-01-01')`);
   try {
-    expect(await sql.transaction(readAll(sql))).toEqual([[], [], [], [], []]);
+    expect(await sql.transaction(readAll(sql))).toEqual([[], [], [], [], [], []]);
     const [, ...emptied] = await sql.transaction([sql`select set_config('app.user_id', '', true)`, ...readAll(sql)]);
-    expect(emptied).toEqual([[], [], [], [], []]);
+    expect(emptied).toEqual([[], [], [], [], [], []]);
   } finally {
     // The app can't delete these, and removeAll works as the app.
     await neon(process.env.DATABASE_URL_OWNER ?? "")`delete from study_days where owner = ${a}`;
@@ -86,19 +88,21 @@ test("the table itself refuses an empty owner", async () => {
 });
 
 test("one owner can't read, change or delete another's rows", async () => {
-  expect(await asOwner(b, readAll)).toEqual([[], [], [], [], []]);
+  expect(await asOwner(b, readAll)).toEqual([[], [], [], [], [], []]);
   const changed = await asOwner(b, (sql) => [
     sql`update subjects set name = 'taken' where id = ${ids.subject} returning id`,
     sql`update documents set title = 'taken' where id = ${ids.document} returning id`,
     sql`update notes set meaning = 'taken' where id = ${ids.note} returning id`,
     sql`update page_marks set state = 'look_again' where document_id = ${ids.document} returning page`,
     sql`delete from page_marks where document_id = ${ids.document} returning page`,
+    sql`update page_summaries set body = 'taken' where document_id = ${ids.document} returning page`,
+    sql`delete from page_summaries where document_id = ${ids.document} returning page`,
     sql`delete from notes where id = ${ids.note} returning id`,
     sql`delete from documents where id = ${ids.document} returning id`,
     sql`delete from subjects where id = ${ids.subject} returning id`,
   ]);
-  expect(changed).toEqual([[], [], [], [], [], [], [], []]);
-  expect((await asOwner(a, readAll)).map((rows) => rows.length)).toEqual([1, 1, 1, 1, 0]);
+  expect(changed).toEqual(Array(10).fill([]));
+  expect((await asOwner(a, readAll)).map((rows) => rows.length)).toEqual([1, 1, 1, 1, 1, 0]);
 });
 
 describe("a row can't claim another owner", () => {
@@ -115,6 +119,7 @@ describe("a row can't claim another owner", () => {
     ["documents", (sql) => sql`insert into documents (owner, subject_id, title) values (${b}, ${theirs.subject}, 'x')`],
     ["notes", (sql) => sql`insert into notes (id, owner, document_id, term, color) values (${randomUUID()}, ${b}, ${theirs.document}, 'x', 'pink')`],
     ["page_marks", (sql) => sql`insert into page_marks (owner, document_id, page, state) values (${b}, ${theirs.document}, 2, 'got_it')`],
+    ["page_summaries", (sql) => sql`insert into page_summaries (owner, document_id, page, body) values (${b}, ${theirs.document}, 2, 'x')`],
   ])("on insert into %s", async (_table, query) => {
     await expect(run(a, query)).rejects.toMatchObject(refused);
   });
@@ -125,6 +130,7 @@ describe("a row can't claim another owner", () => {
     ["documents", (sql) => sql`update documents set owner = ${b}, subject_id = ${theirs.subject}`],
     ["notes", (sql) => sql`update notes set owner = ${b}, document_id = ${theirs.document}`],
     ["page_marks", (sql) => sql`update page_marks set owner = ${b}, document_id = ${theirs.document}, page = 2`],
+    ["page_summaries", (sql) => sql`update page_summaries set owner = ${b}, document_id = ${theirs.document}, page = 2`],
   ])("on update of %s", async (_table, query) => {
     await expect(run(a, query)).rejects.toMatchObject(refused);
   });
@@ -151,15 +157,21 @@ describe("nothing can attach to another owner's rows", () => {
     ).rejects.toMatchObject(refused);
   });
 
+  test("a summary to a document", async () => {
+    await expect(
+      run(b, (sql) => sql`insert into page_summaries (owner, document_id, page, body) values (${b}, ${ids.document}, 2, 'x')`),
+    ).rejects.toMatchObject(refused);
+  });
+
   test("an own note moved to another's document", async () => {
     const own = await seed(b);
     await expect(run(b, (sql) => sql`update notes set document_id = ${ids.document} where id = ${own.note}`)).rejects.toMatchObject(refused);
   });
 });
 
-test("deleting a subject removes its documents, notes and marks", async () => {
+test("deleting a subject removes its documents, notes, marks and summaries", async () => {
   await run(a, (sql) => sql`delete from subjects where id = ${ids.subject}`);
-  expect(await asOwner(a, readAll)).toEqual([[], [], [], [], []]);
+  expect(await asOwner(a, readAll)).toEqual([[], [], [], [], [], []]);
 });
 
 test("a PDF needs path, page count and size together", async () => {
@@ -204,11 +216,21 @@ test("the database holds the spec's limits", async () => {
     rects({}),
     rects([{ ...box, x: 1.5 }]),
     rects([box, { x: 0, y: 0, w: 1 }]),
+    // A box around a diagram is one box, so never a keyword.
+    (sql) => sql`update notes set boxed = true where id = ${ids.note}`,
+    (sql) => sql`update notes set boxed = true, page = 1, rects = ${JSON.stringify([box, box])}::jsonb where id = ${ids.note}`,
+    (sql) => sql`update subjects set icon = '' where id = ${ids.subject}`,
+    (sql) => sql`update subjects set icon = 'Book Open' where id = ${ids.subject}`,
+    (sql) => sql`update page_summaries set page = 0 where document_id = ${ids.document}`,
+    (sql) => sql`update page_summaries set body = '' where document_id = ${ids.document}`,
+    (sql) => sql`update page_summaries set body = ${"x".repeat(501)} where document_id = ${ids.document}`,
     (sql) => sql`update page_marks set page = 5001 where document_id = ${ids.document}`,
     (sql) => sql`update page_marks set state = 'maybe' where document_id = ${ids.document}`,
   ];
   for (const query of bad) await expect(run(a, query)).rejects.toMatchObject({ code: "23514" });
   await run(a, rects(Array(50).fill(box)));
+  await run(a, (sql) => sql`update notes set boxed = true, rects = ${JSON.stringify([box])}::jsonb where id = ${ids.note}`);
+  await run(a, (sql) => sql`update page_summaries set body = ${"x".repeat(500)} where document_id = ${ids.document}`);
 });
 
 describe("study days", () => {
