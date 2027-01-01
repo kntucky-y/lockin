@@ -18,10 +18,11 @@ async function addSubject(page: Page, name: string) {
   await expect(page).toHaveURL(/\?s=/);
 }
 
-// A new class note opens, so this comes back to its subject.
+// A new class note opens, so this comes back to its subject. Until it has, the Library link leads to the first one.
 async function addClassNote(page: Page) {
   await page.getByRole("button", { name: "New class note" }).click();
   await expect(page).toHaveURL(/\/d\//);
+  await expect(page.getByLabel("New keyword")).toBeVisible();
   await page.getByRole("link", { name: "Library" }).click();
   await expect(page.getByRole("button", { name: "New class note" })).toBeVisible();
 }
@@ -120,6 +121,7 @@ test("creates one thing for a double click or a double submit", async ({ page })
 
   await page.getByRole("button", { name: "New class note" }).dblclick();
   await expect(page).toHaveURL(/\/d\//);
+  await expect(page.getByLabel("New keyword")).toBeVisible();
   await page.getByRole("link", { name: "Library" }).click();
   await expect(documents(page).getByRole("listitem")).toHaveCount(1);
   // Anything still on its way would land by now.
