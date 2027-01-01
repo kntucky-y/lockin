@@ -17,7 +17,7 @@ export function LibraryFrame({ nav, days, name, children }: FrameProps) {
         </div>
       </header>
       {/* Fades out over what replaces it: the page over its loading screen. */}
-      <ViewTransition exit="fade-out" default="none">
+      <ViewTransition enter={{ screen: "screen-in", default: "none" }} exit="fade-out" default="none">
         <main
           className={cn(
             "grid flex-1 grid-cols-[minmax(0,1fr)] gap-1 px-3 pb-3 min-[900px]:gap-3",

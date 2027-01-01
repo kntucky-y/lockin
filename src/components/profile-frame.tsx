@@ -10,13 +10,13 @@ export function ProfileFrame({ person, card, totals }: { person: ReactNode; card
   return (
     <>
       <header className="mx-auto flex w-full max-w-[640px] items-center gap-3 px-3 pt-3">
-        <Link href="/" aria-label="Back to Library" className="grid size-11 shrink-0 place-items-center rounded-control hover:bg-text/7">
+        <Link href="/" transitionTypes={["screen"]} aria-label="Back to Library" className="grid size-11 shrink-0 place-items-center rounded-control hover:bg-text/7">
           <ArrowLeft {...icon} />
         </Link>
         {person}
       </header>
       {/* The layout is already there while loading, so only this fades over to what arrives. */}
-      <ViewTransition exit="fade-out" default="none">
+      <ViewTransition enter={{ screen: "screen-in", default: "none" }} exit="fade-out" default="none">
         <main className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-4 px-3 py-4">
           <section aria-label="Streak" className="rounded-card border border-border bg-surface p-4 min-[640px]:p-6">
             {card}

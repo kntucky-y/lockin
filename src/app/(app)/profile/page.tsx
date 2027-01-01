@@ -1,12 +1,11 @@
-import { Check, Eye, Lightbulb, LogOut, User } from "lucide-react";
+import { Check, Eye, Lightbulb, LogOut } from "lucide-react";
 import type { Metadata } from "next";
 import { signOut } from "@/actions/auth";
 import { ProfileFrame } from "@/components/profile-frame";
-import { StreakCard } from "@/components/streak";
+import { Initial, StreakCard } from "@/components/streak";
 import { SubmitButton } from "@/components/submit-button";
 import { icon } from "@/components/ui/icon";
 import { getTotals, listStudyDays } from "@/lib/queries";
-import { initial } from "@/lib/streak";
 import { requireViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Profile" };
@@ -20,9 +19,7 @@ export default async function Profile() {
     <ProfileFrame
       person={
         <>
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent font-medium">
-            {initial(name) || <User {...icon} />}
-          </span>
+          <Initial name={name} large />
           <h1 className="min-w-0 animate-arrive text-[17px] leading-snug font-semibold wrap-anywhere">{name || "Your profile"}</h1>
           <form action={signOut} className="ml-auto shrink-0 animate-arrive">
             <SubmitButton variant="plain">

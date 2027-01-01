@@ -1,6 +1,6 @@
 import { Check, Eye, Lightbulb } from "lucide-react";
 import { ProfileFrame } from "@/components/profile-frame";
-import { StreakCard } from "@/components/streak";
+import { Initial, StreakCard } from "@/components/streak";
 import { icon } from "@/components/ui/icon";
 import { block } from "@/components/ui/waiting";
 
@@ -14,7 +14,7 @@ export default function Loading() {
       <ProfileFrame
         person={
           <>
-            <div aria-hidden="true" className="waiting size-10 shrink-0 rounded-full bg-border" />
+            <Initial large />
             <div aria-hidden="true" className={`${block} h-5 w-32`} />
           </>
         }

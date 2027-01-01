@@ -2,7 +2,7 @@
 
 import { User } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState, ViewTransition } from "react";
 import { Flame } from "@/components/flame";
 import { icon } from "@/components/ui/icon";
 import { block, line } from "@/components/ui/waiting";
@@ -13,25 +13,59 @@ import { useToday } from "@/lib/use-today";
 const count = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
 const WEEKS = 12;
 
+// What the last screen showed, so a loading screen can carry the same flame and initial across.
+const seen: { days?: string[]; name?: string } = {};
+
+function useSeen(days?: string[], name?: string) {
+  useEffect(() => {
+    if (days) seen.days = days;
+    if (name !== undefined) seen.name = name;
+  }, [days, name]);
+  return { days: days ?? seen.days, name: name ?? seen.name };
+}
+
+// The flame and the initial move between the top bar and the profile.
+const travel = { screen: "travel", default: "none" };
+
+export function Initial({ name, large = false }: { name?: string; large?: boolean }) {
+  const shown = name ?? seen.name;
+  return (
+    <ViewTransition name="profile-initial" share={travel} default="none">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "grid shrink-0 place-items-center rounded-full font-medium",
+          large ? "size-10" : "size-7 text-sm",
+          shown === undefined && large ? "waiting bg-border" : "bg-accent",
+        )}
+      >
+        {shown !== undefined && (initial(shown) || <User {...icon} size={large ? 18 : 16} />)}
+      </span>
+    </ViewTransition>
+  );
+}
+
 // The top bar's way to the profile. The loading screen has no days or name, and takes the same space.
 export function StreakLink({ days, name }: { days?: string[]; name?: string }) {
   const today = useToday();
-  const current = days && today ? streak(days, today).current : null;
+  const known = useSeen(days, name);
+  const current = known.days && today ? streak(known.days, today).current : null;
   // A page loaded from the server learns the date after it appears, so it lights then.
   const [loaded] = useState(today === null);
   return (
     <Link
       href="/profile"
+      transitionTypes={["screen"]}
       aria-label={current === null ? "Profile" : `Profile, ${current} day streak`}
       className="flex min-h-11 items-center gap-2 rounded-control border border-border bg-surface py-1 pr-1.5 pl-3 transition duration-200 ease-soft hover:-translate-y-px hover:shadow-lift active:translate-y-0 active:scale-[0.98] min-[900px]:min-h-9"
     >
       {/* The key: learning the date isn't a flame turning lit. */}
-      <Flame key={today ?? ""} lit={!!today && !!days?.includes(today)} size={18} delay={today && loaded ? 0 : undefined} />
+      <ViewTransition name="streak-flame" share={travel} default="none">
+        <Flame key={today ?? ""} lit={!!today && !!known.days?.includes(today)} size={18} delay={today && loaded ? 0 : undefined} />
+      </ViewTransition>
       {/* Wide enough for three digits, so nothing shifts when the number arrives. */}
       <span className="min-w-[3ch] text-center font-medium tabular-nums">{current}</span>
-      <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-accent text-sm font-medium">
-        {name !== undefined && (initial(name) || <User {...icon} size={16} />)}
-      </span>
+      <Initial name={name} />
     </Link>
   );
 }
@@ -43,6 +77,7 @@ export function StreakCard({ days }: { days?: string[] }) {
   const now = today ? dayNumber(today) : 0;
   // Day 0 was a Thursday, so this counts back to Monday.
   const start = now - ((now + 3) % 7) - (WEEKS - 1) * 7;
+  const { days: known } = useSeen(days);
   const studied = new Set(days?.map(dayNumber));
   const cells = Array.from({ length: WEEKS * 7 }, (_, index) => {
     const day = start + index;
@@ -58,9 +93,11 @@ export function StreakCard({ days }: { days?: string[] }) {
     <div className="flex flex-col gap-6 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
       <div className="flex items-start gap-3">
         <span className="mt-1 flex">
-          <Flame key={today ?? ""} lit={!!today && studied.has(now)} size={28} delay={today && loaded ? 0 : undefined} />
+          <ViewTransition name="streak-flame" share={travel} default="none">
+            <Flame key={today ?? ""} lit={!!today && !!known?.includes(today)} size={28} delay={today && loaded ? 0 : undefined} />
+          </ViewTransition>
         </span>
-        {days?.length === 0 ? (
+        {known?.length === 0 ? (
           <div className="animate-arrive">
             <p className="text-[22px] leading-snug font-semibold">No streak yet</p>
             <p className="max-w-[28ch] text-balance text-muted">Save a note or mark a page to start one.</p>

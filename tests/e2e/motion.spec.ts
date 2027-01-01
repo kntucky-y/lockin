@@ -31,7 +31,9 @@ async function seed(page: Page, name: Name, ago: number[] = []) {
 async function slow(page: Page) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Animation.enable");
-  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.02 });
+  const rate = (playbackRate: number) => cdp.send("Animation.setPlaybackRate", { playbackRate });
+  await rate(0.02);
+  return rate;
 }
 
 const moving = (page: Page) =>
@@ -90,4 +92,24 @@ test("ignites the top bar flame with one ring when the day is first studied", as
   await page.reload();
   await expect(bar(page).locator(".flame-fill")).toBeAttached();
   await expect(bar(page).locator(".flame-ring")).toHaveCount(0);
+});
+
+test("takes a click while a transition is running", async ({ page }) => {
+  await seed(page, "midway", [0]);
+  // The loading screen is fetched ahead, which the flame needs somewhere to travel to.
+  const fetched = page.waitForResponse((response) => {
+    const segment = response.request().headers()["next-router-segment-prefetch"];
+    return response.url().includes("/profile") && segment !== "/_tree";
+  });
+  await page.reload();
+  await (await fetched).finished();
+  await slow(page);
+  const running = (name: string) => expect.poll(() => moving(page)).toContain(name);
+
+  // The flame and the initial travel, and the way back is clickable meanwhile.
+  await bar(page).click();
+  await running("::view-transition-group(streak-flame)");
+  await running("::view-transition-group(profile-initial)");
+  await back(page).click();
+  await expect(page).toHaveURL("/");
 });

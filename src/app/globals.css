@@ -265,6 +265,20 @@
 :root:not(.theme-switch)::view-transition-new(root) {
   animation: none;
 }
+::view-transition-new(.screen-in) {
+  animation: 400ms var(--ease-soft) both screen-in;
+}
+::view-transition-group(.travel) {
+  z-index: 1;
+  animation-duration: 400ms;
+  animation-timing-function: var(--ease-soft);
+}
+@keyframes screen-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
 ::view-transition-old(.fade-out) {
   animation: 150ms ease-out both fade-out;
 }
