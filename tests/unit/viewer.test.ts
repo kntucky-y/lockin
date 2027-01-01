@@ -46,7 +46,7 @@ describe("viewer", () => {
     ["the session was ended elsewhere", () => getSession.mockRejectedValue(new Error("Cookies can only be modified in a Server Action or Route Handler.")), "/sign-in"],
   ])("lets nobody in when %s", async (_, arrange, to) => {
     arrange();
-    expect(await getViewer()).toBeNull();
+    expect(await getViewer()).toBe(to === "/sign-in?problem=session" ? "unreadable" : null);
     await expect(requireViewer()).rejects.toHaveProperty("message", `redirect ${to}`);
   });
 });

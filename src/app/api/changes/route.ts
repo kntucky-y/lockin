@@ -21,6 +21,8 @@ export async function POST(request: Request) {
     if (!sameOrigin(request)) return answer(403);
     const viewer = await getViewer();
     if (!viewer) return answer(401);
+    // Nobody can be told apart just now, so the queue keeps the change and tries again.
+    if (viewer === "unreadable") return answer(503);
     // shortcut: read whole before the check, stream it with a cap if strangers can ever sign in.
     const body = await request.text();
     const input = body.length > MAX_BODY ? undefined : parse(body);

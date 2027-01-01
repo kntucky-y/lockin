@@ -31,7 +31,9 @@ export async function requireViewer(): Promise<Viewer> {
   return result;
 }
 
-export async function getViewer(): Promise<Viewer | null> {
+// "unreadable" is told apart from nobody, so an auth outage isn't taken for a sign-out.
+export async function getViewer(): Promise<Viewer | "unreadable" | null> {
   const result = await check();
+  if (result === UNREADABLE) return "unreadable";
   return typeof result === "string" ? null : result;
 }

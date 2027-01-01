@@ -295,6 +295,17 @@ describe("the route", () => {
     expect(await stored(a)).toEqual(before);
   });
 
+  // A 401 would stop the queue, and the person is still signed in.
+  test("answers 503, and saves and logs nothing, when the session can't be read", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const before = await stored(a);
+    getViewer.mockResolvedValue("unreadable");
+    await answers(await post(body(save(note()))), 503);
+    expect(await stored(a)).toEqual(before);
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
+  });
+
   test("refuses a body that is too large, before parsing it", async () => {
     const value = note();
     await answers(await post(body(save(value)) + " ".repeat(100_000)), 400);
