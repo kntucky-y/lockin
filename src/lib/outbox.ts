@@ -244,6 +244,14 @@ export function createOutbox({
         .map((entry) => entry.change);
     },
     flush: drain,
+    // Only these, so a change refused since they were read stays on screen.
+    dismiss(changes: Change[]) {
+      const gone = new Set(changes.map((change) => JSON.stringify(change)));
+      for (const entry of entries()) {
+        if (entry.refused && gone.has(JSON.stringify(entry.change))) remove(entry.key);
+      }
+      report();
+    },
     dropDocument(documentId: string) {
       for (const entry of entries()) {
         if (documentOf(entry.change) === documentId) remove(entry.key);

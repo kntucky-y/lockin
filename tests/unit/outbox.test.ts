@@ -226,6 +226,20 @@ describe("createOutbox", () => {
     expect(t.status()).toEqual({ kind: "saved", refused: 0 });
   });
 
+  it("drops only the refused changes it is given", async () => {
+    const t = setup("a", "refused");
+    t.outbox.push(save("n1", "copied"));
+    await tick();
+    const copied = t.outbox.refused();
+    t.outbox.push(save("n2", "refused later"));
+    await tick();
+    t.outbox.push(save("n3", "waiting"), 600);
+    t.outbox.dismiss([...copied, save("n3", "waiting")]);
+    expect(terms(t.outbox.refused())).toEqual(["refused later"]);
+    expect(terms(t.outbox.pending())).toEqual(["waiting"]);
+    expect(t.status()?.refused).toBe(1);
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });
