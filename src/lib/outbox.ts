@@ -244,6 +244,8 @@ export function createOutbox({
         .map((entry) => entry.change);
     },
     flush: drain,
+    // Whether closing the tab now would lose something.
+    held: () => memory.size > 0,
     // Only these, so a change refused since they were read stays on screen.
     dismiss(changes: Change[]) {
       const gone = new Set(changes.map((change) => JSON.stringify(change)));

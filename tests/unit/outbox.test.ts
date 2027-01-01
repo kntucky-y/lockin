@@ -240,6 +240,17 @@ describe("createOutbox", () => {
     expect(t.status()?.refused).toBe(1);
   });
 
+  it("says when a change is held only in memory", async () => {
+    const t = setup("a", "signed-out");
+    t.outbox.push(save("n1"));
+    expect(t.outbox.held()).toBe(false);
+    storage.full = true;
+    t.outbox.push(save("n2"));
+    expect(t.outbox.held()).toBe(true);
+    t.outbox.clear();
+    expect(t.outbox.held()).toBe(false);
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });
