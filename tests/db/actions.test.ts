@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { createClassNote, updateDocument } from "@/actions/documents";
 import { createSubject, updateSubject } from "@/actions/subjects";
 import { asOwner } from "@/lib/db";
-import { listDocuments, listSubjects } from "@/lib/queries";
+import { listLibrary, listSubjects } from "@/lib/queries";
 import { newOwner, removeAll, seed } from "./seed";
 
 const requireViewer = vi.hoisted(() => vi.fn());
@@ -44,7 +44,7 @@ test("creates and changes a subject and a class note, trimmed", async () => {
 
   const note = await createClassNote({ subjectId: subject.id!, title: " Class notes, 1 January " });
   expect(note.ok).toBe(true);
-  expect(await listDocuments(a, subject.id!)).toMatchObject([{ id: note.id, title: "Class notes, 1 January", isPdf: false }]);
+  expect((await listLibrary(a)).filter((doc) => doc.subjectId === subject.id)).toMatchObject([{ id: note.id, title: "Class notes, 1 January", isPdf: false }]);
 });
 
 test("a subject keeps its icon, and one this app doesn't know shows as a book", async () => {
@@ -62,7 +62,7 @@ test("updateDocument changes only what it is given", async () => {
   expect(await updateDocument({ id: mine.document, lastPage: 7 })).toEqual({ ok: true });
   expect(await updateDocument({ id: mine.document, title: "Renamed" })).toEqual({ ok: true });
   expect(await updateDocument({ id: mine.document, subjectId: other.id })).toEqual({ ok: true });
-  expect(await listDocuments(a, other.id!)).toMatchObject([{ title: "Renamed", lastPage: 7 }]);
+  expect((await listLibrary(a)).filter((doc) => doc.subjectId === other.id)).toMatchObject([{ title: "Renamed", lastPage: 7 }]);
 });
 
 test("staying on a page is what counts as reading", async () => {

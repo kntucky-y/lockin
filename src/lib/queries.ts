@@ -3,7 +3,7 @@ import { z } from "zod";
 import { compareNotes } from "@/lib/apply-pending";
 import { asOwner } from "@/lib/db";
 import { SUBJECT_ICONS } from "@/lib/subject-icons";
-import type { Doc, LibraryDoc, PageMark, StudyData, Subject } from "@/lib/types";
+import type { LibraryDoc, StudyData, Subject } from "@/lib/types";
 
 const color = z.enum(["yellow", "blue", "pink"]);
 // The same form the browser sends back.
@@ -56,33 +56,6 @@ export async function listSubjects(owner: string): Promise<Subject[]> {
     sql`select id, name, json_build_object('hue', hue, 'strength', strength) as color, icon, exam_on::text as "examOn" from subjects order by created_at, id`,
   ]);
   return z.array(subject).parse(rows);
-}
-
-export async function listDocuments(
-  owner: string,
-  subjectId: string,
-): Promise<Array<Doc & { marks: PageMark[]; toExplain: number; noteCount: number }>> {
-  if (!isId(subjectId)) return [];
-  const [docs, marks] = await asOwner(owner, (sql) => [
-    sql`
-      select d.id, d.subject_id as "subjectId", d.title, d.file_path is not null as "isPdf",
-        d.page_count as "pageCount", d.file_size as "fileSize", d.ready, d.last_page as "lastPage", d.created_at as "createdAt",
-        count(n.id)::int as "noteCount", count(n.id) filter (where n.meaning = '')::int as "toExplain"
-      from documents d left join notes n on n.document_id = d.id
-      where d.subject_id = ${subjectId}
-      group by d.id
-      order by d.created_at, d.id`,
-    sql`
-      select m.document_id as "documentId", m.page, m.state
-      from page_marks m join documents d on d.id = m.document_id
-      where d.subject_id = ${subjectId}
-      order by m.page`,
-  ]);
-  const byDocument = Map.groupBy(z.array(mark.extend({ documentId: z.string() })).parse(marks), (row) => row.documentId);
-  return z
-    .array(listed)
-    .parse(docs)
-    .map((item) => ({ ...item, marks: (byDocument.get(item.id) ?? []).map(({ page, state }) => ({ page, state })) }));
 }
 
 /** Every subject's documents, so the Library can turn from one to another without asking again. */

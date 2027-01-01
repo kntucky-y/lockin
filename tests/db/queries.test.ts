@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { asOwner } from "@/lib/db";
-import { getStudy, getTotals, listDocuments, listLibrary, listStudyDays, listSubjects } from "@/lib/queries";
+import { getStudy, getTotals, listLibrary, listStudyDays, listSubjects } from "@/lib/queries";
 import { newOwner, removeAll, seed } from "./seed";
 
 let a: string;
@@ -19,33 +19,6 @@ test("listSubjects returns the exam day unshifted", async () => {
   await asOwner(a, (sql) => [sql`update subjects set exam_on = '2027-03-01' where id = ${ids.subject}`]);
   expect(await listSubjects(a)).toEqual([{ id: ids.subject, name: "Made-up subject", color: { hue: 247, strength: 30 }, icon: "book-open", examOn: "2027-03-01" }]);
   expect(await listSubjects(b)).toEqual([]);
-});
-
-test("listDocuments counts notes and lists marks", async () => {
-  await asOwner(a, (sql) => [
-    sql`insert into notes (id, owner, document_id, term, meaning, color) values (${randomUUID()}, ${a}, ${ids.document}, 'another', 'explained', 'pink')`,
-    sql`insert into page_marks (owner, document_id, page, state) values (${a}, ${ids.document}, 3, 'look_again')`,
-  ]);
-  expect(await listDocuments(a, ids.subject)).toEqual([
-    {
-      id: ids.document,
-      subjectId: ids.subject,
-      title: "Made-up lecture",
-      isPdf: false,
-      pageCount: null,
-      fileSize: null,
-      ready: true,
-      lastPage: 1,
-      createdAt: expect.any(String),
-      noteCount: 2,
-      toExplain: 1,
-      marks: [
-        { page: 1, state: "got_it" },
-        { page: 3, state: "look_again" },
-      ],
-    },
-  ]);
-  expect(await listDocuments(b, ids.subject)).toEqual([]);
 });
 
 test("listLibrary returns every subject's documents, oldest first", async () => {
