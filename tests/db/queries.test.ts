@@ -17,7 +17,7 @@ afterEach(() => removeAll(a, b));
 
 test("listSubjects returns the exam day unshifted", async () => {
   await asOwner(a, (sql) => [sql`update subjects set exam_on = '2027-03-01' where id = ${ids.subject}`]);
-  expect(await listSubjects(a)).toEqual([{ id: ids.subject, name: "Made-up subject", color: { hue: 247, strength: 30 }, examOn: "2027-03-01" }]);
+  expect(await listSubjects(a)).toEqual([{ id: ids.subject, name: "Made-up subject", color: { hue: 247, strength: 30 }, icon: "book-open", examOn: "2027-03-01" }]);
   expect(await listSubjects(b)).toEqual([]);
 });
 

@@ -43,7 +43,7 @@ test.each([
 });
 
 describe("the subject schema", () => {
-  const parse = (color: unknown) => newSubjectSchema.safeParse({ name: "Made-up", color, examOn: null });
+  const parse = (color: unknown) => newSubjectSchema.safeParse({ name: "Made-up", color, icon: "atom", examOn: null });
 
   test("takes the edges of the palette", () => {
     expect(parse({ hue: 0, strength: 0 }).success).toBe(true);

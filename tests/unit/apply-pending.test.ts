@@ -10,7 +10,7 @@ const saved = (id: string, over: Partial<Note> = {}): Note => ({ ...input(id), s
 const at = (page: number, y: number) => ({ page, rects: [{ x: 0.1, y, w: 0.2, h: 0.02 }] });
 const data: StudyData = {
   doc: { id: "d1", subjectId: "s", title: "t", isPdf: true, pageCount: 3, fileSize: 1, ready: true, lastPage: 1, createdAt: "2027-01-01T00:00:00.000Z" },
-  subject: { id: "s", name: "Bio", color: { hue: 247, strength: 30 }, examOn: null },
+  subject: { id: "s", name: "Bio", color: { hue: 247, strength: 30 }, icon: "book-open", examOn: null },
   notes: [saved("low", at(1, 0.8)), saved("p2", at(2, 0.1)), saved("word", { meaning: "old", step: 2, dueOn: "2027-01-20" })],
   marks: [{ page: 2, state: "got_it" }],
 };

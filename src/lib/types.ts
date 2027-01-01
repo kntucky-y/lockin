@@ -1,8 +1,10 @@
+import type { SubjectIcon } from "@/lib/subject-icons";
+
 export type Color = "yellow" | "blue" | "pink";
 export type MarkState = "got_it" | "look_again";
 export type Rect = { x: number; y: number; w: number; h: number };
 export type SubjectColor = { hue: number; strength: number };
-export type Subject = { id: string; name: string; color: SubjectColor; examOn: string | null };
+export type Subject = { id: string; name: string; color: SubjectColor; icon: SubjectIcon; examOn: string | null };
 export type Doc = { id: string; subjectId: string; title: string; isPdf: boolean; pageCount: number | null; fileSize: number | null; ready: boolean; lastPage: number; createdAt: string };
 export type Note = { id: string; documentId: string; term: string; meaning: string; color: Color; page: number | null; rects: Rect[] | null; step: number; dueOn: string | null; createdAt: string };
 export type PageMark = { page: number; state: MarkState };

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_FILE_BYTES, MAX_MEANING, MAX_QUERY, MAX_RECTS, MAX_TERM } from "@/lib/limits";
+import { SUBJECT_ICONS } from "@/lib/subject-icons";
 import type { MarkState, Note } from "@/lib/types";
 
 export type NoteInput = Omit<Note, "step" | "dueOn">;
@@ -63,6 +64,7 @@ const part = (max: number) => z.int("Pick a colour.").min(0, "Pick a colour.").m
 const subject = {
   name: label(60, "name"),
   color: z.object({ hue: part(359), strength: part(100) }, "Pick a colour."),
+  icon: z.enum(SUBJECT_ICONS, "Pick an icon."),
   // Postgres has no year 0.
   examOn: z.iso
     .date("Use a real date, or leave it empty.")

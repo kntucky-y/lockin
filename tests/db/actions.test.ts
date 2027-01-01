@@ -37,18 +37,28 @@ const snapshot = async (owner: string) => {
 };
 
 test("creates and changes a subject and a class note, trimmed", async () => {
-  const subject = await createSubject({ name: "  Made-up history  ", color: pink, examOn: "2028-02-29" });
+  const subject = await createSubject({ name: "  Made-up history  ", color: pink, icon: "atom", examOn: "2028-02-29" });
   expect(subject.ok).toBe(true);
-  expect(await updateSubject({ id: subject.id!, name: "History", color: teal, examOn: null })).toEqual({ ok: true });
-  expect(await listSubjects(a)).toContainEqual({ id: subject.id, name: "History", color: teal, examOn: null });
+  expect(await updateSubject({ id: subject.id!, name: "History", color: teal, icon: "atom", examOn: null })).toEqual({ ok: true });
+  expect(await listSubjects(a)).toContainEqual({ id: subject.id, name: "History", color: teal, icon: "atom", examOn: null });
 
   const note = await createClassNote({ subjectId: subject.id!, title: " Class notes, 1 January " });
   expect(note.ok).toBe(true);
   expect(await listDocuments(a, subject.id!)).toMatchObject([{ id: note.id, title: "Class notes, 1 January", isPdf: false }]);
 });
 
+test("a subject keeps its icon, and one this app doesn't know shows as a book", async () => {
+  const { id } = await createSubject({ name: "Chemistry", color: blue, icon: "flask-conical", examOn: null });
+  const icon = async () => (await listSubjects(a)).find((subject) => subject.id === id)?.icon;
+  expect(await icon()).toBe("flask-conical");
+  expect(await updateSubject({ id: id!, name: "Chemistry", color: blue, icon: "dna", examOn: null })).toEqual({ ok: true });
+  expect(await icon()).toBe("dna");
+  await asOwner(a, (sql) => [sql`update subjects set icon = 'skull' where id = ${id}`]);
+  expect(await icon()).toBe("book-open");
+});
+
 test("updateDocument changes only what it is given", async () => {
-  const other = await createSubject({ name: "Other", color: blue, examOn: null });
+  const other = await createSubject({ name: "Other", color: blue, icon: "atom", examOn: null });
   expect(await updateDocument({ id: mine.document, lastPage: 7 })).toEqual({ ok: true });
   expect(await updateDocument({ id: mine.document, title: "Renamed" })).toEqual({ ok: true });
   expect(await updateDocument({ id: mine.document, subjectId: other.id })).toEqual({ ok: true });
@@ -72,7 +82,7 @@ test("staying on a page is what counts as reading", async () => {
 test("another person's ids change nothing and say only that it was deleted", async () => {
   const before = await snapshot(b);
   const own = await snapshot(a);
-  expect(await updateSubject({ id: theirs.subject, name: "Taken", color: blue, examOn: null })).toEqual(GONE);
+  expect(await updateSubject({ id: theirs.subject, name: "Taken", color: blue, icon: "atom", examOn: null })).toEqual(GONE);
   expect(await createClassNote({ subjectId: theirs.subject, title: "Taken" })).toEqual(GONE);
   expect(await updateDocument({ id: theirs.document, title: "Taken" })).toEqual(GONE);
   expect(await updateDocument({ id: mine.document, title: "Taken", subjectId: theirs.subject })).toEqual(GONE);
@@ -81,7 +91,7 @@ test("another person's ids change nothing and say only that it was deleted", asy
 });
 
 describe("bad input", () => {
-  const ok = { name: "Fine", color: blue, examOn: null };
+  const ok = { name: "Fine", color: blue, icon: "atom" as const, examOn: null };
 
   test.each([
     ["name", { name: "   " }],
@@ -90,6 +100,8 @@ describe("bad input", () => {
     ["color", { color: { hue: 360, strength: 30 } }],
     ["color", { color: { hue: 247, strength: 1.5 } }],
     ["color", { color: "red" as never }],
+    ["icon", { icon: "skull" as never }],
+    ["icon", { icon: undefined as never }],
     ["examOn", { examOn: "2027-02-29" }],
     ["examOn", { examOn: "0000-01-01" }],
     ["examOn", { examOn: "soon" }],
@@ -129,8 +141,8 @@ describe("bad input", () => {
 test("every action checks the viewer before it writes", async () => {
   const before = await snapshot(a);
   requireViewer.mockRejectedValue(new Error("redirect /sign-in"));
-  await expect(createSubject({ name: "x", color: blue, examOn: null })).rejects.toThrow("redirect");
-  await expect(updateSubject({ id: mine.subject, name: "x", color: blue, examOn: null })).rejects.toThrow("redirect");
+  await expect(createSubject({ name: "x", color: blue, icon: "atom", examOn: null })).rejects.toThrow("redirect");
+  await expect(updateSubject({ id: mine.subject, name: "x", color: blue, icon: "atom", examOn: null })).rejects.toThrow("redirect");
   await expect(createClassNote({ subjectId: mine.subject, title: "x" })).rejects.toThrow("redirect");
   await expect(updateDocument({ id: mine.document, title: "x" })).rejects.toThrow("redirect");
   expect(await snapshot(a)).toEqual(before);

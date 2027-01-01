@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { compareNotes } from "@/lib/apply-pending";
 import { asOwner } from "@/lib/db";
+import { SUBJECT_ICONS } from "@/lib/subject-icons";
 import type { Doc, LibraryDoc, PageMark, StudyData, Subject } from "@/lib/types";
 
 const color = z.enum(["yellow", "blue", "pink"]);
@@ -9,7 +10,14 @@ const color = z.enum(["yellow", "blue", "pink"]);
 const instant = z.date().transform((date) => date.toISOString());
 
 const subjectColor = z.object({ hue: z.number(), strength: z.number() });
-const subject = z.object({ id: z.string(), name: z.string(), color: subjectColor, examOn: z.string().nullable() });
+const subject = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: subjectColor,
+  // One a newer version saved still shows as something here.
+  icon: z.enum(SUBJECT_ICONS).catch("book-open"),
+  examOn: z.string().nullable(),
+});
 const doc = z.object({
   id: z.string(),
   subjectId: z.string(),
@@ -45,7 +53,7 @@ const isId = (value: string) => z.guid().safeParse(value).success;
 
 export async function listSubjects(owner: string): Promise<Subject[]> {
   const [rows] = await asOwner(owner, (sql) => [
-    sql`select id, name, json_build_object('hue', hue, 'strength', strength) as color, exam_on::text as "examOn" from subjects order by created_at, id`,
+    sql`select id, name, json_build_object('hue', hue, 'strength', strength) as color, icon, exam_on::text as "examOn" from subjects order by created_at, id`,
   ]);
   return z.array(subject).parse(rows);
 }
@@ -115,7 +123,7 @@ export async function getStudy(owner: string, documentId: string): Promise<Study
         file_size as "fileSize", ready, last_page as "lastPage", created_at as "createdAt"
       from documents where id = ${documentId}`,
     sql`
-      select s.id, s.name, json_build_object('hue', s.hue, 'strength', s.strength) as color, s.exam_on::text as "examOn"
+      select s.id, s.name, json_build_object('hue', s.hue, 'strength', s.strength) as color, s.icon, s.exam_on::text as "examOn"
       from subjects s join documents d on d.subject_id = s.id
       where d.id = ${documentId}`,
     sql`

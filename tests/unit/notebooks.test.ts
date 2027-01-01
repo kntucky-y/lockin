@@ -44,7 +44,7 @@ test("picks up what was read last, or else the newest", () => {
 });
 
 test("opens on the subject read last, or else the first", () => {
-  const subjects = ["one", "two"].map((id): Subject => ({ id, name: id, color: { hue: 1, strength: 1 }, examOn: null }));
+  const subjects = ["one", "two"].map((id): Subject => ({ id, name: id, color: { hue: 1, strength: 1 }, icon: "book-open", examOn: null }));
   expect(subjectToOpen(subjects, [pdf()])).toBe("one");
   expect(subjectToOpen(subjects, [pdf({ readAt: "2027-01-01T08:00:00.000Z" }), pdf({ subjectId: "two", readAt: "2027-01-02T08:00:00.000Z" })])).toBe("two");
   expect(subjectToOpen([], [])).toBeUndefined();

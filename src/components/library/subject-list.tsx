@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createSubject, deleteSubject, updateSubject } from "@/actions/subjects";
 import { ColourPad, SubjectDot } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
+import { IconPicker } from "@/components/library/subject-icon";
 import { useClearSearch } from "@/components/library/search-box";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
@@ -17,6 +18,7 @@ import { deleteQuestion } from "@/lib/delete-question";
 import { freshHue } from "@/lib/hue";
 import { forgetPdf } from "@/lib/pdf-files";
 import type { listDocuments } from "@/lib/queries";
+import type { SubjectIcon } from "@/lib/subject-icons";
 import type { Subject } from "@/lib/types";
 import { useAutosave } from "@/lib/use-autosave";
 import { useToday } from "@/lib/use-today";
@@ -35,6 +37,7 @@ function SubjectFields({ subject, used = [], errors }: FieldsProps) {
     <>
       <TextField label="Name" name="name" value={name} onChange={(event) => setName(event.target.value)} error={errors.name} autoComplete="off" />
       <ColourPad name={name} defaultColor={subject?.color ?? { hue: freshHue(used), strength: 50 }} error={errors.color} />
+      <IconPicker name="icon" defaultIcon={subject?.icon ?? "book-open"} error={errors.icon} />
       <TextField label="Exam date" name="examOn" type="date" defaultValue={subject?.examOn ?? ""} hint="Leave it empty if there is none yet." error={errors.examOn} />
     </>
   );
@@ -43,6 +46,8 @@ function SubjectFields({ subject, used = [], errors }: FieldsProps) {
 const read = (form: FormData) => ({
   name: String(form.get("name")),
   color: { hue: Number(form.get("hue")), strength: Number(form.get("strength")) },
+  // Checked by the server, like everything else here.
+  icon: String(form.get("icon")) as SubjectIcon,
   examOn: String(form.get("examOn")) || null,
 });
 

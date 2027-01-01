@@ -426,6 +426,24 @@ test("picks a colour by dragging on the pad", async ({ page }) => {
   expect(await saved(userId)).toEqual([{ name: "Dragged", hue: picked[0], strength: picked[1] }]);
 });
 
+test("picks an icon by keyboard, and keeps it", async ({ page }) => {
+  await signInAs(page, "iconic");
+  await page.goto("/");
+  await page.getByRole("button", { name: "New subject" }).click();
+  const icons = dialog(page).getByRole("radiogroup", { name: "Icon" });
+  await expect(icons.getByRole("radio", { name: "Book" })).toBeChecked();
+  await dialog(page).getByLabel("Name").fill("Programming");
+  await icons.getByRole("radio", { name: "Book" }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(icons.getByRole("radio", { name: "Calculator" })).toBeChecked();
+  await icons.getByTitle("Code").click();
+  await dialog(page).getByRole("button", { name: "Add subject" }).click();
+  await expect(heading(page, "Programming")).toBeVisible();
+  await page.reload();
+  await choose(page, "Options for Programming", "Edit subject");
+  await expect(icons.getByRole("radio", { name: "Code" })).toBeChecked();
+});
+
 test("leaves the colour alone on a right click or a Control click", async ({ page }) => {
   await signInAs(page, "buttons");
   await page.goto("/");

@@ -5,19 +5,19 @@ import { done, gone, invalid, notDeleted, type ActionResult } from "@/lib/action
 import { asOwner } from "@/lib/db";
 import { idSchema, newSubjectSchema, subjectSchema } from "@/lib/schemas";
 import { keyFor, removeObject } from "@/lib/storage";
-import type { SubjectColor } from "@/lib/types";
+import type { Subject } from "@/lib/types";
 import { requireViewer } from "@/lib/viewer";
 
-type SubjectInput = { name: string; color: SubjectColor; examOn: string | null };
+type SubjectInput = Omit<Subject, "id">;
 
 export async function createSubject(input: SubjectInput): Promise<ActionResult & { id?: string }> {
   const { id: owner } = await requireViewer();
   const parsed = newSubjectSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  const { name, color, examOn } = parsed.data;
+  const { name, color, icon, examOn } = parsed.data;
 
   const [rows] = await asOwner(owner, (sql) => [
-    sql`insert into subjects (owner, name, hue, strength, exam_on) values (${owner}, ${name}, ${color.hue}, ${color.strength}, ${examOn}) returning id`,
+    sql`insert into subjects (owner, name, hue, strength, icon, exam_on) values (${owner}, ${name}, ${color.hue}, ${color.strength}, ${icon}, ${examOn}) returning id`,
   ]);
   revalidatePath("/");
   return { ok: true, id: (rows?.[0] as { id: string }).id };
@@ -27,10 +27,10 @@ export async function updateSubject(input: SubjectInput & { id: string }): Promi
   const { id: owner } = await requireViewer();
   const parsed = subjectSchema.safeParse(input);
   if (!parsed.success) return invalid(parsed.error);
-  const { id, name, color, examOn } = parsed.data;
+  const { id, name, color, icon, examOn } = parsed.data;
 
   const [rows] = await asOwner(owner, (sql) => [
-    sql`update subjects set name = ${name}, hue = ${color.hue}, strength = ${color.strength}, exam_on = ${examOn} where id = ${id} returning id`,
+    sql`update subjects set name = ${name}, hue = ${color.hue}, strength = ${color.strength}, icon = ${icon}, exam_on = ${examOn} where id = ${id} returning id`,
   ]);
   if (!rows?.length) return gone;
   revalidatePath("/");
