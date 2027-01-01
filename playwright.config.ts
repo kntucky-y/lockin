@@ -1,4 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
+import guard from "./tests/db/guard";
+
+guard();
 
 const PORT = 3100;
 
