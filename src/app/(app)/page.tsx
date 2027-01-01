@@ -1,25 +1,30 @@
-import { signOut } from "@/actions/auth";
-import { SubmitButton } from "@/components/submit-button";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { LibraryFrame } from "@/components/library/frame";
+import { NewSubject, SubjectHeading, SubjectList } from "@/components/library/subject-list";
+import { listSubjects } from "@/lib/queries";
 import { requireViewer } from "@/lib/viewer";
 
-export default async function Library() {
-  await requireViewer();
+export default async function Library({ searchParams }: PageProps<"/">) {
+  const viewer = await requireViewer();
+  const { s } = await searchParams;
+  const subjects = await listSubjects(viewer.id);
+  // Anything but one of this person's own ids shows the first subject, and says nothing about the id.
+  const subject = subjects.find((each) => each.id === s) ?? subjects[0];
+
+  if (!subject) {
+    return (
+      <LibraryFrame>
+        <div className="grid animate-rise justify-items-center gap-4 py-12 text-center">
+          <h1 className="text-[28px] leading-tight font-semibold tracking-tight">Add your first subject</h1>
+          <p className="max-w-[34ch] text-muted">A subject holds the notes for one of your classes.</p>
+          <NewSubject variant="primary" />
+        </div>
+      </LibraryFrame>
+    );
+  }
 
   return (
-    <>
-      <header className="flex items-center justify-between gap-2 px-4 py-2">
-        <b className="text-lg font-semibold">Lockin</b>
-        <div className="flex items-center gap-2">
-          <ThemeToggle />
-          <form action={signOut}>
-            <SubmitButton variant="plain">Sign out</SubmitButton>
-          </form>
-        </div>
-      </header>
-      <main className="animate-rise px-4 py-6">
-        <h1 className="text-[28px] font-semibold">Library</h1>
-      </main>
-    </>
+    <LibraryFrame nav={<SubjectList subjects={subjects} selected={subject.id} />}>
+      <SubjectHeading key={subject.id} subject={subject} />
+    </LibraryFrame>
   );
 }

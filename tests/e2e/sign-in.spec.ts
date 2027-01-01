@@ -10,13 +10,13 @@ test("sends a signed-out visitor from / to the sign-in page", async ({ page }) =
   await page.goto("/");
   await expect(page).toHaveURL("/sign-in");
   await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Library" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New subject" })).toHaveCount(0);
 });
 
 test("shows the Library to a listed, verified person", async ({ page }) => {
   await signInAs(page, "library");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New subject" })).toBeVisible();
   await expect(page).toHaveURL("/");
 });
 
@@ -25,13 +25,13 @@ test("keeps out a listed address that isn't verified", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL("/private");
   await expect(page.getByText("Lockin is private for now.")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Library" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New subject" })).toHaveCount(0);
 });
 
 test("ends the session on sign out, even for a copy of the cookies", async ({ page, context }) => {
   await signInAs(page, "signout");
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New subject" })).toBeVisible();
   const copy = await context.cookies();
 
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -42,7 +42,7 @@ test("ends the session on sign out, even for a copy of the cookies", async ({ pa
   await context.addCookies(copy);
   await page.goto("/");
   await expect(page).toHaveURL("/sign-in");
-  await expect(page.getByRole("heading", { name: "Library" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New subject" })).toHaveCount(0);
 });
 
 test("starts Google sign-in, and says so plainly when it doesn't finish", async ({ page }) => {
@@ -73,7 +73,7 @@ test("keeps someone who opens the app daily signed in", async ({ page, context }
   await context.clearCookies({ name: CACHE });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New subject" })).toBeVisible();
   const rows = await sql`select "expiresAt" > now() + interval '6 days' as extended from neon_auth.session where token = ${token}`;
   expect(rows[0]?.extended).toBe(true);
   expect(((await session())?.expires ?? 0) - Date.now() / 1000).toBeGreaterThan(6.9 * DAY);
