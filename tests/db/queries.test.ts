@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { asOwner } from "@/lib/db";
-import { getStudy, getTotals, listDocuments, listStudyDays, listSubjects } from "@/lib/queries";
+import { getStudy, getTotals, listDocuments, listLibrary, listStudyDays, listSubjects } from "@/lib/queries";
 import { newOwner, removeAll, seed } from "./seed";
 
 let a: string;
@@ -46,6 +46,56 @@ test("listDocuments counts notes and lists marks", async () => {
     },
   ]);
   expect(await listDocuments(b, ids.subject)).toEqual([]);
+});
+
+test("listLibrary returns every subject's documents, oldest first", async () => {
+  await seed(b);
+  const [second, later] = [randomUUID(), randomUUID()];
+  await asOwner(a, (sql) => [
+    sql`insert into subjects (id, owner, name, hue, strength) values (${second}, ${a}, 'Second', 10, 10)`,
+    sql`insert into documents (id, owner, subject_id, title, read_at, created_at) values (${later}, ${a}, ${second}, 'Later', '2027-01-02T03:04:05Z', now() + interval '1 minute')`,
+    sql`insert into page_marks (owner, document_id, page, state, marked_on) values (${a}, ${ids.document}, 3, 'look_again', '2027-01-02')`,
+  ]);
+  expect(await listLibrary(a)).toEqual([
+    {
+      id: ids.document,
+      subjectId: ids.subject,
+      title: "Made-up lecture",
+      isPdf: false,
+      pageCount: null,
+      fileSize: null,
+      ready: true,
+      lastPage: 1,
+      createdAt: expect.any(String),
+      readAt: null,
+      noteCount: 1,
+      toExplain: 1,
+      lastNote: { term: "made-up term", meaning: "", color: "yellow", page: null, rects: null },
+      marks: [
+        { page: 1, state: "got_it", on: null },
+        { page: 3, state: "look_again", on: "2027-01-02" },
+      ],
+    },
+    expect.objectContaining({ id: later, subjectId: second, readAt: "2027-01-02T03:04:05.000Z", noteCount: 0, toExplain: 0, lastNote: null, marks: [] }),
+  ]);
+  expect(await listLibrary(newOwner())).toEqual([]);
+});
+
+test("listLibrary's last note is the newest on the page being read, or else the newest", async () => {
+  const add = (term: string, page: number, createdAt: string) =>
+    asOwner(a, (sql) => [
+      sql`insert into notes (id, owner, document_id, term, color, page, rects, created_at)
+        values (${randomUUID()}, ${a}, ${ids.document}, ${term}, 'pink', ${page}, '[{"x":0,"y":0,"w":0.5,"h":0.1}]', ${createdAt})`,
+    ]);
+  await add("older here", 2, "2027-02-01T00:00:00Z");
+  await add("newer here", 2, "2027-02-02T00:00:00Z");
+  await add("newest, elsewhere", 5, "2027-02-03T00:00:00Z");
+  const last = async (page: number) => {
+    await asOwner(a, (sql) => [sql`update documents set last_page = ${page} where id = ${ids.document}`]);
+    return (await listLibrary(a))[0]?.lastNote;
+  };
+  expect(await last(2)).toEqual({ term: "newer here", meaning: "", color: "pink", page: 2, rects: [{ x: 0, y: 0, w: 0.5, h: 0.1 }] });
+  expect(await last(9)).toMatchObject({ term: "newest, elsewhere", page: 5 });
 });
 
 test("getStudy orders highlights by page then position, then keywords as typed", async () => {

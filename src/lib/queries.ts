@@ -2,7 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { compareNotes } from "@/lib/apply-pending";
 import { asOwner } from "@/lib/db";
-import type { Doc, PageMark, StudyData, Subject } from "@/lib/types";
+import type { Doc, LibraryDoc, PageMark, StudyData, Subject } from "@/lib/types";
 
 const color = z.enum(["yellow", "blue", "pink"]);
 // The same form the browser sends back.
@@ -35,6 +35,10 @@ const note = z.object({
   createdAt: instant,
 });
 const mark = z.object({ page: z.number(), state: z.enum(["got_it", "look_again"]) });
+const libraryDoc = listed.extend({
+  readAt: instant.nullable(),
+  lastNote: note.pick({ term: true, meaning: true, color: true, page: true, rects: true }).nullable(),
+});
 
 // Ids come from the address bar, and Postgres errors on one that isn't a uuid.
 const isId = (value: string) => z.guid().safeParse(value).success;
@@ -71,6 +75,36 @@ export async function listDocuments(
     .array(listed)
     .parse(docs)
     .map((item) => ({ ...item, marks: (byDocument.get(item.id) ?? []).map(({ page, state }) => ({ page, state })) }));
+}
+
+/** Every subject's documents, so the Library can turn from one to another without asking again. */
+// shortcut: all documents and marks at once. Load by subject if one person's ever pass a few thousand.
+export async function listLibrary(owner: string): Promise<LibraryDoc[]> {
+  const [docs, marks] = await asOwner(owner, (sql) => [
+    sql`
+      select d.id, d.subject_id as "subjectId", d.title, d.file_path is not null as "isPdf", d.page_count as "pageCount",
+        d.file_size as "fileSize", d.ready, d.last_page as "lastPage", d.created_at as "createdAt", d.read_at as "readAt",
+        counted."noteCount", counted."toExplain", last.note as "lastNote"
+      from documents d
+      cross join lateral (
+        select count(*)::int as "noteCount", count(*) filter (where n.meaning = '')::int as "toExplain"
+        from notes n where n.document_id = d.id
+      ) counted
+      left join lateral (
+        select json_build_object('term', n.term, 'meaning', n.meaning, 'color', n.color, 'page', n.page, 'rects', n.rects) as note
+        from notes n where n.document_id = d.id
+        -- The page being read first, since its picture is what the note is shown beside.
+        order by (n.page is not distinct from d.last_page) desc, n.created_at desc, n.id
+        limit 1
+      ) last on true
+      order by d.created_at, d.id`,
+    sql`select document_id as "documentId", page, state, marked_on::text as "on" from page_marks order by page`,
+  ]);
+  const byDocument = Map.groupBy(z.array(mark.extend({ documentId: z.string(), on: z.string().nullable() })).parse(marks), (row) => row.documentId);
+  return z
+    .array(libraryDoc)
+    .parse(docs)
+    .map((item) => ({ ...item, marks: (byDocument.get(item.id) ?? []).map(({ page, state, on }) => ({ page, state, on })) }));
 }
 
 export async function getStudy(owner: string, documentId: string): Promise<StudyData | null> {
