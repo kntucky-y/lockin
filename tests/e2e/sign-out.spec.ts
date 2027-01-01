@@ -31,6 +31,27 @@ test("renders a sign-out form that posts without JavaScript", async ({ page }) =
   expect(html).toMatch(/<form[^>]*method="POST"[^>]*><input type="hidden" name="\$ACTION_ID_/);
 });
 
+const TAKEN = "Someone else is signed in on this browser now, so nothing was signed out.";
+
+for (const terms of [["first's"], []]) {
+  test(`signs nobody out from a tab left on another person, with ${terms.length} waiting`, async ({ page, context }) => {
+    const first = await waiting(page, terms.length ? "stalefrom" : "cleanfrom", terms);
+    const other = await context.newPage();
+    const second = await setup(other, terms.length ? "staleto" : "cleanto");
+
+    // This tab still shows the first person.
+    await signOut(page).click();
+    if (terms.length) await dialog(page, "1 change isn't saved yet").getByRole("button", { name: "Sign out anyway" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: TAKEN })).toBeVisible();
+    await expect(page.getByRole("dialog")).toBeHidden();
+    await expect(signOut(page)).toBeEnabled();
+    expect(await queued(page, first.userId)).toEqual(terms);
+    await other.reload();
+    await expect(other).toHaveURL("/");
+    expect(second.userId).not.toBe(first.userId);
+  });
+}
+
 test("sends what is waiting, then signs out", async ({ page }) => {
   const { userId } = await waiting(page, "outsends", ["osmosis"]);
   const held: Route[] = [];

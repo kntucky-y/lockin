@@ -10,8 +10,9 @@ import { requireViewer } from "@/lib/viewer";
 
 export const metadata: Metadata = { title: "Profile" };
 
-export default async function Profile() {
+export default async function Profile({ searchParams }: PageProps<"/profile">) {
   const viewer = await requireViewer();
+  const { problem } = await searchParams;
   const [days, totals] = await Promise.all([listStudyDays(viewer.id), getTotals(viewer.id)]);
   const name = viewer.name.trim();
 
@@ -22,9 +23,10 @@ export default async function Profile() {
         <>
           <Initial name={name} large />
           <h1 className="min-w-0 animate-arrive text-[17px] leading-snug font-semibold wrap-anywhere">{name || "Your profile"}</h1>
-          <SignOut className="ml-auto shrink-0 animate-arrive" />
+          <SignOut owner={viewer.id} className="ml-auto shrink-0 animate-arrive" />
         </>
       }
+      notice={problem === "account" ? "Someone else is signed in on this browser now, so nothing was signed out." : undefined}
       card={<StreakCard days={days} />}
       totals={[
         { label: "Notes explained", icon: <Lightbulb {...icon} />, value: <Count value={totals.explained} /> },

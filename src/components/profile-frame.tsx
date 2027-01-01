@@ -7,7 +7,9 @@ import { icon } from "@/components/ui/icon";
 type Total = { label: string; icon: ReactNode; value: ReactNode };
 
 // Shared with loading.tsx, so the waiting screen is the real layout.
-export function ProfileFrame({ person, card, totals, owner }: { person: ReactNode; card: ReactNode; totals: Total[]; owner?: string }) {
+type Props = { person: ReactNode; card: ReactNode; totals: Total[]; owner?: string; notice?: string };
+
+export function ProfileFrame({ person, card, totals, owner, notice }: Props) {
   return (
     <>
       <header className="relative mx-auto flex w-full max-w-[640px] items-center gap-3 px-3 pt-3 pb-6">
@@ -21,6 +23,11 @@ export function ProfileFrame({ person, card, totals, owner }: { person: ReactNod
       {/* The layout is already there while loading, so only this fades over to what arrives. */}
       <ViewTransition enter={{ screen: "screen-in", default: "none" }} exit={{ screen: "screen-out", default: "fade-out" }} default="none">
         <main className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-4 px-3 pt-1 pb-4">
+          {notice && (
+            <p role="alert" className="px-1 text-danger">
+              {notice}
+            </p>
+          )}
           <section aria-label="Streak" className="rounded-card border border-border bg-surface p-4 min-[640px]:p-6">
             {card}
           </section>

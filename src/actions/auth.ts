@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
+import { getViewer } from "@/lib/viewer";
 
 const FAILED = "/sign-in?problem=google";
 
@@ -23,7 +24,13 @@ export async function signInWithGoogle(): Promise<void> {
   redirect(typeof url === "string" ? url : FAILED);
 }
 
-export async function signOut(): Promise<void> {
+export async function signOut(form: FormData): Promise<void> {
+  // The page's person, from the browser, so only ever compared: a tab left open must not sign someone else out.
+  const owner = form.get("owner");
+  if (owner) {
+    const viewer = await getViewer();
+    if (viewer && viewer !== "unreadable" && viewer.id !== owner) redirect("/profile?problem=account");
+  }
   // The cookies below go either way. The line carries no detail, so nothing personal is logged.
   const unconfirmed = () => console.error("Sign-out: the auth service did not confirm it.");
   try {

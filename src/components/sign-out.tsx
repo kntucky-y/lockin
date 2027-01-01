@@ -13,7 +13,7 @@ import { useAutosave } from "@/lib/use-autosave";
 const WAIT_MS = 10_000;
 const FAILED = "Couldn't sign out. Your changes are still here. Check your connection and try again.";
 
-export function SignOut({ className }: { className?: string }) {
+export function SignOut({ owner, className }: { owner: string; className?: string }) {
   const { outbox } = useAutosave();
   const [busy, setBusy] = useState(false);
   // How many changes the dialog says would be deleted.
@@ -38,15 +38,20 @@ export function SignOut({ className }: { className?: string }) {
     setBusy(true);
     setFailed(false);
     try {
-      await signOut();
+      await signOut(new FormData(form.current!));
     } catch (error) {
-      // A server action's redirect arrives as a thrown error, and means the sign-out happened.
-      if (String((error as { digest?: unknown }).digest).startsWith("NEXT_REDIRECT")) {
+      // A server action's redirect arrives as a thrown error, "NEXT_REDIRECT;push;/sign-in;307;".
+      const [kind, , to] = String((error as { digest?: unknown }).digest).split(";");
+      if (kind !== "NEXT_REDIRECT") {
+        setFailed(true);
+        setBusy(false);
+      } else if (to === "/sign-in") {
         if (deleting) outbox?.clear();
-        return;
+      } else {
+        // Someone else is signed in, so nothing was signed out and nothing is deleted.
+        setOpen(false);
+        setBusy(false);
       }
-      setFailed(true);
-      setBusy(false);
     }
   }
 
@@ -83,6 +88,7 @@ export function SignOut({ className }: { className?: string }) {
   const one = unsaved === 1;
   return (
     <form ref={form} action={signOut} onSubmit={submit} className={className}>
+      <input type="hidden" name="owner" value={owner} />
       <SubmitButton variant="plain" busy={busy && !open}>
         <LogOut {...icon} />
         Sign out
