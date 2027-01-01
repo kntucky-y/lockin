@@ -1,10 +1,10 @@
 "use client";
 
-import { FileText, FileUp, FolderInput, NotebookPen, Pencil, SquarePen } from "lucide-react";
+import { FileText, FileUp, FolderInput, NotebookPen, Pencil, SquarePen, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, ViewTransition, type RefObject } from "react";
-import { createClassNote, updateDocument } from "@/actions/documents";
+import { createClassNote, deleteDocument, updateDocument } from "@/actions/documents";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { DropArea, ImportDialog, useImport } from "@/components/library/import-dialog";
 import { UploadRow } from "@/components/library/upload-row";
@@ -14,10 +14,13 @@ import { TextField } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { Toast } from "@/components/ui/toast";
+import { deleteQuestion } from "@/lib/delete-question";
 import { classNoteTitle } from "@/lib/dates";
+import { forgetPdf } from "@/lib/pdf-files";
 import type { listDocuments } from "@/lib/queries";
 import type { Subject } from "@/lib/types";
 import { onFinished, useUploads, type Upload } from "@/lib/uploads";
+import { useAutosave } from "@/lib/use-autosave";
 import { useSlide } from "@/lib/use-slide";
 
 type Row = Awaited<ReturnType<typeof listDocuments>>[number];
@@ -36,12 +39,13 @@ type RowProps = {
   targets: Subject[];
   fallback: RefObject<HTMLButtonElement | null>;
   onRename: () => void;
+  onDelete: () => void;
   onImport: () => void;
   say: (message: string | undefined) => void;
 };
 
 // Each row saves on its own, so one move never holds back another.
-function DocumentRow({ item, upload, delay, targets, fallback, onRename, onImport, say }: RowProps) {
+function DocumentRow({ item, upload, delay, targets, fallback, onRename, onDelete, onImport, say }: RowProps) {
   const { busy, save } = useSave();
   const [to, setTo] = useState("");
   const row = useRef<HTMLLIElement>(null);
@@ -95,6 +99,7 @@ function DocumentRow({ item, upload, delay, targets, fallback, onRename, onImpor
               items={[
                 { id: "rename", label: "Rename", icon: <Pencil {...icon} />, onSelect: onRename },
                 ...(busy ? [] : moves),
+                { id: "delete", label: "Delete", icon: <Trash2 {...icon} />, onSelect: onDelete },
               ]}
             />
           </>
@@ -110,12 +115,15 @@ type DocumentListProps = { owner: string; subject: Subject; subjects: Subject[];
 
 export function DocumentList({ owner, subject, subjects, documents }: DocumentListProps) {
   const subjectId = subject.id;
+  const { outbox } = useAutosave();
   const uploads = useUploads();
   const importing = useImport(owner, subjectId);
   const { busy, save } = useSave();
   const router = useRouter();
   const dialog = useFormDialog();
   const [renaming, setRenaming] = useState<Row>();
+  const deletion = useFormDialog();
+  const [deleting, setDeleting] = useState<Row>();
   const importButton = useRef<HTMLButtonElement>(null);
   const [opened] = useState(() => new Set(documents.map((item) => item.id)));
   const [toast, setToast] = useState({ message: null as string | null, key: 0 });
@@ -184,6 +192,10 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
                 setRenaming(item);
                 dialog.show();
               }}
+              onDelete={() => {
+                setDeleting(item);
+                deletion.show();
+              }}
               onImport={() => importing.open(item)}
             />
           ))}
@@ -196,6 +208,26 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
         action={(form) => updateDocument({ id: renaming?.id ?? "", title: String(form.get("title")) })}
       >
         {(errors) => <TextField label="Title" name="title" defaultValue={renaming?.title} error={errors.title} autoComplete="off" />}
+      </FormDialog>
+      <FormDialog
+        dialog={deletion}
+        title={deleting ? deleteQuestion(deleting.title, { note: deleting.noteCount }) : ""}
+        submitLabel="Delete"
+        danger
+        action={async () => {
+          const id = deleting?.id ?? "";
+          const result = await deleteDocument(id);
+          if (result.ok) {
+            // Nothing left here may try to save into it, or open it.
+            outbox?.dropDocument(id);
+            void forgetPdf(id, owner);
+          }
+          return result;
+        }}
+        // The button that opened this went with the row.
+        onClosed={() => document.activeElement === document.body && importButton.current?.focus()}
+      >
+        {() => <p className="text-muted">{"You can't undo this."}</p>}
       </FormDialog>
       <ImportDialog {...importing} subject={subject.name} />
       <Toast key={toast.key} message={toast.message} onClose={() => say(undefined)} />

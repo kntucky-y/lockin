@@ -1,10 +1,10 @@
 "use client";
 
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { createSubject, updateSubject } from "@/actions/subjects";
+import { createSubject, deleteSubject, updateSubject } from "@/actions/subjects";
 import { ColourPad, SubjectDot } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { Button } from "@/components/ui/button";
@@ -12,8 +12,12 @@ import { TextField } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { examLabel } from "@/lib/dates";
+import { deleteQuestion } from "@/lib/delete-question";
 import { freshHue } from "@/lib/hue";
+import { forgetPdf } from "@/lib/pdf-files";
+import type { listDocuments } from "@/lib/queries";
 import type { Subject } from "@/lib/types";
+import { useAutosave } from "@/lib/use-autosave";
 import { useToday } from "@/lib/use-today";
 
 // The old subject stays on screen while the next one loads, so the link says it heard.
@@ -77,6 +81,13 @@ export function SubjectList({ subjects, selected }: { subjects: Subject[]; selec
     const start = `translate(${from.offsetLeft - to.offsetLeft}px, ${from.offsetTop - to.offsetTop}px) scale(${from.offsetWidth / to.offsetWidth}, ${from.offsetHeight / to.offsetHeight})`;
     highlight.animate([{ transform: start }, { transform: "none" }], { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   }, [selected]);
+  // Deleting a subject takes the button that did it, so focus goes on to the one shown instead.
+  const shown = useRef(selected);
+  useEffect(() => {
+    const deleted = !subjects.some((subject) => subject.id === shown.current);
+    shown.current = selected;
+    if (deleted && document.activeElement === document.body) current.current?.focus();
+  }, [subjects, selected]);
   // On a phone the chosen subject may be off to the side of the row.
   useEffect(() => {
     current.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -103,8 +114,12 @@ export function SubjectList({ subjects, selected }: { subjects: Subject[]; selec
   );
 }
 
-export function SubjectHeading({ subject }: { subject: Subject }) {
+type SubjectHeadingProps = { owner: string; subject: Subject; documents: Awaited<ReturnType<typeof listDocuments>> };
+
+export function SubjectHeading({ owner, subject, documents }: SubjectHeadingProps) {
+  const { outbox } = useAutosave();
   const dialog = useFormDialog();
+  const deletion = useFormDialog();
   // The server leaves the countdown's line empty.
   const today = useToday();
 
@@ -112,11 +127,36 @@ export function SubjectHeading({ subject }: { subject: Subject }) {
     <div className="animate-arrive">
       <div className="flex items-start justify-between gap-2">
         <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight wrap-anywhere">{subject.name}</h1>
-        <Menu label={`Options for ${subject.name}`} items={[{ id: "edit", label: "Edit subject", icon: <Pencil {...icon} />, onSelect: dialog.show }]} />
+        <Menu
+          label={`Options for ${subject.name}`}
+          items={[
+            { id: "edit", label: "Edit subject", icon: <Pencil {...icon} />, onSelect: dialog.show },
+            { id: "delete", label: "Delete subject", icon: <Trash2 {...icon} />, onSelect: deletion.show },
+          ]}
+        />
       </div>
       <p className="min-h-[1lh] text-sm text-muted">{(today || !subject.examOn) && examLabel(subject.examOn, today ?? "")}</p>
       <FormDialog dialog={dialog} title="Edit subject" submitLabel="Save" action={(form) => updateSubject({ id: subject.id, ...read(form) })}>
         {(errors) => <SubjectFields subject={subject} errors={errors} />}
+      </FormDialog>
+      <FormDialog
+        dialog={deletion}
+        title={deleteQuestion(subject.name, { document: documents.length, note: documents.reduce((sum, item) => sum + item.noteCount, 0) })}
+        submitLabel="Delete"
+        danger
+        action={async () => {
+          const result = await deleteSubject(subject.id);
+          // Here and not after, since this heading goes with its subject.
+          if (result.ok) {
+            for (const { id } of documents) {
+              outbox?.dropDocument(id);
+              void forgetPdf(id, owner);
+            }
+          }
+          return result;
+        }}
+      >
+        {() => <p className="text-muted">{"You can't undo this."}</p>}
       </FormDialog>
     </div>
   );

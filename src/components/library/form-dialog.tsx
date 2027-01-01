@@ -20,6 +20,9 @@ export function useFormDialog() {
 type FormProps<T extends ActionResult> = {
   title: string;
   submitLabel: string;
+  /** For deleting: the safe button is the one that stands out. */
+  danger?: boolean;
+  onClosed?: () => void;
   action: (form: FormData) => Promise<T>;
   onSaved?: (result: T | ActionResult) => void;
   children: (errors: Partial<Record<string, string>>) => ReactNode;
@@ -41,6 +44,8 @@ function Session<T extends ActionResult>({
   dialog,
   title,
   submitLabel,
+  danger = false,
+  onClosed,
   action,
   onSaved,
   onLost,
@@ -56,7 +61,7 @@ function Session<T extends ActionResult>({
   }, [result]);
 
   return (
-    <Dialog open={dialog.open} titleId={titleId} busy={busy} onClose={dialog.hide}>
+    <Dialog open={dialog.open} titleId={titleId} busy={busy} onClose={dialog.hide} onClosed={onClosed}>
       {/* onSubmit rather than action, so React doesn't clear what was typed when the server says no. */}
       <form
         ref={form}
@@ -82,7 +87,7 @@ function Session<T extends ActionResult>({
           );
         }}
       >
-        <h2 id={titleId} className="text-[22px] leading-snug font-semibold">
+        <h2 id={titleId} className="text-[22px] leading-snug font-semibold wrap-anywhere">
           {title}
         </h2>
         {children(result.fields ?? {})}
@@ -92,10 +97,10 @@ function Session<T extends ActionResult>({
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button variant="plain" onClick={dialog.hide} disabled={busy}>
+          <Button variant={danger ? "primary" : "plain"} onClick={dialog.hide} disabled={busy}>
             Cancel
           </Button>
-          <Button type="submit" busy={busy}>
+          <Button type="submit" variant={danger ? "danger" : "primary"} busy={busy} className={danger ? "order-first" : undefined}>
             {submitLabel}
           </Button>
         </div>

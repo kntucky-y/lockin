@@ -149,6 +149,44 @@ test("an upload carries on while another subject is open, and doesn't pull the p
   expect(page.url()).toContain("?s=");
 });
 
+test("deleting asks first, and names what goes", async ({ page }) => {
+  const userId = await setup(page, "deleter");
+  await choose(page);
+  await expect(page).toHaveURL(/\/d\//);
+  const [doc] = await documents(userId);
+  await sql()`insert into notes (id, owner, document_id, term, color) values (gen_random_uuid(), ${userId}, ${doc!.id}, 'made-up', 'yellow')`;
+  await page.goto("/");
+
+  const ask = async (menu: string, item: string) => {
+    await page.getByRole("button", { name: `Options for ${menu}` }).click();
+    await page.getByRole("menuitem", { name: item }).click();
+  };
+  await ask("CPU scheduling", "Delete");
+  await expect(dialog(page).getByRole("heading")).toHaveText("Delete CPU scheduling, with 1 note?");
+  await expect(dialog(page).getByRole("button", { name: "Cancel" })).toBeVisible();
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(rows(page)).toHaveCount(1);
+
+  await ask("First", "Delete subject");
+  await expect(dialog(page).getByRole("heading")).toHaveText("Delete First, with 1 document and 1 note?");
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+
+  await ask("CPU scheduling", "Delete");
+  await dialog(page).getByRole("button", { name: "Delete" }).click();
+  await expect(rows(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Import PDF" })).toBeFocused();
+  expect(await documents(userId)).toEqual([]);
+
+  await ask("First", "Delete subject");
+  await expect(dialog(page).getByRole("heading")).toHaveText("Delete First?");
+  await dialog(page).getByRole("button", { name: "Delete" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Second" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "First" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Second" })).toBeFocused();
+});
+
 test("signing out removes the PDFs kept in this browser", async ({ page }) => {
   const userId = await setup(page, "cacheout");
   await choose(page);

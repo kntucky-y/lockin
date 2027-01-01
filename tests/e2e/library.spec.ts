@@ -174,11 +174,11 @@ test("works the menu from the keyboard", async ({ page }) => {
   await page.keyboard.press("ArrowDown");
   await expect(item("Move to First")).toBeFocused();
   await page.keyboard.press("End");
-  await expect(item("Move to Second")).toBeFocused();
+  await expect(item("Delete")).toBeFocused();
   await page.keyboard.press("ArrowDown");
   await expect(item("Rename")).toBeFocused();
   await page.keyboard.press("ArrowUp");
-  await expect(item("Move to Second")).toBeFocused();
+  await expect(item("Delete")).toBeFocused();
   await page.keyboard.press("Home");
   await expect(item("Rename")).toBeFocused();
   await page.keyboard.press("Escape");
@@ -187,7 +187,7 @@ test("works the menu from the keyboard", async ({ page }) => {
   await expect(button).toHaveAttribute("aria-expanded", "false");
 
   await page.keyboard.press("ArrowUp");
-  await expect(item("Move to Second")).toBeFocused();
+  await expect(item("Delete")).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(menu).toBeHidden();
 
