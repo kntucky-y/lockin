@@ -263,6 +263,22 @@ describe("the route", () => {
     log.mockRestore();
   });
 
+  test("answers 400 to a page past the end", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const documentId = await secondDocument(3);
+    await answers(await post(body(mark(4, "got_it", documentId))), 400);
+    expect(log.mock.calls).toEqual([["changes failed 23514"]]);
+    log.mockRestore();
+  });
+
+  test.each(["40001", "40P01", "57014"])("answers 500 to SQLSTATE %s, so the change is retried", async (code) => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.mocked(asOwner).mockRejectedValueOnce(Object.assign(new Error("made-up"), { code }));
+    await answers(await post(body(save(note()))), 500);
+    expect(log.mock.calls).toEqual([[`changes failed ${code}`]]);
+    log.mockRestore();
+  });
+
   // A missing grant shares its code with a row security refusal, and must not make the queue give up.
   test("answers 500 to a permission that is missing", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
