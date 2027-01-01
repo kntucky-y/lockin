@@ -32,7 +32,7 @@ It works on a laptop or a phone, in light and dark, and by keyboard alone. There
 
 The pictures use made-up notes.
 
-**Status:** reading and note-taking work. Review cards and highlighting scanned pages are planned. Only email addresses on the owner's list can sign in, so the live site isn't open to everyone. You can run your own copy.
+**Status:** reading and note-taking work. Review cards and highlighting scanned pages are planned. Only email addresses on the owner's list can sign in, so the live site isn't open to everyone.
 
 ## Built with
 
@@ -99,3 +99,7 @@ It runs on Vercel, with Neon's main branch for the database, sign-in and files.
 `NEXT_PUBLIC_APP_URL`, `NEON_AUTH_BASE_URL` and `STORAGE_ENDPOINT` are read while building, so changing one needs a new build.
 
 The design is in `docs/superpowers/specs/`, and `docs/final.html` is the clickable mockup.
+
+## License
+
+Copyright (c) 2027 Kent Jester Gatchalian. All rights reserved. You can read the code here, but please ask before using any of it. See [LICENSE](LICENSE).
