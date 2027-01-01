@@ -412,6 +412,21 @@ test("picks a colour by dragging on the pad", async ({ page }) => {
   expect(await saved(userId)).toEqual([{ name: "Dragged", hue: picked[0], strength: picked[1] }]);
 });
 
+test("leaves the colour alone on a right click or a Control click", async ({ page }) => {
+  await signInAs(page, "buttons");
+  await page.goto("/");
+  await page.getByRole("button", { name: "New subject" }).click();
+  await settled(page);
+  const box = (await pad(page).boundingBox())!;
+  await page.mouse.click(box.x + 20, box.y + 20, { button: "right" });
+  expect(await values(page)).toEqual([247, 50]);
+  // A Mac opens the context menu for this one, which may swallow the release.
+  await page.keyboard.down("Control");
+  await page.mouse.click(box.x + 20, box.y + 20);
+  await page.keyboard.up("Control");
+  expect(await values(page)).toEqual([247, 50]);
+});
+
 test("picks a colour by keyboard", async ({ page }) => {
   const { userId } = await signInAs(page, "keys");
   await page.goto("/");

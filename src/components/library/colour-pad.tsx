@@ -54,7 +54,8 @@ export function ColourPad({ name, defaultColor, error }: { name: string; default
         data-testid="colour-pad"
         className="colour-pad relative h-42 touch-none rounded-card select-none [-webkit-touch-callout:none] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text"
         onPointerDown={(event) => {
-          if (!event.isPrimary || event.button !== 0) return;
+          // Control with the main button is a Mac's right click: its menu may swallow the release.
+          if (!event.isPrimary || event.button !== 0 || event.ctrlKey) return;
           event.preventDefault();
           event.currentTarget.setPointerCapture(event.pointerId);
           // So the arrows can fine-tune a click. Not on touch, where moving focus would shift the sheet mid-drag.
@@ -63,7 +64,7 @@ export function ColourPad({ name, defaultColor, error }: { name: string; default
         }}
         onPointerMove={(event) => {
           // The browser captures every finger by itself, so a second one needs refusing here too.
-          if (event.isPrimary && event.currentTarget.hasPointerCapture(event.pointerId)) pick(event);
+          if (event.isPrimary && event.buttons && event.currentTarget.hasPointerCapture(event.pointerId)) pick(event);
         }}
         onKeyDown={(event) => {
           const step = arrows[event.key];
