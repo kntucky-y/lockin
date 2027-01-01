@@ -17,6 +17,7 @@ import { Toast } from "@/components/ui/toast";
 import { StripBars } from "@/components/strip-bars";
 import { deleteQuestion } from "@/lib/delete-question";
 import { classNoteTitle } from "@/lib/dates";
+import { remember } from "@/lib/opening";
 import { forgetPdf } from "@/lib/pdf-files";
 import type { listDocuments } from "@/lib/queries";
 import type { Subject } from "@/lib/types";
@@ -135,6 +136,8 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
   // A new key only for a new message, so a closing one stays to fade out.
   const say = (message: string | undefined) => setToast(({ key }) => ({ message: message ?? null, key: message ? key + 1 : key }));
 
+  useEffect(() => documents.forEach(remember), [documents]);
+
   const list = useRef<HTMLUListElement>(null);
   useSlide(list);
 
@@ -166,7 +169,10 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
               () => createClassNote({ subjectId, title: classNoteTitle() }),
               (result) => {
                 if (!result.ok) say(result.message);
-                else if ("id" in result) router.push(`/d/${result.id}`, { transitionTypes: ["screen"] });
+                else if ("id" in result && result.id) {
+                  remember({ id: result.id, isPdf: false, subjectId });
+                  router.push(`/d/${result.id}`, { transitionTypes: ["screen"] });
+                }
               },
             );
           }}

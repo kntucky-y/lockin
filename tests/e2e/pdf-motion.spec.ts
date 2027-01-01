@@ -113,3 +113,27 @@ test("with reduced motion a PDF and its notes simply appear", async ({ page }) =
   await page.waitForTimeout(50);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
+
+test("a PDF waits in its own shape, and its Library link keeps the subject", async ({ page }) => {
+  const { userId, documentId } = await openPdf(page, "halfway", 3);
+  const [second] = await sql()`insert into subjects (owner, name, hue, strength, created_at) values (${userId}, 'Second', 12, 34, now() + interval '1 second') returning id`;
+  await sql()`update documents set subject_id = ${second!.id} where id = ${documentId}`;
+  const held: Route[] = [];
+  await page.goto(`/?s=${second!.id}`);
+  await page.waitForLoadState("networkidle");
+  await page.route("**/d/**", (route) => {
+    const headers = route.request().headers();
+    return headers["next-router-prefetch"] || headers["next-router-segment-prefetch"] ? route.continue() : void held.push(route);
+  });
+  await page.getByRole("link", { name: /^CPU scheduling/ }).click();
+  await expect(page.getByText("Loading your PDF")).toBeAttached();
+  await expect(page.locator("main .dots")).toHaveCSS("opacity", "1");
+  await expect(page.getByRole("link", { name: "Library" })).toHaveAttribute("href", `/?s=${second!.id}`);
+  // The panes are where the real ones will be.
+  const panes = () => page.locator("main .rounded-pane").evaluateAll((all) => all.map((each) => [each.clientWidth, each.clientHeight]));
+  const waiting = await panes();
+  expect(waiting).toHaveLength(2);
+  for (const route of held) await route.continue();
+  await expect(page.locator("canvas").first()).toBeVisible();
+  expect(await panes()).toEqual(waiting);
+});

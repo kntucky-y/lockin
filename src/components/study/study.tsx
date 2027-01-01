@@ -15,6 +15,7 @@ import { Toast } from "@/components/ui/toast";
 import { applyPending } from "@/lib/apply-pending";
 import { cn } from "@/lib/cn";
 import { longDate } from "@/lib/dates";
+import { remember } from "@/lib/opening";
 import type { Outbox } from "@/lib/outbox";
 import type { Change } from "@/lib/schemas";
 import type { PageSelection } from "@/lib/selection";
@@ -54,6 +55,7 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   const { push, outbox } = useAutosave();
   const [study, setStudy] = useState(() => latest.get(data) ?? data);
   useEffect(() => void latest.set(data, study), [data, study]);
+  useEffect(() => remember(data.doc), [data.doc]);
 
   // Unsent changes are newer than what the server sent. On a page load, the queue is only known after it appears.
   const [applied, setApplied] = useState<Outbox | null>(null);
