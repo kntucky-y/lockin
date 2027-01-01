@@ -77,20 +77,21 @@ test("a PDF goes up, is checked, and opens", async () => {
 });
 
 test("records the real size, not the claimed one", async () => {
-  const item = { ...input(), fileSize: 7 };
+  const item = { ...input(), fileSize: pdf.length + 500 };
   const { link } = await startUpload(item);
   await post(link!, pdf);
   await finishUpload(item.id);
   expect(await row(item.id)).toMatchObject({ ready: true, file_size: pdf.length });
 });
 
-test("the link takes only a PDF, in its own place, up to 50 MB", async () => {
+test("the link takes only a PDF, in its own place, up to the size it was asked for", async () => {
   const { link } = await startUpload(input());
   expect(await post(link!, "text", "text/plain")).toBe(403);
-  // The same rule holds both ends of the range. The largest allowed is read from the signed policy.
   expect(await post(link!, "")).toBe(400);
   const policy = JSON.parse(Buffer.from(link!.fields.Policy!, "base64").toString()) as { conditions: unknown[]; expiration: string };
-  expect(policy.conditions).toContainEqual(["content-length-range", 1, MAX_FILE_BYTES]);
+  // No more than was counted towards the total.
+  expect(policy.conditions).toContainEqual(["content-length-range", 1, pdf.length]);
+  expect(await post(link!, makePdf([["Made-up page"], ["One more"]]))).toBe(400);
   expect(Date.parse(policy.expiration) - Date.now()).toBeLessThanOrEqual(120_000);
   const elsewhere = { ...link!, fields: { ...link!.fields, key: storage.keyFor(a, randomUUID()) } };
   expect(await post(elsewhere, pdf)).toBe(403);
@@ -125,6 +126,23 @@ test("stops at 4 GB in all, and a retry doesn't count itself twice", async () =>
     message: "You've used 3.9 of 4 GB. Delete a PDF you no longer need, then import this one.",
   });
   expect((await startUpload(big)).ok).toBe(true);
+});
+
+test("two uploads started together can't both take the last of the space", async () => {
+  await asOwner(a, (sql) => [
+    sql`insert into documents (id, owner, subject_id, title, file_path, page_count, file_size)
+      select id, ${a}, ${mine.subject}::uuid, 'Big', ${a} || '/' || id || '.pdf', 1, ${MAX_FILE_BYTES}::int from (select gen_random_uuid() as id from generate_series(1, 80)) made`,
+  ]);
+  const answers = await Promise.all([1, 2, 3, 4].map(() => startUpload({ ...input(), fileSize: MAX_FILE_BYTES })));
+  expect(answers.filter((answer) => answer.ok)).toHaveLength(1);
+});
+
+test("an id in capitals still means the same file", async () => {
+  const id = await upload();
+  expect(await finishUpload(id.toUpperCase())).toEqual({ ok: true });
+  expect((await openPdf(id.toUpperCase())).url).toContain(id);
+  expect(await deleteDocument(id.toUpperCase())).toEqual({ ok: true });
+  expect(await storage.inspectObject(storage.keyFor(a, id))).toBeNull();
 });
 
 test("another person's ids get nothing", async () => {

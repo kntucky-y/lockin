@@ -21,7 +21,9 @@ export async function startUpload(input: UploadInput): Promise<ActionResult & { 
   const { id, subjectId, title, pageCount, fileSize } = parsed.data;
   const key = keyFor(owner, id);
 
-  const [written, found] = await asOwner(owner, (sql) => [
+  const [, written, found] = await asOwner(owner, (sql) => [
+    // One at a time for each person, or two started together could each see room for only one.
+    sql`select pg_advisory_xact_lock(hashtext('lockin:upload:' || ${owner}))`,
     sql`
       insert into documents (id, owner, subject_id, title, file_path, page_count, file_size, ready)
       select ${id}::uuid, ${owner}, s.id, ${title}, ${key}, ${pageCount}::int, ${fileSize}::int, false
@@ -39,7 +41,7 @@ export async function startUpload(input: UploadInput): Promise<ActionResult & { 
   ]);
   if (written?.length) {
     revalidatePath("/");
-    return { ok: true, link: await uploadLink(key) };
+    return { ok: true, link: await uploadLink(key, fileSize) };
   }
   const { subject, ready, used } = found?.[0] as { subject: boolean; ready: boolean; used: number };
   if (ready) return done;

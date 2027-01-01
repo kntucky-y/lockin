@@ -3,7 +3,6 @@ import { DeleteObjectCommand, GetObjectCommand, S3Client } from "@aws-sdk/client
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "@/lib/env";
-import { MAX_FILE_BYTES } from "@/lib/limits";
 import type { UploadLink } from "@/lib/types";
 
 const Bucket = "pdfs";
@@ -23,7 +22,7 @@ const s3 = () =>
 export const keyFor = (owner: string, documentId: string) => `${owner}/${documentId}.pdf`;
 
 // The storage itself enforces these conditions, whatever the browser sends.
-export async function uploadLink(key: string): Promise<UploadLink> {
+export async function uploadLink(key: string, maxBytes: number): Promise<UploadLink> {
   return createPresignedPost(s3(), {
     Bucket,
     Key: key,
@@ -31,7 +30,7 @@ export async function uploadLink(key: string): Promise<UploadLink> {
     Fields: { "Content-Type": "application/pdf" },
     Conditions: [
       ["eq", "$Content-Type", "application/pdf"],
-      ["content-length-range", 1, MAX_FILE_BYTES],
+      ["content-length-range", 1, maxBytes],
     ],
   });
 }

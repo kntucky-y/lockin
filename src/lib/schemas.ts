@@ -8,7 +8,8 @@ export type Change =
   | { type: "deleteNote"; id: string; documentId: string }
   | { type: "markPage"; documentId: string; page: number; state: MarkState | null };
 
-const id = z.uuid();
+// Lower case, as Postgres writes it back: a file is found by its exact name.
+const id = z.uuid().toLowerCase();
 export const idSchema = id;
 const page = z.int().min(1).max(5000);
 const share = z.number().min(0).max(1);
