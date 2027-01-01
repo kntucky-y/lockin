@@ -23,8 +23,8 @@ export default async function Profile() {
           <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-accent font-medium">
             {initial(name) || <User {...icon} />}
           </span>
-          <h1 className="min-w-0 text-[17px] leading-snug font-semibold wrap-anywhere">{name || "Your profile"}</h1>
-          <form action={signOut} className="ml-auto shrink-0">
+          <h1 className="min-w-0 animate-arrive text-[17px] leading-snug font-semibold wrap-anywhere">{name || "Your profile"}</h1>
+          <form action={signOut} className="ml-auto shrink-0 animate-arrive">
             <SubmitButton variant="plain">
               <LogOut {...icon} />
               Sign out

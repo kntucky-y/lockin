@@ -1,8 +1,6 @@
+import type { CSSProperties } from "react";
 import { LibraryFrame } from "@/components/library/frame";
-
-const block = "rounded-control bg-border";
-// A bar that takes a whole line of text but draws a little inside it.
-const line = `${block} h-[1lh] border-y-2 border-transparent bg-clip-padding`;
+import { block, line } from "@/components/ui/waiting";
 
 export default function Loading() {
   return (
@@ -10,7 +8,7 @@ export default function Loading() {
       nav={
         <div aria-hidden="true" className="flex gap-1 overflow-hidden p-1 min-[900px]:flex-col min-[900px]:self-start min-[900px]:py-2">
           {[0, 1, 2].map((item) => (
-            <div key={item} className="h-11 w-32 shrink-0 rounded-control bg-border min-[900px]:h-9 min-[900px]:w-full" />
+            <div key={item} style={{ "--wave": item } as CSSProperties} className={`${block} h-11 w-32 shrink-0 min-[900px]:h-9 min-[900px]:w-full`} />
           ))}
         </div>
       }
@@ -23,11 +21,12 @@ export default function Loading() {
         <div className="flex h-11 items-start min-[900px]:h-9">
           <div className={`${line} w-64 max-w-full text-[28px] leading-tight`} />
         </div>
-        <div className={`${line} w-40 text-sm`} />
-        <div className={`${block} mt-3 mb-4 h-11 w-40 min-[900px]:mb-8 min-[900px]:h-9`} />
+        <div className={`${line} w-40 text-sm [--wave:1]`} />
+        <div className={`${block} mt-3 mb-4 h-11 w-40 [--wave:2] min-[900px]:mb-8 min-[900px]:h-9`} />
         <div className="divide-y divide-border">
+          {/* The blocks inside take their row's place in the wave. */}
           {[0, 1, 2].map((row) => (
-            <div key={row} className="py-1">
+            <div key={row} style={{ "--wave": row + 3 } as CSSProperties} className="py-1">
               <div className="flex gap-3 px-3 py-3">
                 <div className="flex h-[1lh] shrink-0 items-center text-base">
                   <div className={`${block} size-4`} />

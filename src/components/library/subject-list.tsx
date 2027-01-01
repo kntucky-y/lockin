@@ -73,7 +73,7 @@ export function SubjectList({ subjects, selected }: { subjects: Subject[]; selec
   }, [selected]);
 
   return (
-    <nav aria-label="Subjects" className="flex animate-rise gap-1 overflow-x-auto p-1 min-[900px]:flex-col min-[900px]:self-start min-[900px]:py-2">
+    <nav aria-label="Subjects" className="flex animate-arrive gap-1 overflow-x-auto p-1 min-[900px]:flex-col min-[900px]:self-start min-[900px]:py-2">
       {subjects.map((subject) => (
         <Link
           key={subject.id}
@@ -98,7 +98,7 @@ export function SubjectHeading({ subject }: { subject: Subject }) {
   const today = useToday();
 
   return (
-    <div className="animate-rise">
+    <div className="animate-arrive">
       <div className="flex items-start justify-between gap-2">
         <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight wrap-anywhere">{subject.name}</h1>
         <Menu label={`Options for ${subject.name}`} items={[{ id: "edit", label: "Edit subject", icon: <Pencil {...icon} />, onSelect: dialog.show }]} />

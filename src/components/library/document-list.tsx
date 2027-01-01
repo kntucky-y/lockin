@@ -64,7 +64,7 @@ function DocumentRow({ item, delay, targets, fallback, onRename, say }: RowProps
   const Kind = item.isPdf ? FileText : NotebookPen;
 
   return (
-    <li ref={row} aria-busy={busy} className="flex animate-rise items-center gap-2 py-1" style={{ animationDelay: `${delay}ms` }}>
+    <li ref={row} aria-busy={busy} className="flex animate-row items-center gap-2 py-1" style={{ animationDelay: `${delay}ms` }}>
       <Link href={`/d/${item.id}`} className="flex min-w-0 flex-1 gap-3 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
         {/* As tall as the title's first line, to sit level with it. */}
         <span className="flex h-[1lh] shrink-0 items-center text-base text-muted">
@@ -88,6 +88,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
   const dialog = useFormDialog();
   const [renaming, setRenaming] = useState<Row>();
   const newNote = useRef<HTMLButtonElement>(null);
+  const [opened] = useState(() => new Set(documents.map((item) => item.id)));
   const [toast, setToast] = useState({ message: null as string | null, key: 0 });
   const say = (message: string | undefined) => setToast(({ key }) => ({ message: message ?? null, key: key + 1 }));
 
@@ -95,7 +96,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
 
   return (
     <>
-      <div className="mt-3 mb-4 flex animate-rise gap-2 [animation-delay:80ms] min-[900px]:mb-8">
+      <div className="mt-3 mb-4 flex animate-arrive gap-2 min-[900px]:mb-8">
         <Button
           ref={newNote}
           busy={busy}
@@ -116,7 +117,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
       </div>
 
       {documents.length === 0 ? (
-        <p className="animate-rise text-muted [animation-delay:160ms]">
+        <p className="animate-row text-muted">
           Nothing here yet. Start a class note and type keywords as you listen.
         </p>
       ) : (
@@ -125,8 +126,8 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
             <DocumentRow
               key={item.id}
               item={item}
-              // A long list shouldn't keep its last rows waiting.
-              delay={160 + Math.min(index, 8) * 60}
+              // Only the opening staggers: a long list, or a row added later, shouldn't wait.
+              delay={opened.has(item.id) ? Math.min(index, 8) * 60 : 0}
               targets={targets}
               fallback={newNote}
               say={say}

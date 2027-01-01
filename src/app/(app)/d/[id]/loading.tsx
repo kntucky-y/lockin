@@ -17,8 +17,8 @@ export default function Loading() {
       <main className="grid flex-1 grid-cols-[minmax(0,1fr)] gap-3 px-3 pb-3 min-[900px]:grid-cols-[52px_minmax(0,1.1fr)_minmax(0,1fr)]">
         <div aria-hidden="true" className="hidden min-[900px]:block" />
         <section aria-hidden="true" className={pane}>
-          <div className="h-7 rounded-control bg-sunk" />
-          <div className="mt-4 h-96 rounded-card bg-sunk" />
+          <div className="waiting h-7 rounded-control bg-sunk" />
+          <div className="waiting mt-4 h-96 rounded-card bg-sunk [--wave:1]" />
         </section>
         <section aria-hidden="true" className={`${pane} hidden min-[900px]:block`}>
           <h2 className="font-semibold">Notes</h2>

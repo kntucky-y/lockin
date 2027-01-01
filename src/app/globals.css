@@ -62,6 +62,20 @@
   /* backwards, not both: a transform left filled would trap the fixed toasts inside the risen element. */
   --animate-rise: rise 640ms var(--ease-soft) backwards;
 
+  --animate-row: row 560ms var(--ease-soft) backwards;
+  --animate-arrive: arrive 400ms var(--ease-soft) backwards;
+
+  @keyframes row {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+    }
+  }
   @keyframes rise {
     from {
       opacity: 0;
@@ -153,6 +167,13 @@
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
+
+  /* Alone, since a browser without view transitions drops a whole rule naming one. */
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
 
 /* A grid can size its flames with --flame-size. */
@@ -210,6 +231,46 @@
       opacity: 0;
       transform: scale(1.5);
     }
+  }
+}
+
+/* Waiting blocks stay away for a quick load, then breathe in a wave until the content comes. */
+@layer components {
+  .waiting {
+    animation:
+      appear 1ms 150ms backwards,
+      breathe 1400ms ease-in-out calc(150ms + var(--wave, 0) * 100ms) infinite;
+  }
+  @keyframes appear {
+    from,
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.4;
+    }
+  }
+}
+
+/* What moves never takes the click meant for what is under it. */
+::view-transition {
+  pointer-events: none;
+}
+/* Outside the theme's cross-fade, only the parts that are named move. */
+:root:not(.theme-switch)::view-transition-old(root) {
+  display: none;
+}
+:root:not(.theme-switch)::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(.fade-out) {
+  animation: 150ms ease-out both fade-out;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }
 

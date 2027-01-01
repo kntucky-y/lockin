@@ -1,6 +1,6 @@
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { ViewTransition, type ReactNode } from "react";
 import { icon } from "@/components/ui/icon";
 
 type Total = { label: string; icon: ReactNode; value: ReactNode };
@@ -8,25 +8,30 @@ type Total = { label: string; icon: ReactNode; value: ReactNode };
 // Shared with loading.tsx, so the waiting screen is the real layout.
 export function ProfileFrame({ person, card, totals }: { person: ReactNode; card: ReactNode; totals: Total[] }) {
   return (
-    <main className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-4 px-3 py-3">
-      <header className="flex animate-rise items-center gap-3">
+    <>
+      <header className="mx-auto flex w-full max-w-[640px] items-center gap-3 px-3 pt-3">
         <Link href="/" aria-label="Back to Library" className="grid size-11 shrink-0 place-items-center rounded-control hover:bg-text/7">
           <ArrowLeft {...icon} />
         </Link>
         {person}
       </header>
-      <section aria-label="Streak" className="animate-rise rounded-card border border-border bg-surface p-4 [animation-delay:80ms] min-[640px]:p-6">
-        {card}
-      </section>
-      <ul className="animate-rise divide-y divide-border px-1 [animation-delay:160ms]">
-        {totals.map((total) => (
-          <li key={total.label} className="flex items-center gap-3 py-3">
-            <span className="text-muted">{total.icon}</span>
-            {total.label}
-            <span className="ml-auto font-semibold tabular-nums">{total.value}</span>
-          </li>
-        ))}
-      </ul>
-    </main>
+      {/* The layout is already there while loading, so only this fades over to what arrives. */}
+      <ViewTransition exit="fade-out" default="none">
+        <main className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-4 px-3 py-4">
+          <section aria-label="Streak" className="rounded-card border border-border bg-surface p-4 min-[640px]:p-6">
+            {card}
+          </section>
+          <ul className="divide-y divide-border px-1">
+            {totals.map((total) => (
+              <li key={total.label} className="flex items-center gap-3 py-3">
+                <span className="text-muted">{total.icon}</span>
+                {total.label}
+                <span className="ml-auto font-semibold tabular-nums">{total.value}</span>
+              </li>
+            ))}
+          </ul>
+        </main>
+      </ViewTransition>
+    </>
   );
 }

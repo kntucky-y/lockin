@@ -128,3 +128,24 @@ test("says one day in the singular", async ({ page }) => {
   await expect(page.getByText("1 day", { exact: true })).toBeVisible();
   await expect(page.getByText("Longest: 1 day", { exact: true })).toBeVisible();
 });
+
+test("loads the profile in the shape of what arrives", async ({ page, browser }) => {
+  const { userId } = await signInAs(page, "shape");
+  await sql()`insert into study_days (owner, day) values (${userId}, current_date)`;
+  // Without scripts the streamed page never swaps in, which leaves the loading screen up.
+  const still = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
+  const waiting = await still.newPage();
+  for (const width of [375, 1280]) {
+    const boxes = async (on: Page) => {
+      await on.setViewportSize({ width, height: 900 });
+      await on.emulateMedia({ reducedMotion: "reduce" });
+      await on.goto("/profile");
+      const parts = on.locator("main:visible > *");
+      await expect(parts).toHaveCount(2);
+      await on.waitForTimeout(200);
+      return parts.evaluateAll((all) => all.map((each) => [Math.round(each.getBoundingClientRect().top), Math.round(each.getBoundingClientRect().height)]));
+    };
+    expect(await boxes(waiting)).toEqual(await boxes(page));
+  }
+  await still.close();
+});

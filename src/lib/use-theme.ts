@@ -30,11 +30,19 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 
+let fading: ViewTransition | undefined;
+
 export function toggleTheme(): void {
   const next: Theme = readTheme() === "dark" ? "light" : "dark";
   const apply = () => void root().classList.toggle("dark", next === "dark");
   if (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    document.startViewTransition(apply);
+    // Marks this transition as the theme's, which alone fades the whole page.
+    root().classList.add("theme-switch");
+    const transition = (fading = document.startViewTransition(apply));
+    // Only the latest takes the mark away, or a quick second press would lose its fade.
+    void transition.finished.finally(() => {
+      if (transition === fading) root().classList.remove("theme-switch");
+    });
   } else apply();
   try {
     localStorage.setItem(THEME_KEY, next);

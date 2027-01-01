@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Flame } from "@/components/flame";
 import { icon } from "@/components/ui/icon";
+import { block, line } from "@/components/ui/waiting";
+import { cn } from "@/lib/cn";
 import { dayNumber, initial, streak } from "@/lib/streak";
 import { useToday } from "@/lib/use-today";
 
@@ -34,16 +36,17 @@ export function StreakLink({ days, name }: { days?: string[]; name?: string }) {
   );
 }
 
-export function StreakCard({ days }: { days: string[] }) {
+// Without days it is the loading screen, in the same layout.
+export function StreakCard({ days }: { days?: string[] }) {
   const today = useToday();
-  const run = today ? streak(days, today) : null;
+  const run = days && today ? streak(days, today) : null;
   const now = today ? dayNumber(today) : 0;
   // Day 0 was a Thursday, so this counts back to Monday.
   const start = now - ((now + 3) % 7) - (WEEKS - 1) * 7;
-  const studied = new Set(days.map(dayNumber));
+  const studied = new Set(days?.map(dayNumber));
   const cells = Array.from({ length: WEEKS * 7 }, (_, index) => {
     const day = start + index;
-    return !today || day > now ? null : studied.has(day);
+    return !run || day > now ? null : studied.has(day);
   });
 
   const [loaded] = useState(today === null);
@@ -57,32 +60,40 @@ export function StreakCard({ days }: { days: string[] }) {
         <span className="mt-1 flex">
           <Flame key={today ?? ""} lit={!!today && studied.has(now)} size={28} delay={today && loaded ? 0 : undefined} />
         </span>
-        {days.length === 0 ? (
-          <div>
+        {days?.length === 0 ? (
+          <div className="animate-arrive">
             <p className="text-[22px] leading-snug font-semibold">No streak yet</p>
             <p className="max-w-[28ch] text-balance text-muted">Save a note or mark a page to start one.</p>
           </div>
         ) : (
           // Blank until the date is known, and already the height it will be.
           <div>
-            <p className="min-h-[1lh] text-[28px] leading-tight font-semibold tracking-tight">{run && count(run.current)}</p>
-            <p className="min-h-[1lh] text-muted">{run && `Longest: ${count(run.longest)}`}</p>
+            <p className="min-h-[1lh] text-[28px] leading-tight font-semibold tracking-tight">
+              {run ? <span className="block animate-arrive">{count(run.current)}</span> : !days && <span className={`${line} w-28`} />}
+            </p>
+            <p className="min-h-[1lh] text-muted">
+              {run ? <span className="block animate-arrive">Longest: {count(run.longest)}</span> : !days && <span className={`${line} w-24 [--wave:1]`} />}
+            </p>
           </div>
         )}
       </div>
       <figure className="grid w-max gap-2">
-        {/* Unnamed until the date is known, or it would claim a count nobody has made. */}
-        <div
-          role={today ? "img" : undefined}
-          aria-label={today ? `Studied on ${cells.filter(Boolean).length} of the last ${WEEKS} weeks' days` : undefined}
-          className="grid grid-flow-col grid-rows-7 gap-1.5 [--flame-size:14px] min-[640px]:[--flame-size:18px]"
-        >
-          {cells.map((cell, index) => (
-            <span key={index} data-studied={cell ?? undefined} className="flex size-3.5 min-[640px]:size-4.5">
-              {cell !== null && <Flame lit={cell} size={14} delay={cell ? Math.round(order++ * step) : undefined} flicker={cell && start + index === now} />}
-            </span>
-          ))}
-        </div>
+        {!days ? (
+          <div aria-hidden="true" className={cn(block, "h-[134px] w-[234px] [--wave:2] min-[640px]:h-[162px] min-[640px]:w-[282px]")} />
+        ) : (
+          /* Unnamed until the date is known, or it would claim a count nobody has made. */
+          <div
+            role={today ? "img" : undefined}
+            aria-label={today ? `Studied on ${cells.filter(Boolean).length} of the last ${WEEKS} weeks' days` : undefined}
+            className="grid grid-flow-col grid-rows-7 gap-1.5 [--flame-size:14px] min-[640px]:[--flame-size:18px]"
+          >
+            {cells.map((cell, index) => (
+              <span key={index} data-studied={cell ?? undefined} className="flex size-3.5 min-[640px]:size-4.5">
+                {cell !== null && <Flame lit={cell} size={14} delay={cell ? Math.round(order++ * step) : undefined} flicker={cell && start + index === now} />}
+              </span>
+            ))}
+          </div>
+        )}
         <figcaption className="text-sm text-muted">Last {WEEKS} weeks</figcaption>
       </figure>
     </div>
