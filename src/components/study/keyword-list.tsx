@@ -16,11 +16,13 @@ type KeywordListProps = {
   notes: Note[];
   onSave: (note: NoteInput, delayMs?: number) => void;
   onDelete: (note: Note) => void;
+  /** Whether typing keywords is what the screen opens for. */
+  autoFocus: boolean;
   /** Takes focus when the button that had it goes. */
   heading: RefObject<HTMLHeadingElement | null>;
 };
 
-export function KeywordList({ documentId, notes, onSave, onDelete, heading }: KeywordListProps) {
+export function KeywordList({ documentId, notes, onSave, onDelete, autoFocus, heading }: KeywordListProps) {
   const [opened] = useState(() => new Set(notes.map((note) => note.id)));
   const list = useRef<HTMLUListElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -92,7 +94,7 @@ export function KeywordList({ documentId, notes, onSave, onDelete, heading }: Ke
       </ul>
       <form onSubmit={add} className="mt-4">
         {/* The margin leaves room for the message a delete shows. */}
-        <TextField ref={input} label="New keyword" placeholder="Type a keyword, press Enter" maxLength={MAX_TERM} autoComplete="off" autoFocus className="scroll-mb-24" />
+        <TextField ref={input} label="New keyword" placeholder="Type a keyword, press Enter" maxLength={MAX_TERM} autoComplete="off" autoFocus={autoFocus} className="scroll-mb-24" />
       </form>
     </section>
   );

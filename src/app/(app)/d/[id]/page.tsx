@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cache } from "react";
 import { LibraryFrame } from "@/components/library/frame";
 import { Study } from "@/components/study/study";
 import { getStudy, listStudyDays } from "@/lib/queries";
 import { requireViewer } from "@/lib/viewer";
 
-export const metadata: Metadata = { title: "Class note" };
+// The title and the page ask for the same document.
+const readStudy = cache(getStudy);
+
+export async function generateMetadata({ params }: PageProps<"/d/[id]">): Promise<Metadata> {
+  const [viewer, { id }] = await Promise.all([requireViewer(), params]);
+  return { title: (await readStudy(viewer.id, id))?.doc.title ?? "Deleted" };
+}
 
 export default async function Document({ params }: PageProps<"/d/[id]">) {
   const viewer = await requireViewer();
   const { id } = await params;
-  const [data, days] = await Promise.all([getStudy(viewer.id, id), listStudyDays(viewer.id)]);
+  const [data, days] = await Promise.all([readStudy(viewer.id, id), listStudyDays(viewer.id)]);
 
   return (
-    <LibraryFrame back={data ? `/?s=${data.subject.id}` : "/"} days={days} name={viewer.name} owner={viewer.id}>
+    <LibraryFrame back={data ? `/?s=${data.subject.id}` : "/"} days={days} name={viewer.name} owner={viewer.id} panes={data?.doc.isPdf}>
       {data ? (
         <Study key={data.doc.id} owner={viewer.id} data={data} />
       ) : (
