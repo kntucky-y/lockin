@@ -2,6 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { useEffect, useRef, useState, ViewTransition, type FormEvent, type RefObject } from "react";
+import type { Shown } from "@/components/study/highlight-layer";
 import { TextField } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
 import { MAX_MEANING, MAX_TERM } from "@/lib/limits";
@@ -14,6 +15,7 @@ export const TYPING_MS = 600;
 type KeywordListProps = {
   documentId: string;
   notes: Note[];
+  shown: Shown;
   onSave: (note: NoteInput, delayMs?: number) => void;
   onDelete: (note: Note) => void;
   /** Whether typing keywords is what the screen opens for. */
@@ -22,7 +24,7 @@ type KeywordListProps = {
   heading: RefObject<HTMLHeadingElement | null>;
 };
 
-export function KeywordList({ documentId, notes, onSave, onDelete, autoFocus, heading }: KeywordListProps) {
+export function KeywordList({ documentId, notes, shown, onSave, onDelete, autoFocus, heading }: KeywordListProps) {
   const [opened] = useState(() => new Set(notes.map((note) => note.id)));
   const list = useRef<HTMLUListElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -59,7 +61,8 @@ export function KeywordList({ documentId, notes, onSave, onDelete, autoFocus, he
             {/* On a phone the meaning takes the second line, under the keyword and its button. */}
             <li
               id={`note-${note.id}`}
-              className="group grid animate-row grid-cols-[minmax(0,1fr)_auto] items-start border-b border-border pb-2 min-[900px]:grid-cols-[180px_minmax(0,1fr)_auto] min-[900px]:gap-2 min-[900px]:py-1"
+              data-shown={shown?.id === note.id}
+              className="group grid animate-row grid-cols-[minmax(0,1fr)_auto] items-start border-b border-border pb-2 transition-colors duration-200 data-[shown=true]:bg-sunk min-[900px]:grid-cols-[180px_minmax(0,1fr)_auto] min-[900px]:gap-2 min-[900px]:py-1"
               // Only the opening staggers: a long list, or a row added later, shouldn't wait.
               style={{ animationDelay: `${opened.has(note.id) ? Math.min(index, 8) * 60 : 0}ms` }}
             >

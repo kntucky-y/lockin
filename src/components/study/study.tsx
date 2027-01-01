@@ -128,6 +128,21 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     pdf.current?.goTo(note.page!, { at: note.rects?.[0] });
   }
 
+  // A search result leads to one note. Its address is used once, so a reload later opens the page being read.
+  useEffect(() => {
+    const id = location.hash.match(/^#note-([0-9a-f-]{36})$/)?.[1];
+    const note = id && data.notes.find((note) => note.id === id);
+    if (!note) return;
+    // After the screen's own first focus, which this one replaces.
+    const timer = setTimeout(() => {
+      history.replaceState(null, "", location.pathname);
+      flushSync(() => pick(note.id));
+      if (note.page !== null) pdf.current?.goTo(note.page, { jump: true, at: note.rects?.[0] });
+      document.querySelector<HTMLElement>(`#note-${id} textarea`)?.focus();
+    });
+    return () => clearTimeout(timer);
+  }, [data, pick]);
+
   function onNotesKey(event: KeyboardEvent) {
     if (event.key !== "Escape") return;
     // Drawn first, since a phone's hidden side can't take focus.
@@ -154,6 +169,7 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
         notes={study.notes.filter((note) => note.page === null)}
         onSave={(note, delayMs) => change({ type: "saveNote", note }, delayMs)}
         onDelete={remove}
+        shown={shown}
         autoFocus={!isPdf}
         heading={heading}
       />

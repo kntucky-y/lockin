@@ -63,7 +63,13 @@ export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, 
   }, [doc.id, owner, attempt]);
   const fail = useCallback(() => setFile("failed"), []);
   const [ready, setReady] = useState(false);
-  const open = useCallback(() => setReady(true), []);
+  // Where to go once the pages are laid out.
+  const waiting = useRef<Parameters<PaneHandle["goTo"]> | null>(null);
+  const open = useCallback(() => {
+    setReady(true);
+    if (waiting.current) pane.current?.goTo(...waiting.current);
+    waiting.current = null;
+  }, []);
   async function retry() {
     setProgress(0);
     setReady(false);
@@ -85,9 +91,10 @@ export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, 
   const goTo = useCallback<PaneHandle["goTo"]>(
     (next, options) => {
       show(next);
-      pane.current?.goTo(next, options);
+      if (ready) pane.current?.goTo(next, options);
+      else waiting.current = [next, { ...options, jump: true }];
     },
-    [show],
+    [show, ready],
   );
   useImperativeHandle(handle, () => ({ goTo, focus: () => pane.current?.focus() }), [goTo]);
 
