@@ -147,3 +147,14 @@ test("moves only what changed after a save, and slides the highlight", async ({ 
   const highlight = subjects(page).locator('[aria-current="page"] [data-highlight]');
   await expect.poll(() => highlight.evaluate((element) => element.getAnimations().length)).toBe(1);
 });
+
+test("brings a menu in, and fades it away", async ({ page }) => {
+  await seed(page, "fading");
+  await page.getByRole("button", { name: "Options for Alpha" }).click();
+  // By attribute: a closing menu is already hidden from the accessibility tree.
+  const menu = page.locator('[role="menu"][aria-label="Options for Alpha"]');
+  await expect(menu).toHaveCSS("transition-duration", "0.2s");
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCSS("transition-duration", "0.15s");
+  await expect(menu).toBeHidden();
+});
