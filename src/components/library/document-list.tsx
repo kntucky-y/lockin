@@ -14,6 +14,7 @@ import { Toast } from "@/components/ui/toast";
 import { classNoteTitle } from "@/lib/dates";
 import type { listDocuments } from "@/lib/queries";
 import type { Subject } from "@/lib/types";
+import { useSlide } from "@/lib/use-slide";
 
 type Row = Awaited<ReturnType<typeof listDocuments>>[number];
 
@@ -98,25 +99,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
   const say = (message: string | undefined) => setToast(({ key }) => ({ message: message ?? null, key: message ? key + 1 : key }));
 
   const list = useRef<HTMLUListElement>(null);
-  const tops = useRef(new Map<HTMLElement, number>());
-  // Rows that stayed slide from where they were: into a gap once it has faded, or down for a new one.
-  useLayoutEffect(() => {
-    const rows = [...(list.current?.children ?? [])] as HTMLElement[];
-    const closing = rows.length < tops.current.size;
-    const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const next = new Map(rows.map((row) => [row, row.offsetTop]));
-    for (const [row, top] of next) {
-      const was = tops.current.get(row);
-      if (still || was === undefined || was === top) continue;
-      row.animate([{ transform: `translateY(${was - top}px)` }, { transform: "none" }], {
-        duration: 250,
-        delay: closing ? 150 : 0,
-        easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-        fill: "backwards",
-      });
-    }
-    tops.current = next;
-  });
+  useSlide(list);
 
   const targets = subjects.filter((subject) => subject.id !== subjectId);
 
