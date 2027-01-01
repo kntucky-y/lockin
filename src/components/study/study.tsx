@@ -15,7 +15,7 @@ import { Toast } from "@/components/ui/toast";
 import { applyPending } from "@/lib/apply-pending";
 import { cn } from "@/lib/cn";
 import { longDate } from "@/lib/dates";
-import { isWaiting, remember } from "@/lib/opening";
+import { carryMark, carryPage, carryUntil, isWaiting, remember } from "@/lib/opening";
 import { drawnPage, shrink } from "@/lib/page-pictures";
 import { keepPicture } from "@/lib/pdf-files";
 import type { Outbox } from "@/lib/outbox";
@@ -47,6 +47,7 @@ function useLastPage(owner: string, id: string, onChange: (page: number) => void
     const picture = canvas && shrink(canvas);
     if (picture) pictured.current = page;
     const saving = updateDocument({ id, lastPage: page });
+    carryUntil(saving);
     // Not without the server's yes, or one could be kept here after signing out.
     void keepPicture(id, owner, page, saving.then((result) => (result.ok ? picture : null)));
     // Only a place to come back to, so one that isn't saved is no loss worth a message.
@@ -63,11 +64,12 @@ function useLastPage(owner: string, id: string, onChange: (page: number) => void
   return useCallback(
     (page: number) => {
       reading.current = page;
+      carryPage(id, page);
       onChange(page);
       clearTimeout(waiting.current?.timer);
       waiting.current = { page, timer: setTimeout(send, LAST_PAGE_MS) };
     },
-    [onChange, send],
+    [id, onChange, send],
   );
 }
 
@@ -118,7 +120,13 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   }
 
   const documentId = data.doc.id;
-  const mark = useCallback((page: number, state: MarkState | null) => change({ type: "markPage", documentId, page, state }), [change, documentId]);
+  const mark = useCallback(
+    (page: number, state: MarkState | null) => {
+      carryMark(documentId, page, state);
+      change({ type: "markPage", documentId, page, state });
+    },
+    [change, documentId],
+  );
   // Kept here too, for coming back to this screen with the browser's Back.
   const read = useLastPage(
     owner,
