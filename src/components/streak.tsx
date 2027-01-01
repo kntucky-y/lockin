@@ -44,9 +44,10 @@ export function StreakCard({ days }: { days: string[] }) {
         )}
       </div>
       <figure className="grid w-max gap-2">
+        {/* Unnamed until the date is known, or it would claim a count nobody has made. */}
         <div
-          role="img"
-          aria-label={`Studied on ${cells.filter(Boolean).length} of the last ${WEEKS} weeks' days`}
+          role={today ? "img" : undefined}
+          aria-label={today ? `Studied on ${cells.filter(Boolean).length} of the last ${WEEKS} weeks' days` : undefined}
           className="grid grid-flow-col grid-rows-7 gap-1.5"
         >
           {cells.map((cell, index) => (
