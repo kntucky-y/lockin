@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import guard from "./tests/db/guard";
+import { emailFor, names } from "./tests/e2e/names";
 
 guard();
 
@@ -16,6 +17,6 @@ export default defineConfig({
     url: `http://localhost:${PORT}`,
     timeout: 180_000,
     reuseExistingServer: false,
-    env: { NEXT_PUBLIC_APP_URL: `http://localhost:${PORT}` },
+    env: { NEXT_PUBLIC_APP_URL: `http://localhost:${PORT}`, ALLOWED_EMAILS: names.map(emailFor).join(",") },
   },
 });

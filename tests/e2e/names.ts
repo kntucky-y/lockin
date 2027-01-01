@@ -1,0 +1,6 @@
+// One name per test, so tests can run side by side. The Playwright config allows exactly these.
+export const names = ["library", "unverified", "signout"] as const;
+
+export type Name = (typeof names)[number];
+
+export const emailFor = (name: Name) => `${name}@example.test`;
