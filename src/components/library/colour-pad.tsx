@@ -62,7 +62,8 @@ export function ColourPad({ name, defaultColor, error }: { name: string; default
           pick(event);
         }}
         onPointerMove={(event) => {
-          if (event.currentTarget.hasPointerCapture(event.pointerId)) pick(event);
+          // The browser captures every finger by itself, so a second one needs refusing here too.
+          if (event.isPrimary && event.currentTarget.hasPointerCapture(event.pointerId)) pick(event);
         }}
         onKeyDown={(event) => {
           const step = arrows[event.key];

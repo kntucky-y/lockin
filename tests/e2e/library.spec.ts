@@ -468,6 +468,16 @@ test.describe("by touch", () => {
     expect(Math.abs(strength! - 90)).toBeLessThanOrEqual(2);
     expect(await scrolled()).toEqual(before);
 
+    // A second finger is not the one dragging, though the browser captures it too.
+    const held = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+    const other = (x: number) => ({ x: box.x + box.width * x, y: held.y, id: 2 });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [held] });
+    const first = await values(page);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [held, other(0.8)] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [held, other(0.9)] });
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    expect(await values(page)).toEqual(first);
+
     // The same finger beside the pad does scroll, so the check above can fail.
     const title = (await dialog(page).getByText("Colour", { exact: true }).boundingBox())!;
     await drag(title.x + 10, title.y + 10, title.y - 150);
