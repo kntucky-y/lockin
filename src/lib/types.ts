@@ -6,6 +6,11 @@ export type Subject = { id: string; name: string; color: SubjectColor; examOn: s
 export type Doc = { id: string; subjectId: string; title: string; isPdf: boolean; pageCount: number | null; fileSize: number | null; ready: boolean; lastPage: number; createdAt: string };
 export type Note = { id: string; documentId: string; term: string; meaning: string; color: Color; page: number | null; rects: Rect[] | null; step: number; dueOn: string | null; createdAt: string };
 export type PageMark = { page: number; state: MarkState };
+/** A mark with the day it became what it is, where that was saved. */
+export type DatedMark = PageMark & { on: string | null };
+export type LastNote = Pick<Note, "term" | "meaning" | "color" | "page" | "rects">;
+/** A document as the Library shows it. */
+export type LibraryDoc = Doc & { readAt: string | null; marks: DatedMark[]; toExplain: number; noteCount: number; lastNote: LastNote | null };
 export type StudyData = { doc: Doc; subject: Subject; notes: Note[]; marks: PageMark[] };
 // Kept apart from ActionResult, whose own `fields` holds form errors.
 export type UploadLink = { url: string; fields: Record<string, string> };
