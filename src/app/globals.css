@@ -65,9 +65,20 @@
   --animate-row: row 560ms var(--ease-soft) backwards;
   --animate-arrive: arrive 400ms var(--ease-soft) backwards;
 
+  --animate-glow: glow 1600ms var(--ease-soft) forwards;
+
   --animate-toast-in: toast-in 200ms var(--ease-soft) backwards;
   --animate-toast-out: toast-out 150ms ease-out forwards;
 
+  @keyframes glow {
+    0%,
+    40% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
   @keyframes toast-in {
     from {
       opacity: 0;
