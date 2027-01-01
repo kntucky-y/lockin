@@ -22,6 +22,8 @@
   --mark-yellow: #fbe9a6;
   --mark-blue: #cfe2f4;
   --mark-pink: #f6d5d8;
+  /* Dots on a page that isn't drawn yet. */
+  --dot: #a9b3ad;
   --note-yellow: var(--mark-yellow);
   --note-blue: var(--mark-blue);
   --note-pink: var(--mark-pink);
@@ -290,6 +292,51 @@
     50% {
       opacity: 0.4;
     }
+  }
+}
+
+/* A page waits as lines of dots, like Stillwater's koi, and they settle into it as it is drawn.
+   They wait 150 ms first, so a page that is quick never shows them. */
+@layer components {
+  .dots {
+    position: absolute;
+    inset: 0;
+    /* Over the text layer. */
+    z-index: 3;
+    overflow: hidden;
+    pointer-events: none;
+    /* The page under them stays white in dark mode too. */
+    background: #fff;
+    opacity: 0;
+    transition: opacity 640ms var(--ease-soft);
+  }
+  /* Every second line each, so they breathe in turn. */
+  .dots::before,
+  .dots::after {
+    content: "";
+    position: absolute;
+    inset: 32px 40px;
+    background: radial-gradient(circle, var(--dot) 1.4px, transparent 1.9px) 0 0 / 7px 52px;
+    transform: translateY(8px);
+    transition: transform 640ms var(--ease-soft);
+  }
+  .dots::after {
+    top: 58px;
+  }
+  .dots[data-waiting="true"] {
+    opacity: 1;
+    transition: opacity 250ms var(--ease-soft) 150ms;
+    @starting-style {
+      opacity: 0;
+    }
+  }
+  .dots[data-waiting="true"]::before,
+  .dots[data-waiting="true"]::after {
+    transform: none;
+    animation: breathe 1800ms ease-in-out 400ms infinite;
+  }
+  .dots[data-waiting="true"]::after {
+    animation-delay: 850ms;
   }
 }
 

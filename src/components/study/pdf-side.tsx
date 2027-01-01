@@ -4,12 +4,12 @@ import { ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
 import type { Shown } from "@/components/study/highlight-layer";
+import { Dots } from "@/components/study/dots";
 import { PageStrip } from "@/components/study/page-strip";
 import type { PaneHandle } from "@/components/study/pdf-pane";
 import { SelectionBar } from "@/components/study/selection-bar";
 import { Button } from "@/components/ui/button";
 import { icon } from "@/components/ui/icon";
-import { block } from "@/components/ui/waiting";
 import { cn } from "@/lib/cn";
 import { forgetPdf, loadPdf } from "@/lib/pdf-files";
 import type { PageSelection } from "@/lib/selection";
@@ -63,6 +63,8 @@ export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, 
   }, [doc.id, owner, attempt]);
   const fail = useCallback(() => setFile("failed"), []);
   const [ready, setReady] = useState(false);
+  const [drawn, setDrawn] = useState(false);
+  const reveal = useCallback(() => setDrawn(true), []);
   // Where to go once the pages are laid out.
   const waiting = useRef<Parameters<PaneHandle["goTo"]> | null>(null);
   const open = useCallback(() => {
@@ -73,6 +75,7 @@ export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, 
   async function retry() {
     setProgress(0);
     setReady(false);
+    setDrawn(false);
     setFile(null);
     // The kept copy may be what wouldn't open.
     await forgetPdf(doc.id, owner);
@@ -157,18 +160,19 @@ export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, 
         </div>
       ) : (
         <div className="relative flex min-h-0 flex-1 flex-col bg-sunk">
+          {file && <PdfPane handle={pane} file={file} marks={marks} page={page} zoom={zoom} onPage={show} onMark={onMark} onReady={open} onFail={fail} onScan={onScan} highlights={highlights} shown={shown} onSelect={setSelection} onPick={onPick} onDrawn={reveal} />}
+          {/* Where the first page will be, so its dots settle into it. */}
+          <div className="pointer-events-none absolute inset-x-4 top-4 bottom-0 overflow-hidden rounded-t-[4px]">
+            <Dots waiting={!drawn} />
+          </div>
           {!ready && (
-            <div className="absolute inset-0 p-4">
-              <p role="status" className="sr-only">
-                Opening the PDF
-              </p>
-              <div aria-hidden="true" className={`${block} h-full`} />
-              {progress > 0 && progress < 1 && (
-                <p className="absolute inset-x-0 top-1/2 text-center text-sm tabular-nums">Opening, {Math.round(progress * 100)}%</p>
-              )}
-            </div>
+            <p role="status" className="sr-only">
+              Opening the PDF
+            </p>
           )}
-          {file && <PdfPane handle={pane} file={file} marks={marks} page={page} zoom={zoom} onPage={show} onMark={onMark} onReady={open} onFail={fail} onScan={onScan} highlights={highlights} shown={shown} onSelect={setSelection} onPick={onPick} />}
+          {!ready && progress > 0 && progress < 1 && (
+            <p className="absolute top-1/2 left-1/2 z-4 -translate-x-1/2 animate-arrive rounded-control bg-surface px-3 py-1.5 text-sm tabular-nums">Opening, {Math.round(progress * 100)}%</p>
+          )}
           {selection && <SelectionBar selection={selection} color={color} onHighlight={highlight} onExplain={() => highlight(color, { explain: true })} onUse={(meaning) => highlight(color, { meaning })} onClose={unselect} />}
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import "react-pdf/dist/Page/TextLayer.css";
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
+import { Dots } from "@/components/study/dots";
 import { HighlightLayer, type Shown } from "@/components/study/highlight-layer";
 import { PageEnds } from "@/components/study/page-ends";
 import { cn } from "@/lib/cn";
@@ -35,6 +36,8 @@ type PdfPaneProps = {
   /** A click on a highlight. */
   onPick: (id: string) => void;
   onReady: () => void;
+  /** The first page is there to read. */
+  onDrawn: () => void;
   onFail: () => void;
   /** No page has text that can be selected. */
   onScan: () => void;
@@ -63,9 +66,40 @@ async function isScan(pdf: Pdf, stopped: () => boolean): Promise<boolean> {
   return !stopped();
 }
 
-type SheetProps = Size & { number: number; top: number; left: number; fit: number; scale: number; drawn: boolean; current: boolean; state: MarkState | undefined; highlights: Note[]; shown: Shown } & Pick<PdfPaneProps, "onMark" | "onPick">;
+type DrawingProps = Size & { number: number; scale: number; onDrawn: () => void; children: ReactNode };
 
-const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale, drawn, current, state, highlights, shown, onMark, onPick }: SheetProps) {
+/** One page, under dots until it is drawn at this size. */
+function Drawing({ number, scale, width, height, onDrawn, children }: DrawingProps) {
+  const [drawnAt, setDrawnAt] = useState(0);
+  // A page that can't be drawn is left white, not waiting for ever.
+  function settle() {
+    setDrawnAt(scale);
+    onDrawn();
+  }
+  return (
+    <>
+      <Page
+        pageNumber={number}
+        scale={scale}
+        devicePixelRatio={Math.min(window.devicePixelRatio, Math.sqrt(MAX_DOTS / (width * height)))}
+        renderAnnotationLayer={false}
+        suspense={false}
+        loading={null}
+        error={null}
+        onRenderSuccess={settle}
+        onRenderError={settle}
+        onLoadError={settle}
+      >
+        {children}
+      </Page>
+      <Dots waiting={drawnAt !== scale} />
+    </>
+  );
+}
+
+type SheetProps = Size & { number: number; top: number; left: number; fit: number; scale: number; drawn: boolean; current: boolean; state: MarkState | undefined; highlights: Note[]; shown: Shown } & Pick<PdfPaneProps, "onMark" | "onPick" | "onDrawn">;
+
+const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale, drawn, current, state, highlights, shown, onMark, onPick, onDrawn }: SheetProps) {
   function onClick(event: MouseEvent<HTMLElement>) {
     if (getSelection()?.isCollapsed === false) return;
     const page = event.currentTarget.querySelector(".textLayer")?.getBoundingClientRect();
@@ -83,17 +117,9 @@ const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale
       {/* A mouse can click a highlight. The keyboard has its note, which leads here. */}
       <div data-page={number} onClick={onClick} className="relative isolate overflow-hidden rounded-[4px] border border-border bg-white" style={{ width, height }}>
         {drawn && (
-          <Page
-            pageNumber={number}
-            scale={scale}
-            devicePixelRatio={Math.min(window.devicePixelRatio, Math.sqrt(MAX_DOTS / (width * height)))}
-            renderAnnotationLayer={false}
-            suspense={false}
-            loading={null}
-            error={null}
-          >
+          <Drawing number={number} scale={scale} width={width} height={height} onDrawn={onDrawn}>
             <HighlightLayer notes={highlights} shown={shown} />
-          </Page>
+          </Drawing>
         )}
       </div>
       {/* Stays in view beside a page zoomed past the edge. */}
@@ -104,7 +130,7 @@ const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale
   );
 });
 
-export function PdfPane({ handle, file, marks, highlights, shown, page, zoom, onPage, onMark, onSelect, onPick, onReady, onFail, onScan }: PdfPaneProps): ReactNode {
+export function PdfPane({ handle, file, marks, highlights, shown, page, zoom, onPage, onMark, onSelect, onPick, onReady, onDrawn, onFail, onScan }: PdfPaneProps): ReactNode {
   const scroller = useRef<HTMLDivElement>(null);
   const [sizes, setSizes] = useState<Size[] | null>(null);
   const [box, setBox] = useState<Size>({ width: 0, height: 0 });
@@ -253,7 +279,7 @@ export function PdfPane({ handle, file, marks, highlights, shown, page, zoom, on
     >
       <Document file={file} options={pdfOptions} suspense={false} loading={null} error={null} noData={null} onLoadSuccess={onLoad} onLoadError={onFail} onPassword={onFail}>
         {layout && (
-          <div className="relative animate-row" style={{ width: across, height: layout.height }}>
+          <div className="relative" style={{ width: across, height: layout.height }}>
             {layout.pages.map((each, index) => (
               <Sheet
                 key={index}
@@ -270,6 +296,7 @@ export function PdfPane({ handle, file, marks, highlights, shown, page, zoom, on
                 shown={index + 1 >= near[0] && index + 1 <= near[1] ? shown : null}
                 onMark={onMark}
                 onPick={onPick}
+                onDrawn={onDrawn}
               />
             ))}
           </div>

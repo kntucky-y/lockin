@@ -11,7 +11,7 @@ const text = [
 async function wordBox(page: Page, number: number, words: string) {
   await expect(page.locator(`[data-page="${number}"] .textLayer`)).toContainText(words);
   // Still moving, it would be somewhere else by the time the mouse gets there.
-  await page.getByRole("region", { name: "PDF", exact: true }).evaluate((pane) => Promise.all(pane.getAnimations({ subtree: true }).map((each) => each.finished)));
+  await page.getByRole("region", { name: "PDF", exact: true }).evaluate((pane) => Promise.allSettled(pane.getAnimations({ subtree: true }).map((each) => each.finished)));
   return page.evaluate(
     ({ number, words }) => {
       const nodes = document.createTreeWalker(document.querySelector(`[data-page="${number}"] .textLayer`)!, NodeFilter.SHOW_TEXT);
