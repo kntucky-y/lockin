@@ -107,6 +107,9 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     documentId,
     useCallback((lastPage: number) => setStudy((study) => ({ ...study, doc: { ...study.doc, lastPage } })), []),
   );
+  // Opening it is reading it, even for someone who then stays on that page.
+  const opened = useRef(study.doc.lastPage);
+  useEffect(() => read(opened.current), [read]);
 
   const highlights = useMemo(() => study.notes.filter((note) => note.page !== null), [study.notes]);
   function highlight({ page, term, rects }: PageSelection, color: Color, { explain = false, meaning = "" } = {}) {

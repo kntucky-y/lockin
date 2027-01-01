@@ -109,6 +109,11 @@ test("opens where the reader left off, and doesn't download twice", async ({ pag
   await expect.poll(last).toBe(3);
 });
 
+test("opening a document counts as reading it, even without moving", async ({ page }) => {
+  const { documentId } = await openPdf(page, "opener", 3);
+  await expect.poll(async () => (await sql()`select read_at from documents where id = ${documentId}`)[0]!.read_at).not.toBeNull();
+});
+
 test("a long PDF draws only the pages near the reader", async ({ page }) => {
   await openPdf(page, "longpdf", 300);
   const drawn = () => page.locator("canvas").count();

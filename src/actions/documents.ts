@@ -32,7 +32,8 @@ export async function updateDocument(input: { id: string; title?: string; subjec
   const [rows] = await asOwner(owner, (sql) => [
     sql`
       update documents set title = coalesce(${title}, title), subject_id = coalesce(${subjectId}::uuid, subject_id),
-        last_page = coalesce(${lastPage}::int, last_page)
+        last_page = coalesce(${lastPage}::int, last_page),
+        read_at = case when ${lastPage}::int is null then read_at else now() end
       where id = ${id} and (${subjectId}::uuid is null or exists (select 1 from subjects where id = ${subjectId}::uuid))
       returning id`,
   ]);

@@ -55,6 +55,20 @@ test("updateDocument changes only what it is given", async () => {
   expect(await listDocuments(a, other.id!)).toMatchObject([{ title: "Renamed", lastPage: 7 }]);
 });
 
+test("staying on a page is what counts as reading", async () => {
+  const readAt = async () => {
+    const [rows] = await asOwner(a, (sql) => [sql`select read_at from documents where id = ${mine.document}`]);
+    return (rows?.[0] as { read_at: Date | null } | undefined)?.read_at;
+  };
+  await updateDocument({ id: mine.document, title: "Renamed" });
+  expect(await readAt()).toBeNull();
+  await updateDocument({ id: mine.document, lastPage: 1 });
+  const first = await readAt();
+  expect(first).toBeInstanceOf(Date);
+  await updateDocument({ id: mine.document, title: "Renamed again" });
+  expect(await readAt()).toEqual(first);
+});
+
 test("another person's ids change nothing and say only that it was deleted", async () => {
   const before = await snapshot(b);
   const own = await snapshot(a);
