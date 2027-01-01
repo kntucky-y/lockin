@@ -108,9 +108,10 @@ test("an upload that never arrived can be tried again", async () => {
   const item = input();
   await startUpload(item);
   expect(await finishUpload(item.id)).toEqual({ ok: false, message: "Upload stopped. Try again." });
-  const again = await startUpload({ ...item, title: "Second try", pageCount: 2 });
+  const again = await startUpload({ ...item, title: "Second try", pageCount: 2, fileSize: 1 });
   expect(again.link).toBeDefined();
-  expect(await row(item.id)).toMatchObject({ title: "Second try", page_count: 2, ready: false });
+  // The first link still works for a while, so its size stays counted.
+  expect(await row(item.id)).toMatchObject({ title: "Second try", page_count: 2, ready: false, file_size: pdf.length });
 });
 
 test("stops at 4 GB in all, and a retry doesn't count itself twice", async () => {

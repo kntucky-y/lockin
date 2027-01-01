@@ -31,7 +31,9 @@ export async function startUpload(input: UploadInput): Promise<ActionResult & { 
       where s.id = ${subjectId}
         and (select coalesce(sum(file_size), 0) from documents where id <> ${id}) + ${fileSize}::int <= ${TOTAL_BYTES}::bigint
       on conflict (id) do update
-        set subject_id = excluded.subject_id, title = excluded.title, page_count = excluded.page_count, file_size = excluded.file_size
+        set subject_id = excluded.subject_id, title = excluded.title, page_count = excluded.page_count,
+          -- The last try's link may still be good, so its size stays counted until the real one is known.
+          file_size = greatest(documents.file_size, excluded.file_size)
         where not documents.ready
       returning id`,
     sql`
