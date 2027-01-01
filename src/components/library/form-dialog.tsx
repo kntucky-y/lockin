@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useSave } from "@/components/library/use-save";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -42,6 +42,15 @@ function Session<T extends ActionResult>({
   const [result, setResult] = useState<ActionResult>({ ok: true });
   const form = useRef<HTMLFormElement>(null);
 
+  // False once this opening is closed or replaced, so a late answer leaves the screen alone.
+  const current = useRef(dialog.open);
+  useLayoutEffect(() => {
+    current.current = dialog.open;
+    return () => {
+      current.current = false;
+    };
+  }, [dialog.open]);
+
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("[aria-invalid]")?.focus();
   }, [result]);
@@ -60,6 +69,7 @@ function Session<T extends ActionResult>({
           save(
             () => action(typed),
             (next) => {
+              if (!current.current) return;
               if (!next.ok) return setResult(next);
               dialog.hide();
               onSaved?.(next);
