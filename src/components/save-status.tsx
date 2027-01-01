@@ -58,7 +58,7 @@ export function SaveStatus({ owner, className }: { owner?: string; className?: s
               <span>
                 Signed out.{" "}
                 {/* A full page load, so the browser can warn about changes only this tab holds. */}
-                <a href="/sign-in" className="relative font-semibold underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-3">
+                <a href="/sign-in" className="relative font-semibold underline underline-offset-2 after:absolute after:-inset-x-1 after:-inset-y-0.5">
                   Sign in
                 </a>{" "}
                 to save
@@ -68,10 +68,14 @@ export function SaveStatus({ owner, className }: { owner?: string; className?: s
             )}
           </span>
           {refused.length > 0 && (
-            // Taller than the line, which it may overlap but never stretch.
-            <Button variant="plain" onClick={settle} className="-my-3 shrink-0 font-semibold underline underline-offset-2 min-[900px]:-my-2">
+            // 24px and no more, or it would take taps meant for the buttons above and below this line.
+            <button
+              type="button"
+              onClick={settle}
+              className="h-6 shrink-0 rounded-control px-2 font-semibold underline underline-offset-2 transition-colors duration-200 hover:bg-text/7"
+            >
               {copyable ? "Copy text" : "Dismiss"}
-            </Button>
+            </button>
           )}
         </>
       )}

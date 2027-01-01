@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, test, type Page, type Route } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Route } from "@playwright/test";
 import { note, online, queue, queued, saved, setup, sql } from "./queue";
 
 const header = (page: Page) => page.getByRole("banner");
@@ -105,6 +105,47 @@ test("lets a refused mark be dismissed", async ({ page }) => {
   expect(await queued(page, userId)).toEqual([]);
   // It was given up, not saved.
   await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
+});
+
+test("leaves every button and link on a phone its whole target", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  const { userId } = await setup(page, "targets");
+  // What a tap near each edge of every button and link lands on, when that isn't the thing itself.
+  const stolen = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("header a, header button, nav a, nav button")].flatMap((element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        // In a closed dialog.
+        if (top === bottom) return [];
+        const points = [left + 12, (left + right) / 2, right - 12].flatMap((x) => [[x, top + 1], [x, bottom - 1]] as const);
+        return points.flatMap(([x, y]) => {
+          if (x < 0 || x > innerWidth) return [];
+          const hit = document.elementFromPoint(x, y)?.closest("a, button");
+          return hit === element ? [] : [`${element.textContent || element.ariaLabel} at ${Math.round(x)},${Math.round(y)}: ${hit?.textContent}`];
+        });
+      }),
+    );
+  const copy = header(page).getByRole("button", { name: "Copy text" });
+  const everywhere = async (shown: Locator) => {
+    await expect(shown).toBeVisible();
+    await expect.poll(stolen).toEqual([]);
+    await profile(page).click();
+    await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    await expect(shown).toBeVisible();
+    await expect.poll(stolen).toEqual([]);
+    await back(page).click();
+    await expect(page.getByRole("button", { name: "New subject" })).toBeVisible();
+  };
+
+  await queue(page, userId, note(randomUUID(), "osmosis"));
+  await online(page);
+  await everywhere(copy);
+  expect((await copy.boundingBox())!.height).toBeGreaterThanOrEqual(24);
+
+  await page.route("**/api/changes", (route) => route.fulfill({ status: 401 }));
+  await queue(page, userId, note(randomUUID(), "diffusion"));
+  await online(page);
+  await everywhere(header(page).getByRole("link", { name: "Sign in" }));
 });
 
 test("clears nothing when the browser refuses to copy", async ({ page }) => {
