@@ -34,10 +34,12 @@ type PdfSideProps = {
   onPick: (id: string) => void;
   scan: boolean;
   onScan: () => void;
+  /** Whether the waiting screen has already shown the dots. */
+  waited: boolean;
   className?: string;
 };
 
-export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, onPage, onHighlight, onPick, scan, onScan, className }: PdfSideProps) {
+export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, onPage, onHighlight, onPick, scan, onScan, waited, className }: PdfSideProps) {
   const pageCount = doc.pageCount ?? 1;
   const [page, setPage] = useState(Math.min(doc.lastPage, pageCount));
   // Ahead of the render, for keys pressed quickly.
@@ -163,7 +165,7 @@ export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, 
           {file && <PdfPane handle={pane} file={file} marks={marks} page={page} zoom={zoom} onPage={show} onMark={onMark} onReady={open} onFail={fail} onScan={onScan} highlights={highlights} shown={shown} onSelect={setSelection} onPick={onPick} onDrawn={reveal} />}
           {/* Where the first page will be, so its dots settle into it. */}
           <div className="pointer-events-none absolute inset-x-4 top-4 bottom-0 overflow-hidden rounded-t-[4px]">
-            <Dots waiting={!drawn} />
+            <Dots waiting={!drawn} already={waited} />
           </div>
           {!ready && (
             <p role="status" className="sr-only">

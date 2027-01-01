@@ -136,4 +136,9 @@ test("a PDF waits in its own shape, and its Library link keeps the subject", asy
   for (const route of held) await route.continue();
   await expect(page.locator("canvas").first()).toBeVisible();
   expect(await panes()).toEqual(waiting);
+  // They were already there, so they don't fade out to rise again.
+  for (const pane of await page.locator("main .rounded-pane").all()) await expect(pane).toHaveCSS("animation-name", "none");
+  await page.unroute("**/d/**");
+  await page.reload();
+  await expect(page.locator("main .rounded-pane").first()).toHaveCSS("animation-name", "rise");
 });

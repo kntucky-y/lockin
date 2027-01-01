@@ -330,6 +330,11 @@
       opacity: 0;
     }
   }
+  .dots[data-waiting="true"][data-already="true"] {
+    @starting-style {
+      opacity: 1;
+    }
+  }
   .dots[data-waiting="true"]::before,
   .dots[data-waiting="true"]::after {
     transform: none;

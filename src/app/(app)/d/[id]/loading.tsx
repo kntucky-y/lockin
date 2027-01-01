@@ -1,11 +1,11 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import type { CSSProperties } from "react";
+import { useEffect, type CSSProperties } from "react";
 import { LibraryFrame } from "@/components/library/frame";
 import { Dots } from "@/components/study/dots";
 import { line } from "@/components/ui/waiting";
-import { recall } from "@/lib/opening";
+import { recall, wait } from "@/lib/opening";
 
 // The heights are the screen's own, so nothing moves when it arrives.
 const heading = (
@@ -33,6 +33,7 @@ export default function Loading() {
   // After a reload nothing is known yet, so it waits as a class note and leads to the first subject.
   const doc = recall(id);
   const isPdf = doc?.isPdf ?? false;
+  useEffect(() => (isPdf ? wait(id) : undefined), [isPdf, id]);
 
   return (
     <LibraryFrame back={doc ? `/?s=${doc.subjectId}` : "/"} panes={isPdf}>
