@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { localToday } from "@/lib/dates";
 import { createOutbox, queueFor, sendChange, unstored, type Outbox, type SaveStatus } from "@/lib/outbox";
 import type { Change } from "@/lib/schemas";
@@ -112,7 +113,18 @@ export function AutosaveProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  // Pages Next kept, or read while a change was still on its way, don't have it. So the next screen asks again.
+  const router = useRouter();
+  const pathname = usePathname();
+  const changed = useRef(false);
+  useEffect(() => {
+    if (!changed.current) return;
+    changed.current = false;
+    void current.current?.outbox.flush().then(() => router.refresh());
+  }, [pathname, router]);
+
   const push = useCallback((owner: string, change: Change, delayMs?: number) => {
+    changed.current = true;
     // A delayed save can run after the tab has moved to someone else, or after this screen has gone.
     if (current.current?.owner === owner) current.current.outbox.push(change, delayMs);
     else queueFor({ userId: owner, storage: storage(), memory: keptFor(owner) }, change);

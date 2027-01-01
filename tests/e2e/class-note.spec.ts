@@ -108,6 +108,21 @@ test("shows the newer unsent text after a reload", async ({ page }) => {
   expect(await sql()`select meaning from notes where owner = ${userId}`).toEqual([{ meaning: "Old" }]);
 });
 
+test("shows what was written after going back and forward", async ({ page }) => {
+  const { documentId } = await setup(page, "backagain");
+  await page.getByRole("link", { name: /^Alpha/ }).click();
+  await add(page, "Dispatcher");
+  await meaning(page, "Dispatcher").fill("Gives the CPU to a process");
+  await savedNow(page);
+  await page.goBack();
+  await expect(page.getByText("1 keyword", { exact: true })).toBeVisible();
+  await page.goForward();
+  await expect(page).toHaveURL(`/d/${documentId}`);
+  await expect(meaning(page, "Dispatcher")).toHaveValue("Gives the CPU to a process");
+  await library(page).click();
+  await expect(page.getByText("1 keyword", { exact: true })).toBeVisible();
+});
+
 test("returns to the note's own subject", async ({ page }) => {
   const { userId } = await setup(page, "ownsubject");
   const [second] = await sql()`insert into subjects (owner, name, hue, strength, created_at) values (${userId}, 'Second', 12, 34, now() + interval '1 second') returning id`;
