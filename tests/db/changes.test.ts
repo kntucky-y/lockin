@@ -1,10 +1,15 @@
 import { randomUUID } from "node:crypto";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { POST } from "@/app/api/changes/route";
 import { applyChange } from "@/lib/changes";
+import { localToday } from "@/lib/dates";
 import { asOwner } from "@/lib/db";
 import { getStudy } from "@/lib/queries";
 import type { Change, NoteInput } from "@/lib/schemas";
 import { newOwner, removeAll, seed } from "./seed";
+
+const getViewer = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/viewer", () => ({ getViewer }));
 
 let a: string;
 let b: string;
@@ -16,6 +21,7 @@ beforeEach(async () => {
   b = newOwner();
   mine = await seed(a);
   theirs = await seed(b);
+  getViewer.mockReset().mockResolvedValue({ id: a });
 });
 afterEach(() => removeAll(a, b));
 
@@ -171,5 +177,64 @@ describe("markPage", () => {
     await expect(applyChange(a, mark(4, "got_it", documentId), "2027-01-01")).rejects.toMatchObject({ code: "23514" });
     await expect(applyChange(a, highlight(4), "2027-01-01")).rejects.toMatchObject({ code: "23514" });
     expect(await stored(a)).toEqual(before);
+  });
+});
+
+describe("the route", () => {
+  const post = (body: string, headers: Record<string, string> = { origin: "http://lockin.test" }) =>
+    POST(new Request("http://lockin.test/api/changes", { method: "POST", headers: { host: "lockin.test", ...headers }, body }));
+  const body = (change: Change, owner = a) => JSON.stringify({ owner, change, today: localToday() });
+
+  const answers = async (response: Response, status: number) => {
+    expect(response.status).toBe(status);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("location")).toBeNull();
+    expect(await response.text()).toBe("");
+  };
+
+  test("answers 204 when saved and 409 when gone", async () => {
+    const value = note();
+    await answers(await post(body(save(value))), 204);
+    expect(await row(value.id)).toBeDefined();
+    await answers(await post(body(save(note({ id: theirs.note })))), 409);
+  });
+
+  test("checks origin, then session, then body, then owner", async () => {
+    const before = await stored(a);
+    getViewer.mockResolvedValue(null);
+    await answers(await post("nonsense", { origin: "nonsense" }), 403);
+    await answers(await post("nonsense", {}), 403);
+    await answers(await post("nonsense"), 401);
+    getViewer.mockResolvedValue({ id: a });
+    await answers(await post("nonsense"), 400);
+    await answers(await post("null"), 400);
+    await answers(await post(body(save(note({ term: " " })), b)), 400);
+    await answers(await post(body(save(note()), b)), 401);
+    expect(await stored(a)).toEqual(before);
+  });
+
+  test("refuses a body that is too large, before parsing it", async () => {
+    const value = note();
+    await answers(await post(body(save(value)) + " ".repeat(100_000)), 400);
+    expect(await row(value.id)).toBeUndefined();
+    // The largest change there can be still fits.
+    const rects = Array(50).fill({ x: 0.123456789012345, y: 0.123456789012345, w: 0.123456789012345, h: 0.123456789012345 });
+    await answers(await post(body(save(note({ term: "\u0001".repeat(1000), meaning: "\u0001".repeat(4000), page: 1, rects })))), 204);
+  });
+
+  test("answers 400 to a change Postgres refuses, and logs only its code", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    // Postgres has no year 0, which the schema's date lets through.
+    await answers(await post(body(save(note(), { step: 1, dueOn: "0000-01-01" }))), 400);
+    expect(log.mock.calls).toEqual([["changes failed 22008"]]);
+    log.mockRestore();
+  });
+
+  test("answers 500, with no details, to anything else", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    getViewer.mockRejectedValue(new Error("made-up secret detail"));
+    await answers(await post(body(save(note()))), 500);
+    expect(log.mock.calls).toEqual([["changes failed"]]);
+    log.mockRestore();
   });
 });
