@@ -1,6 +1,7 @@
+import { DocumentList } from "@/components/library/document-list";
 import { LibraryFrame } from "@/components/library/frame";
 import { NewSubject, SubjectHeading, SubjectList } from "@/components/library/subject-list";
-import { listSubjects } from "@/lib/queries";
+import { listDocuments, listSubjects } from "@/lib/queries";
 import { requireViewer } from "@/lib/viewer";
 
 export default async function Library({ searchParams }: PageProps<"/">) {
@@ -9,6 +10,7 @@ export default async function Library({ searchParams }: PageProps<"/">) {
   const subjects = await listSubjects(viewer.id);
   // Anything but one of this person's own ids shows the first subject, and says nothing about the id.
   const subject = subjects.find((each) => each.id === s) ?? subjects[0];
+  const documents = subject ? await listDocuments(viewer.id, subject.id) : [];
 
   if (!subject) {
     return (
@@ -25,6 +27,7 @@ export default async function Library({ searchParams }: PageProps<"/">) {
   return (
     <LibraryFrame nav={<SubjectList subjects={subjects} selected={subject.id} />}>
       <SubjectHeading key={subject.id} subject={subject} />
+      <DocumentList key={`documents-${subject.id}`} subjectId={subject.id} documents={documents} />
     </LibraryFrame>
   );
 }
