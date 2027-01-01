@@ -5,6 +5,9 @@ import { StripBars } from "@/components/strip-bars";
 import { stripBars } from "@/lib/strip";
 import type { PageMark } from "@/lib/types";
 
+// By then the last bar has filled.
+const ENTERED_MS = 1700;
+
 type PageStripProps = { pageCount: number; marks: PageMark[]; page: number; onGo: (page: number) => void };
 
 const words = { got_it: "got it", look_again: "look again" };
@@ -19,10 +22,17 @@ export function PageStrip({ pageCount, marks, page, onGo }: PageStripProps) {
     return () => observer.disconnect();
   }, []);
 
+  // Once for each document opened, and not again for bars drawn anew at another width.
+  const [entering, setEntering] = useState(true);
+  useEffect(() => {
+    const timer = setTimeout(() => setEntering(false), ENTERED_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
   const state = marks.find((mark) => mark.page === page)?.state;
   return (
     <div ref={track} className="relative h-7 rounded-[5px] has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-text">
-      {width > 0 && <StripBars className="h-full animate-arrive" bars={stripBars(pageCount, marks, width)} current={page} />}
+      {width > 0 && <StripBars className="h-full animate-arrive" bars={stripBars(pageCount, marks, width)} current={page} entering={entering} />}
       <input
         type="range"
         min={1}
