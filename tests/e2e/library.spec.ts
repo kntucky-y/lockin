@@ -42,6 +42,8 @@ test("keeps subjects and class notes", async ({ page }) => {
   await expect(heading(page, "Add your first subject")).toBeVisible();
 
   await page.getByRole("button", { name: "New subject" }).click();
+  // The empty Library centres its text, which the dialog must not pick up.
+  await expect(dialog(page)).toHaveCSS("text-align", "left");
   await dialog(page).getByRole("button", { name: "Add subject" }).click();
   await expect(dialog(page).getByText("Type a name.")).toBeVisible();
   await expect(dialog(page).getByLabel("Name")).toHaveAttribute("aria-invalid", "true");

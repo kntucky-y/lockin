@@ -63,7 +63,7 @@ export function Dialog({ open, titleId, busy = false, onClose, onClosed, childre
   return (
     <dialog
       ref={dialog}
-      className="dialog"
+      className="dialog text-left"
       aria-labelledby={titleId}
       onCancel={event => {
         event.preventDefault();
