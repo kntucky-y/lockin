@@ -103,7 +103,7 @@ test("takes a click while a transition is running", async ({ page }) => {
   });
   await page.reload();
   await (await fetched).finished();
-  await slow(page);
+  const rate = await slow(page);
   const running = (name: string) => expect.poll(() => moving(page)).toContain(name);
 
   // The flame and the initial travel, and the way back is clickable meanwhile.
@@ -112,10 +112,35 @@ test("takes a click while a transition is running", async ({ page }) => {
   await running("::view-transition-group(profile-initial)");
   await back(page).click();
   await expect(page).toHaveURL("/");
+  // Nothing clicks, so what arrives next waits for the slowed screen to finish.
+  await rate(1);
+
+  // A row leaves, and the one moving into its place still opens its menu.
+  await expect(documents(page).getByRole("listitem")).toHaveCount(3);
+  await rate(0.02);
+  await choose(page, "Options for Alpha", "Move to Second");
+  await expect(documents(page).getByRole("listitem")).toHaveCount(2);
+  expect((await moving(page)).some((name) => name.startsWith("::view-transition-old"))).toBe(true);
+  await page.getByRole("button", { name: "Options for Gamma" }).click();
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // The theme still cross-fades, even over another transition.
+  await page.getByRole("button", { name: /^Switch to/ }).click();
+  await running("::view-transition-new(root)");
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 });
 
-test("slides the highlight to the chosen subject", async ({ page }) => {
+test("moves only what changed after a save, and slides the highlight", async ({ page }) => {
   await seed(page, "settle");
+  await page.waitForTimeout(1500);
+  await choose(page, "Options for Beta", "Rename");
+  await page.locator("dialog[open]").getByLabel("Title").fill("Delta");
+  await page.locator("dialog[open]").getByRole("button", { name: "Save" }).click();
+  await expect(documents(page).getByRole("link", { name: "Delta" })).toBeVisible();
+  const rising = () => documents(page).evaluate((list) => [...list.children].flatMap((row) => row.getAnimations()).filter((each) => each.playState === "running").length);
+  expect(await rising()).toBe(0);
+
   await slow(page);
   await subjects(page).getByRole("link", { name: "Second" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Second" })).toBeVisible();
