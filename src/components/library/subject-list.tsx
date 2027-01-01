@@ -20,7 +20,7 @@ const colors: { value: Color; name: string; dot: string }[] = [
 
 function Dot({ color }: { color: Color }) {
   const dot = colors.find((c) => c.value === color)?.dot;
-  return <span aria-hidden="true" className={cn("size-3 shrink-0 rounded-sm ring-1 ring-text/15 ring-inset", dot)} />;
+  return <span aria-hidden="true" className={cn("size-3 shrink-0 rounded-sm ring-1 ring-text/30 ring-inset", dot)} />;
 }
 
 // The old subject stays on screen while the next one loads, so the link says it heard.
