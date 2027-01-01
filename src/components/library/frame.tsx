@@ -25,7 +25,7 @@ export function LibraryFrame({ days, name, owner, back, panes, search, color, ch
       {/* On a phone the save status has a line of its own, kept even while it says nothing. */}
       <header style={color && tint(color)} className={cn("relative flex items-center gap-2 px-4 py-2 max-sm:flex-wrap max-sm:pb-7", search && wide, page)}>
         {back ? (
-          <Link href={back} transitionTypes={["screen"]} className="-ml-2 flex min-h-11 items-center gap-2 rounded-control px-2 transition-colors duration-200 hover:bg-text/7 min-[900px]:min-h-9">
+          <Link data-quiet="" href={back} transitionTypes={["screen"]} className="-ml-2 flex min-h-11 items-center gap-2 rounded-control px-2 transition-colors duration-200 hover:bg-text/7 min-[900px]:min-h-9">
             <ArrowLeft {...icon} />
             Library
           </Link>
@@ -37,7 +37,7 @@ export function LibraryFrame({ days, name, owner, back, panes, search, color, ch
         )}
         {search && <SearchField className="max-sm:order-last max-sm:basis-full sm:ml-4 sm:w-72" />}
         <SaveStatus owner={owner} className="justify-end max-sm:absolute max-sm:inset-x-4 max-sm:bottom-1 max-sm:justify-start sm:flex-1" />
-        <div className="ml-auto flex items-center gap-2">
+        <div data-quiet="" className="ml-auto flex items-center gap-2">
           <ThemeToggle />
           <StreakLink days={days} name={name} />
         </div>

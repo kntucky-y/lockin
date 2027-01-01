@@ -224,6 +224,18 @@
   }
 }
 
+/* Lock in puts the rest of the screen away. Its place is kept, so nothing moves. */
+[data-quiet] {
+  transition:
+    opacity 400ms var(--ease-soft),
+    visibility 400ms,
+    background-color 200ms;
+}
+body:has([data-locked]) [data-quiet] {
+  visibility: hidden;
+  opacity: 0;
+}
+
 /* Every effect settles instantly when motion is reduced. Animations keep 1ms so animationend still fires;
    transitions drop to zero, since a 1ms transition would carry a visibility change down the tree
    and leave it unfocusable for that instant. */

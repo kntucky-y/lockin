@@ -112,6 +112,14 @@ for (const [name, theme, size] of [
     await look("class-note");
     await page.getByRole("button", { name: "Hide meanings" }).click();
     await look("class-note-hidden");
+    await page.getByRole("button", { name: "Lock in" }).click();
+    await look("lock-in");
+    await page.getByRole("button", { name: "Start" }).click();
+    await expect(page.locator("dialog[open]")).toHaveCount(0);
+    await page.waitForTimeout(300);
+    await look("locked-in");
+    await page.getByRole("button", { name: "Stop" }).click();
+    await look("lock-in-result");
     await page.goto("/");
     await expect(page.getByRole("link", { name: /^CPU scheduling/ })).toBeVisible();
     await look("library");

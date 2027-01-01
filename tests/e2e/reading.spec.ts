@@ -69,7 +69,7 @@ test("the buttons after a page mark it, and clear it", async ({ page }) => {
     await expect(button).toBeFocused();
   }
   await page.keyboard.press("Tab");
-  await expect(page.getByLabel("New keyword")).toBeFocused();
+  await expect(page.getByRole("button", { name: "Lock in" })).toBeFocused();
 });
 
 test("the strip goes to any page", async ({ page }) => {

@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { updateDocument } from "@/actions/documents";
 import type { Shown } from "@/components/study/highlight-layer";
 import { KeywordList } from "@/components/study/keyword-list";
+import { LockIn, LockInButton, type LockInHandle } from "@/components/study/lock-in";
 import { NoteList } from "@/components/study/note-list";
 import type { PaneHandle } from "@/components/study/pdf-pane";
 import { PdfSide } from "@/components/study/pdf-side";
@@ -90,6 +91,7 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   const [deleted, setDeleted] = useState({ note: null as Note | null, key: 0 });
   const heading = useRef<HTMLHeadingElement>(null);
   const pdf = useRef<PaneHandle>(null);
+  const lock = useRef<LockInHandle>(null);
   // Which one a phone shows. Larger screens show both.
   const [side, setSide] = useState<"pdf" | "notes">("pdf");
   const [shown, setShown] = useState<Shown>(null);
@@ -188,7 +190,8 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   }, [data, pick]);
 
   function onNotesKey(event: KeyboardEvent) {
-    if (event.key !== "Escape") return;
+    // In a dialog, Escape only closes it.
+    if (event.key !== "Escape" || (event.target as Element).closest("dialog")) return;
     // Drawn first, since a phone's hidden side can't take focus.
     flushSync(() => setSide("pdf"));
     pdf.current?.focus();
@@ -197,7 +200,11 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   const { isPdf } = data.doc;
   const notes = (
     <>
-      <h1 className="animate-row text-[28px] leading-tight font-semibold tracking-tight wrap-anywhere">{study.doc.title}</h1>
+      <div className="flex items-start justify-between gap-3">
+        <h1 className="min-w-0 animate-row text-[28px] leading-tight font-semibold tracking-tight wrap-anywhere">{study.doc.title}</h1>
+        {/* The button is put away by then, so focus goes on to Stop. */}
+        <LockInButton onStart={(minutes) => lock.current?.start(minutes)} onClosed={() => lock.current?.focus()} />
+      </div>
       {/* Only the browser knows which day that was here, so the line waits for it. */}
       <div className="mb-3 flex min-h-11 items-center justify-between gap-3 min-[900px]:mb-5 min-[900px]:min-h-9">
         <p className="text-sm text-muted">{inBrowser && <span className="block animate-arrive">{longDate(study.doc.createdAt)}</span>}</p>
@@ -233,6 +240,21 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     </>
   );
 
+  const lockIn = inBrowser && (
+    <LockIn
+      handle={lock}
+      owner={owner}
+      documentId={documentId}
+      got={study.marks.filter((mark) => mark.state === "got_it").map((mark) => mark.page)}
+      explained={study.notes.filter((note) => note.meaning.trim()).map((note) => note.id)}
+      onLost={() => {
+        // On a phone showing the PDF, the button is out of sight and can't take it.
+        document.querySelector<HTMLElement>('[data-tour="lock-in"]')?.focus();
+        if (document.activeElement === document.body) pdf.current?.focus();
+      }}
+    />
+  );
+
   const { note } = deleted;
   const toast = (
     <Toast
@@ -247,6 +269,7 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     return (
       <div className="mx-auto max-w-[720px]">
         {notes}
+        {lockIn}
         {toast}
       </div>
     );
@@ -272,6 +295,7 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
           </Button>
         ))}
       </nav>
+      {lockIn}
       {toast}
     </div>
   );
