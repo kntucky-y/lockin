@@ -44,7 +44,7 @@ export function ColourPad({ name, defaultColor, error }: { name: string; default
 
   return (
     <div role="group" aria-labelledby={labelId} className="grid gap-2">
-      {/* Room for the knob when it sits on the top edge. */}
+      {/* The margins here and on the pad give the knob room when it sits on an edge. */}
       <div className="mb-2 flex justify-between gap-2">
         <span id={labelId} className="font-medium">
           Colour
@@ -53,7 +53,7 @@ export function ColourPad({ name, defaultColor, error }: { name: string; default
       </div>
       <div
         data-testid="colour-pad"
-        className="colour-pad relative h-42 touch-none rounded-card select-none [-webkit-touch-callout:none] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text"
+        className="colour-pad relative mb-2 h-42 touch-none rounded-card select-none [-webkit-touch-callout:none] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text"
         onPointerDown={(event) => {
           // Control with the main button is a Mac's right click: its menu may swallow the release.
           if (!event.isPrimary || event.button !== 0 || event.ctrlKey) return;
