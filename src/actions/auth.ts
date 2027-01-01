@@ -24,10 +24,13 @@ export async function signInWithGoogle(): Promise<void> {
 }
 
 export async function signOut(): Promise<void> {
+  // The cookies below go either way. The line carries no detail, so nothing personal is logged.
+  const unconfirmed = () => console.error("Sign-out: the auth service did not confirm it.");
   try {
-    await auth.signOut();
+    const { error } = await auth.signOut();
+    if (error) unconfirmed();
   } catch {
-    // The cookies below still have to go.
+    unconfirmed();
   }
   // The service only clears them when it answers, and this browser must be signed out either way.
   const store = await cookies();
