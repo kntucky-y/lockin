@@ -1,0 +1,111 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createOutbox, sendChange, type Outbox, type SaveStatus } from "@/lib/outbox";
+import type { Change } from "@/lib/schemas";
+
+// Blocked storage throws on being read at all. One that refuses writes keeps the outbox's changes in memory.
+function storage(): Storage {
+  try {
+    return window.localStorage;
+  } catch {
+    const refuse = (): never => {
+      throw new Error("Storage is blocked");
+    };
+    return { length: 0, key: () => null, getItem: () => null, setItem: refuse, removeItem: () => {}, clear: () => {} };
+  }
+}
+
+export function problemOf({ kind, refused }: SaveStatus): string {
+  if (kind === "signed-out") return "Signed out. Sign in to save";
+  if (refused) return `${refused} ${refused === 1 ? "change" : "changes"} couldn't be saved`;
+  return kind === "retrying" ? "Not saved yet. Retrying" : "";
+}
+
+type Autosave = {
+  push: (change: Change, delayMs?: number) => void;
+  status: SaveStatus;
+  // Nothing is shown until something has waited to be saved.
+  waited: boolean;
+  /** Null until a page has said whose data it shows. */
+  outbox: Outbox | null;
+  claim: (owner: string) => void;
+};
+
+const Context = createContext<Autosave | null>(null);
+
+const IDLE: SaveStatus = { kind: "saved", refused: 0 };
+
+export function AutosaveProvider({ children }: { children: ReactNode }) {
+  const current = useRef<{ owner: string; outbox: Outbox } | null>(null);
+  const [outbox, setOutbox] = useState<Outbox | null>(null);
+  const [status, setStatus] = useState(IDLE);
+  const [waited, setWaited] = useState(false);
+  // What screen readers hear: each problem, and the recovery from it.
+  const [said, setSaid] = useState("");
+
+  const claim = useCallback((owner: string) => {
+    if (current.current?.owner === owner) {
+      // The server has just shown this person their page, so they are signed in again.
+      void current.current.outbox.flush();
+      return;
+    }
+    current.current?.outbox.stop();
+    setWaited(false);
+    setSaid("");
+    setStatus(IDLE);
+    const next = createOutbox({
+      userId: owner,
+      storage: storage(),
+      send: (change) => sendChange(owner, change),
+      onStatus(status) {
+        setStatus(status);
+        if (status.kind !== "saved" || status.refused) setWaited(true);
+        const problem = problemOf(status);
+        setSaid((said) => problem || (status.kind === "saved" && said ? "Saved" : said));
+      },
+    });
+    current.current = { owner, outbox: next };
+    setOutbox(next);
+  }, []);
+
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (current.current?.outbox.held()) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, []);
+
+  // A layout effect, so that in Strict Mode this runs before a page's own claim, not after it.
+  useLayoutEffect(
+    () => () => {
+      current.current?.outbox.stop();
+      current.current = null;
+    },
+    [],
+  );
+
+  const push = useCallback((change: Change, delayMs?: number) => {
+    // Failing loudly beats dropping what someone typed.
+    if (!current.current) throw new Error("No page has said whose changes these are.");
+    current.current.outbox.push(change, delayMs);
+  }, []);
+
+  const value = useMemo(() => ({ push, status, waited, outbox, claim }), [push, status, waited, outbox, claim]);
+
+  return (
+    <Context value={value}>
+      {children}
+      <p role="status" className="sr-only">
+        {said}
+      </p>
+    </Context>
+  );
+}
+
+export function useAutosave(): Autosave {
+  const value = useContext(Context);
+  if (!value) throw new Error("useAutosave needs AutosaveProvider.");
+  return value;
+}
