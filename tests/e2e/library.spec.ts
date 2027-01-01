@@ -326,7 +326,7 @@ test("moves two documents at once, and leaves focus where it is", async ({ page 
   await expect(documents(page)).toHaveCount(0);
   expect(actions.waiting()).toBe(0);
   // Focus was on Gamma's button, which left with its row.
-  await expect(page.getByRole("button", { name: "New class note" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Import PDF" })).toBeFocused();
 });
 
 test("keeps the moved message on a phone screen", async ({ page }) => {

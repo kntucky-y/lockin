@@ -22,7 +22,10 @@ export default function Loading() {
           <div className={`${line} w-64 max-w-full text-[28px] leading-tight`} />
         </div>
         <div className={`${line} w-40 text-sm [--wave:1]`} />
-        <div className={`${block} mt-3 mb-4 h-11 w-40 [--wave:2] min-[900px]:mb-8 min-[900px]:h-9`} />
+        <div className="mt-3 mb-4 flex h-11 gap-2 min-[900px]:mb-8 min-[900px]:h-[38px]">
+          <div className={`${block} w-32 [--wave:2]`} />
+          <div className={`${block} w-40 [--wave:2]`} />
+        </div>
         <div className="divide-y divide-border">
           {/* The blocks inside take their row's place in the wave. */}
           {[0, 1, 2].map((row) => (

@@ -1,11 +1,13 @@
 "use client";
 
-import { FileText, FolderInput, NotebookPen, Pencil, SquarePen } from "lucide-react";
+import { FileText, FileUp, FolderInput, NotebookPen, Pencil, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useLayoutEffect, useRef, useState, ViewTransition, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, ViewTransition, type RefObject } from "react";
 import { createClassNote, updateDocument } from "@/actions/documents";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
+import { DropArea, ImportDialog, useImport } from "@/components/library/import-dialog";
+import { UploadRow } from "@/components/library/upload-row";
 import { useSave } from "@/components/library/use-save";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
@@ -15,6 +17,7 @@ import { Toast } from "@/components/ui/toast";
 import { classNoteTitle } from "@/lib/dates";
 import type { listDocuments } from "@/lib/queries";
 import type { Subject } from "@/lib/types";
+import { onFinished, useUploads, type Upload } from "@/lib/uploads";
 import { useSlide } from "@/lib/use-slide";
 
 type Row = Awaited<ReturnType<typeof listDocuments>>[number];
@@ -28,15 +31,17 @@ function summary({ isPdf, pageCount, marks, noteCount, toExplain }: Row): string
 
 type RowProps = {
   item: Row;
+  upload: Upload | undefined;
   delay: number;
   targets: Subject[];
   fallback: RefObject<HTMLButtonElement | null>;
   onRename: () => void;
+  onImport: () => void;
   say: (message: string | undefined) => void;
 };
 
 // Each row saves on its own, so one move never holds back another.
-function DocumentRow({ item, delay, targets, fallback, onRename, say }: RowProps) {
+function DocumentRow({ item, upload, delay, targets, fallback, onRename, onImport, say }: RowProps) {
   const { busy, save } = useSave();
   const [to, setTo] = useState("");
   const row = useRef<HTMLLIElement>(null);
@@ -69,32 +74,49 @@ function DocumentRow({ item, delay, targets, fallback, onRename, say }: RowProps
   return (
     <ViewTransition exit="fade-out" default="none">
       <li ref={row} aria-busy={busy} className="flex animate-row items-center gap-2 py-1" style={{ animationDelay: `${delay}ms` }}>
-        <Link href={`/d/${item.id}`} transitionTypes={["screen"]} className="flex min-w-0 flex-1 gap-3 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
-          {/* As tall as the title's first line, to sit level with it. */}
-          <span className="flex h-[1lh] shrink-0 items-center text-base text-muted">
-            <Kind {...icon} />
-          </span>
-          <span className="grid min-w-0">
-            {/* Keyed, so a new name fades in. */}
-            <strong key={item.title} className="animate-arrive text-base font-medium wrap-anywhere">{item.title}</strong>
-            <small className="flex items-center gap-2 text-sm text-muted">
-              {busy && <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />}
-              <span className="min-w-0 wrap-anywhere">{busy ? `Moving to ${to}` : summary(item)}</span>
-            </small>
-          </span>
-        </Link>
-        <Menu label={`Options for ${item.title}`} items={[{ id: "rename", label: "Rename", icon: <Pencil {...icon} />, onSelect: onRename }, ...(busy ? [] : moves)]} />
+        {item.ready ? (
+          <>
+            <Link href={`/d/${item.id}`} transitionTypes={["screen"]} className="flex min-w-0 flex-1 gap-3 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
+              {/* As tall as the title's first line, to sit level with it. */}
+              <span className="flex h-[1lh] shrink-0 items-center text-base text-muted">
+                <Kind {...icon} />
+              </span>
+              <span className="grid min-w-0">
+                {/* Keyed, so a new name fades in. */}
+                <strong key={item.title} className="animate-arrive text-base font-medium wrap-anywhere">{item.title}</strong>
+                <small className="flex items-center gap-2 text-sm text-muted">
+                  {busy && <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+                  <span className="min-w-0 wrap-anywhere">{busy ? `Moving to ${to}` : summary(item)}</span>
+                </small>
+              </span>
+            </Link>
+            <Menu
+              label={`Options for ${item.title}`}
+              items={[
+                { id: "rename", label: "Rename", icon: <Pencil {...icon} />, onSelect: onRename },
+                ...(busy ? [] : moves),
+              ]}
+            />
+          </>
+        ) : (
+          <UploadRow item={item} upload={upload} onChoose={onImport} />
+        )}
       </li>
     </ViewTransition>
   );
 }
 
-export function DocumentList({ subjectId, subjects, documents }: { subjectId: string; subjects: Subject[]; documents: Row[] }) {
+type DocumentListProps = { owner: string; subject: Subject; subjects: Subject[]; documents: Row[] };
+
+export function DocumentList({ owner, subject, subjects, documents }: DocumentListProps) {
+  const subjectId = subject.id;
+  const uploads = useUploads();
+  const importing = useImport(owner, subjectId);
   const { busy, save } = useSave();
   const router = useRouter();
   const dialog = useFormDialog();
   const [renaming, setRenaming] = useState<Row>();
-  const newNote = useRef<HTMLButtonElement>(null);
+  const importButton = useRef<HTMLButtonElement>(null);
   const [opened] = useState(() => new Set(documents.map((item) => item.id)));
   const [toast, setToast] = useState({ message: null as string | null, key: 0 });
   // A new key only for a new message, so a closing one stays to fade out.
@@ -103,13 +125,26 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
   const list = useRef<HTMLUListElement>(null);
   useSlide(list);
 
+  useEffect(
+    () =>
+      onFinished((input) => {
+        // Not away from another subject, or from something half typed.
+        if (input.subjectId === subjectId && !document.querySelector("dialog[open]")) router.push(`/d/${input.id}`, { transitionTypes: ["screen"] });
+      }),
+    [router, subjectId],
+  );
+
   const targets = subjects.filter((subject) => subject.id !== subjectId);
 
   return (
     <>
-      <div className="mt-3 mb-4 flex animate-arrive gap-2 min-[900px]:mb-8">
+      <div className="mt-3 mb-4 flex animate-arrive flex-wrap gap-2 min-[900px]:mb-8">
+        <Button ref={importButton} onClick={() => importing.open()}>
+          <FileUp {...icon} />
+          Import PDF
+        </Button>
         <Button
-          ref={newNote}
+          variant="quiet"
           busy={busy}
           onClick={(event) => {
             // The second click of a double click can arrive after the first note is already saved.
@@ -129,24 +164,27 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
       </div>
 
       {documents.length === 0 ? (
-        <p className="animate-row text-muted">
-          Nothing here yet. Start a class note and type keywords as you listen.
-        </p>
+        <div className="grid animate-row gap-4">
+          <p className="text-muted">Nothing here yet. Import a PDF, or start a class note and type keywords as you listen.</p>
+          <DropArea busy={importing.busy} over={importing.over} take={importing.take} />
+        </div>
       ) : (
         <ul ref={list} aria-label="Documents" className="divide-y divide-border">
           {documents.map((item, index) => (
             <DocumentRow
               key={item.id}
               item={item}
+              upload={uploads.get(item.id)}
               // Only the opening staggers: a long list, or a row added later, shouldn't wait.
               delay={opened.has(item.id) ? Math.min(index, 8) * 60 : 0}
               targets={targets}
-              fallback={newNote}
+              fallback={importButton}
               say={say}
               onRename={() => {
                 setRenaming(item);
                 dialog.show();
               }}
+              onImport={() => importing.open(item)}
             />
           ))}
         </ul>
@@ -159,6 +197,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
       >
         {(errors) => <TextField label="Title" name="title" defaultValue={renaming?.title} error={errors.title} autoComplete="off" />}
       </FormDialog>
+      <ImportDialog {...importing} subject={subject.name} />
       <Toast key={toast.key} message={toast.message} onClose={() => say(undefined)} />
     </>
   );
