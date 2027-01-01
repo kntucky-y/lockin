@@ -68,8 +68,11 @@ export function Dialog({ open, titleId, onClose, onClosed, children }: DialogPro
         onClose();
       }}
       // A browser can still force-close on a repeated Escape, so state follows the element.
-      onClose={() => {
-        if (open) closed.current?.();
+      onClose={event => {
+        // The event is queued, so one from an earlier close can land after the dialog reopened.
+        if (!open || event.currentTarget.open) return;
+        onClose();
+        closed.current?.();
       }}
       onPointerDown={event => {
         pressStartedOnBackdrop.current = event.target === event.currentTarget;

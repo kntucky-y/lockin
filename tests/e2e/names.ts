@@ -1,5 +1,5 @@
 // One name per test, so tests can run side by side. The Playwright config allows exactly these.
-export const names = ["library", "unverified", "signout", "daily", "revoked"] as const;
+export const names = ["library", "unverified", "signout", "daily", "revoked", "shelf", "twice", "stranger", "menu", "dialog", "phone"] as const;
 
 export type Name = (typeof names)[number];
 
