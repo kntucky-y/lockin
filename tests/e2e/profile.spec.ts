@@ -149,3 +149,12 @@ test("loads the profile in the shape of what arrives", async ({ page, browser })
   }
   await still.close();
 });
+
+test("doesn't bring the empty streak in a second time", async ({ page }) => {
+  await signInAs(page, "blank");
+  await page.goto("/");
+  await page.getByRole("link", { name: "Profile, 0 day streak" }).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  // The loading screen already showed these words, so they must not fade in again.
+  await expect(page.getByText("No streak yet").locator("..")).toHaveCSS("animation-name", "none");
+});

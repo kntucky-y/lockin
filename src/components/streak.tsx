@@ -99,7 +99,7 @@ export function StreakCard({ days }: { days?: string[] }) {
           </ViewTransition>
         </span>
         {known?.length === 0 ? (
-          <div className="animate-arrive">
+          <div>
             <p className="text-[22px] leading-snug font-semibold">No streak yet</p>
             <p className="max-w-[28ch] text-balance text-muted">Save a note or mark a page to start one.</p>
           </div>
