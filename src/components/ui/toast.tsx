@@ -27,8 +27,8 @@ export function Toast({ message, action, onClose }: ToastProps) {
   return (
     <div role="status" className="fixed inset-x-4 bottom-6 z-50 flex justify-center">
       {message && (
-        <div className="flex min-h-11 items-center gap-2 rounded-card bg-text py-1 pr-1.5 pl-4 text-surface">
-          <span>{message}</span>
+        <div className="flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-card bg-text py-1 pr-1.5 pl-4 text-surface">
+          <span className="min-w-0 wrap-anywhere">{message}</span>
           {action && (
             <button
               type="button"
