@@ -1,5 +1,6 @@
 import { Check, Eye, Lightbulb } from "lucide-react";
 import { ProfileFrame } from "@/components/profile-frame";
+import { ReplayTour } from "@/components/replay-tour";
 import { Initial, StreakCard } from "@/components/streak";
 import { icon } from "@/components/ui/icon";
 import { block } from "@/components/ui/waiting";
@@ -24,6 +25,7 @@ export default function Loading() {
           { label: "Pages marked Got it", icon: <Check {...icon} />, value: null },
           { label: "Pages to look at again", icon: <Eye {...icon} />, value: null },
         ]}
+        replay={<ReplayTour />}
       />
     </>
   );

@@ -7,9 +7,9 @@ import { icon } from "@/components/ui/icon";
 type Total = { label: string; icon: ReactNode; value: ReactNode };
 
 // Shared with loading.tsx, so the waiting screen is the real layout.
-type Props = { person: ReactNode; card: ReactNode; totals: Total[]; owner?: string; notice?: string };
+type Props = { person: ReactNode; card: ReactNode; totals: Total[]; owner?: string; notice?: string; replay?: ReactNode };
 
-export function ProfileFrame({ person, card, totals, owner, notice }: Props) {
+export function ProfileFrame({ person, card, totals, owner, notice, replay }: Props) {
   return (
     <>
       <header className="relative mx-auto flex w-full max-w-[640px] items-center gap-3 px-3 pt-3 pb-6">
@@ -31,7 +31,7 @@ export function ProfileFrame({ person, card, totals, owner, notice }: Props) {
           <section aria-label="Streak" className="rounded-card border border-border bg-surface p-4 min-[640px]:p-6">
             {card}
           </section>
-          <ul className="divide-y divide-border px-1">
+          <ul data-tour="totals" className="divide-y divide-border px-1">
             {totals.map((total) => (
               <li key={total.label} className="flex items-center gap-3 py-3">
                 <span className="text-muted">{total.icon}</span>
@@ -40,6 +40,7 @@ export function ProfileFrame({ person, card, totals, owner, notice }: Props) {
               </li>
             ))}
           </ul>
+          {replay}
         </main>
       </ViewTransition>
     </>

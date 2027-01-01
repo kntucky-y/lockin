@@ -140,7 +140,7 @@ test("loads the profile in the shape of what arrives", async ({ page, browser })
       await on.emulateMedia({ reducedMotion: "reduce" });
       await on.goto("/profile");
       const parts = on.locator("main:visible > *");
-      await expect(parts).toHaveCount(2);
+      await expect(parts).toHaveCount(3);
       await on.waitForTimeout(200);
       return parts.evaluateAll((all) => all.map((each) => [Math.round(each.getBoundingClientRect().top), Math.round(each.getBoundingClientRect().height)]));
     };
