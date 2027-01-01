@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 
-type MenuProps = { label: string; items: { label: string; onSelect: () => void }[] };
+type MenuProps = { label: string; items: { id: string; label: string; onSelect: () => void }[] };
 
 // A popover gives the top layer, Escape and closing on an outside click. The keys are the menu pattern's.
 // shortcut: placed by CSS anchor positioning, which Safari has from 26. Older ones show it away from its button.
@@ -76,7 +76,7 @@ export function Menu({ label, items }: MenuProps) {
       >
         {items.map((item) => (
           <button
-            key={item.label}
+            key={item.id}
             type="button"
             role="menuitem"
             tabIndex={-1}

@@ -33,6 +33,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
 
   const items = (document: Row) => [
     {
+      id: "rename",
       label: "Rename",
       onSelect: () => {
         setRenaming(document);
@@ -42,6 +43,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
     ...subjects
       .filter((subject) => subject.id !== subjectId)
       .map((subject) => ({
+        id: subject.id,
         label: `Move to ${subject.name}`,
         onSelect: () =>
           move.save(
