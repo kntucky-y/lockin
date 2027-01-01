@@ -38,6 +38,12 @@ test.each([
   ["e\u0301lise", "E\u0301"],
   ["👩‍🔬 Ada", "👩‍🔬"],
   ["   ", ""],
+  // These grow into two or three letters in capitals.
+  ["ßen", "ß"],
+  ["ﬃ", "ﬃ"],
+  // A direction mark draws nothing, so it can't be the initial.
+  ["\u200fAda", "A"],
+  ["\u200e \u2067", ""],
 ])("the initial of %j is %j", (name, letter) => {
   expect(initial(name)).toBe(letter);
 });

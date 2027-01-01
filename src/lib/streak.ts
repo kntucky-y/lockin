@@ -17,6 +17,12 @@ export function streak(days: string[], today: string): { current: number; longes
 
 // The first character as a person sees it, so an accented letter or an emoji stays whole.
 export function initial(name: string): string {
-  const [first] = new Intl.Segmenter().segment(name.trim());
-  return first?.segment.toUpperCase() ?? "";
+  // Spaces and direction marks draw nothing.
+  const visible = name.trim().replace(/^[\s\p{Default_Ignorable_Code_Point}]+/u, "");
+  const segmenter = new Intl.Segmenter();
+  const [first] = segmenter.segment(visible);
+  if (!first) return "";
+  const capital = first.segment.toUpperCase();
+  // "ß" and the ligatures grow into several letters in capitals.
+  return [...segmenter.segment(capital)].length === 1 ? capital : first.segment;
 }
