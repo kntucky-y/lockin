@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { icon } from "@/components/ui/icon";
 import { Toast } from "@/components/ui/toast";
+import { endSession } from "@/lib/focus-session";
 import { forgetPdfs } from "@/lib/pdf-files";
 import { useAutosave } from "@/lib/use-autosave";
 
@@ -60,6 +61,7 @@ export function SignOut({ owner, className }: { owner?: string; className?: stri
   async function submit(event: FormEvent) {
     // First, while this is surely still their page. Staying after all only means downloading again.
     void forgetPdfs();
+    if (owner) endSession(owner);
     // With nothing queued, the form posts as it would without this.
     if (!queued().length) return;
     event.preventDefault();
