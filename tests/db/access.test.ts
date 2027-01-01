@@ -22,6 +22,7 @@ const readAll = (sql: Sql) => [
   sql`select id from documents`,
   sql`select id from notes`,
   sql`select page from page_marks`,
+  sql`select day from study_days`,
 ];
 
 test("the app role can't skip row security", async () => {
@@ -55,14 +56,23 @@ test("asOwner refuses an empty owner", async () => {
 test("without an owner nothing is visible", async () => {
   // A connection that never sets app.user_id, which asOwner can't make.
   const sql = neon(process.env.DATABASE_URL ?? "");
-  expect(await sql.transaction(readAll(sql))).toEqual([[], [], [], []]);
-  const [, ...emptied] = await sql.transaction([sql`select set_config('app.user_id', '', true)`, ...readAll(sql)]);
-  expect(emptied).toEqual([[], [], [], []]);
+  await run(a, (own) => own`insert into study_days (owner, day) values (${a}, '2027-01-01')`);
+  try {
+    expect(await sql.transaction(readAll(sql))).toEqual([[], [], [], [], []]);
+    const [, ...emptied] = await sql.transaction([sql`select set_config('app.user_id', '', true)`, ...readAll(sql)]);
+    expect(emptied).toEqual([[], [], [], [], []]);
+  } finally {
+    // The app can't delete these, and removeAll works as the app.
+    await neon(process.env.DATABASE_URL_OWNER ?? "")`delete from study_days where owner = ${a}`;
+  }
   await expect(
     sql.transaction([
       sql`select set_config('app.user_id', '', true)`,
       sql`insert into subjects (owner, name, hue, strength) values ('', 'x', 247, 30)`,
     ]),
+  ).rejects.toMatchObject({ code: "42501" });
+  await expect(
+    sql.transaction([sql`select set_config('app.user_id', '', true)`, sql`insert into study_days (owner, day) values ('', '2027-01-01')`]),
   ).rejects.toMatchObject({ code: "42501" });
 });
 
@@ -76,7 +86,7 @@ test("the table itself refuses an empty owner", async () => {
 });
 
 test("one owner can't read, change or delete another's rows", async () => {
-  expect(await asOwner(b, readAll)).toEqual([[], [], [], []]);
+  expect(await asOwner(b, readAll)).toEqual([[], [], [], [], []]);
   const changed = await asOwner(b, (sql) => [
     sql`update subjects set name = 'taken' where id = ${ids.subject} returning id`,
     sql`update documents set title = 'taken' where id = ${ids.document} returning id`,
@@ -88,7 +98,7 @@ test("one owner can't read, change or delete another's rows", async () => {
     sql`delete from subjects where id = ${ids.subject} returning id`,
   ]);
   expect(changed).toEqual([[], [], [], [], [], [], [], []]);
-  expect((await asOwner(a, readAll)).map((rows) => rows.length)).toEqual([1, 1, 1, 1]);
+  expect((await asOwner(a, readAll)).map((rows) => rows.length)).toEqual([1, 1, 1, 1, 0]);
 });
 
 describe("a row can't claim another owner", () => {
@@ -149,7 +159,7 @@ describe("nothing can attach to another owner's rows", () => {
 
 test("deleting a subject removes its documents, notes and marks", async () => {
   await run(a, (sql) => sql`delete from subjects where id = ${ids.subject}`);
-  expect(await asOwner(a, readAll)).toEqual([[], [], [], []]);
+  expect(await asOwner(a, readAll)).toEqual([[], [], [], [], []]);
 });
 
 test("a PDF needs path, page count and size together", async () => {
@@ -213,7 +223,6 @@ describe("study days", () => {
     const [theirs] = await run(b, (sql) => sql`select day from study_days`);
     expect(theirs).toEqual([]);
     await expect(run(b, (sql) => add(sql, a))).rejects.toThrow(/row-level security/);
-    await expect(run("", (sql) => add(sql, ""))).rejects.toThrow();
     const [mine] = await run(a, (sql) => sql`select owner from study_days`);
     expect(mine).toEqual([{ owner: a }]);
   });
