@@ -3,14 +3,17 @@
 import { ZoomIn, ZoomOut } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type Ref } from "react";
+import type { Shown } from "@/components/study/highlight-layer";
 import { PageStrip } from "@/components/study/page-strip";
 import type { PaneHandle } from "@/components/study/pdf-pane";
+import { SelectionBar } from "@/components/study/selection-bar";
 import { Button } from "@/components/ui/button";
 import { icon } from "@/components/ui/icon";
 import { block } from "@/components/ui/waiting";
 import { cn } from "@/lib/cn";
 import { forgetPdf, loadPdf } from "@/lib/pdf-files";
-import type { Doc, MarkState, PageMark } from "@/lib/types";
+import type { PageSelection } from "@/lib/selection";
+import type { Color, Doc, MarkState, Note, PageMark } from "@/lib/types";
 
 // PDF.js runs only in a browser.
 const PdfPane = dynamic(() => import("@/components/study/pdf-pane").then((module) => module.PdfPane), { ssr: false });
@@ -22,19 +25,27 @@ type PdfSideProps = {
   owner: string;
   doc: Doc;
   marks: PageMark[];
+  highlights: Note[];
+  shown: Shown;
   onMark: (page: number, state: MarkState | null) => void;
   /** Each time another page is the one being read. */
   onPage: (page: number) => void;
+  onHighlight: (selection: PageSelection, color: Color, explain?: boolean) => void;
+  onPick: (id: string) => void;
+  scan: boolean;
+  onScan: () => void;
   className?: string;
 };
 
-export function PdfSide({ handle, owner, doc, marks, onMark, onPage, className }: PdfSideProps) {
+export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, onPage, onHighlight, onPick, scan, onScan, className }: PdfSideProps) {
   const pageCount = doc.pageCount ?? 1;
   const [page, setPage] = useState(Math.min(doc.lastPage, pageCount));
   // Ahead of the render, for keys pressed quickly.
   const reading = useRef(page);
   const [zoom, setZoom] = useState(1);
-  const [scan, setScan] = useState(false);
+  const [selection, setSelection] = useState<PageSelection | null>(null);
+  // Explain uses the last one picked, so a second visit starts from the newest highlight's.
+  const [color, setColor] = useState<Color>(() => highlights.reduce<Note | null>((last, note) => (last && last.createdAt > note.createdAt ? last : note), null)?.color ?? "yellow");
   const pane = useRef<PaneHandle>(null);
 
   const [attempt, setAttempt] = useState(0);
@@ -79,6 +90,18 @@ export function PdfSide({ handle, owner, doc, marks, onMark, onPage, className }
     [show],
   );
   useImperativeHandle(handle, () => ({ goTo, focus: () => pane.current?.focus() }), [goTo]);
+
+  const unselect = useCallback(() => {
+    getSelection()?.removeAllRanges();
+    setSelection(null);
+    pane.current?.focus();
+  }, []);
+  function highlight(color: Color, explain = false) {
+    if (!selection) return;
+    setColor(color);
+    unselect();
+    onHighlight(selection, color, explain);
+  }
 
   function onKeyDown(event: KeyboardEvent) {
     // A held key would mark page after page.
@@ -138,7 +161,8 @@ export function PdfSide({ handle, owner, doc, marks, onMark, onPage, className }
               )}
             </div>
           )}
-          {file && <PdfPane handle={pane} file={file} marks={marks} page={page} zoom={zoom} onPage={show} onMark={onMark} onReady={open} onFail={fail} onScan={() => setScan(true)} />}
+          {file && <PdfPane handle={pane} file={file} marks={marks} page={page} zoom={zoom} onPage={show} onMark={onMark} onReady={open} onFail={fail} onScan={onScan} highlights={highlights} shown={shown} onSelect={setSelection} onPick={onPick} />}
+          {selection && <SelectionBar selection={selection} color={color} onHighlight={highlight} onExplain={() => highlight(color, true)} onClose={unselect} />}
         </div>
       )}
     </section>

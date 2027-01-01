@@ -1,10 +1,12 @@
 "use client";
 
 import { FileText, NotebookPen } from "lucide-react";
-import { startTransition, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { updateDocument } from "@/actions/documents";
+import type { Shown } from "@/components/study/highlight-layer";
 import { KeywordList } from "@/components/study/keyword-list";
+import { NoteList } from "@/components/study/note-list";
 import type { PaneHandle } from "@/components/study/pdf-pane";
 import { PdfSide } from "@/components/study/pdf-side";
 import { Button } from "@/components/ui/button";
@@ -15,7 +17,8 @@ import { cn } from "@/lib/cn";
 import { longDate } from "@/lib/dates";
 import type { Outbox } from "@/lib/outbox";
 import type { Change } from "@/lib/schemas";
-import type { MarkState, Note, StudyData } from "@/lib/types";
+import type { PageSelection } from "@/lib/selection";
+import type { Color, MarkState, Note, StudyData } from "@/lib/types";
 import { useAutosave } from "@/lib/use-autosave";
 import { useToday } from "@/lib/use-today";
 
@@ -64,6 +67,9 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   const pdf = useRef<PaneHandle>(null);
   // Which one a phone shows. Larger screens show both.
   const [side, setSide] = useState<"pdf" | "notes">("pdf");
+  const [shown, setShown] = useState<Shown>(null);
+  const show = useCallback((id: string) => setShown((shown) => ({ id, key: (shown?.key ?? 0) + 1 })), []);
+  const [scan, setScan] = useState(false);
   const inBrowser = useToday() !== null;
 
   const change = useCallback(
@@ -95,8 +101,35 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     useCallback((lastPage: number) => setStudy((study) => ({ ...study, doc: { ...study.doc, lastPage } })), []),
   );
 
+  const highlights = useMemo(() => study.notes.filter((note) => note.page !== null), [study.notes]);
+  function highlight({ page, term, rects }: PageSelection, color: Color, explain?: boolean) {
+    const id = crypto.randomUUID();
+    const note = { id, documentId, term, meaning: "", color, page, rects, createdAt: new Date().toISOString() };
+    // Drawn first, so the cursor has somewhere to go, and while still in the tap a phone needs to open its keyboard.
+    flushSync(() => {
+      change({ type: "saveNote", note });
+      show(id);
+      if (explain) setSide("notes");
+    });
+    if (explain) document.getElementById(`note-${id}`)?.querySelector("textarea")?.focus({ preventScroll: true });
+  }
+  const pick = useCallback(
+    (id: string) => {
+      show(id);
+      setSide("notes");
+    },
+    [show],
+  );
+  function goTo(note: Note) {
+    flushSync(() => {
+      show(note.id);
+      setSide("pdf");
+    });
+    pdf.current?.goTo(note.page!, { at: note.rects?.[0] });
+  }
+
   function onNotesKey(event: KeyboardEvent) {
-    if (event.key !== "Escape" || !(event.target as Element).matches("textarea, input")) return;
+    if (event.key !== "Escape") return;
     // Drawn first, since a phone's hidden side can't take focus.
     flushSync(() => setSide("pdf"));
     pdf.current?.focus();
@@ -110,6 +143,12 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
       <p className="mt-1 mb-8 min-h-[1lh] text-sm text-muted">
         {inBrowser && <span className="block animate-arrive">{longDate(study.doc.createdAt)}</span>}
       </p>
+      {isPdf && (
+        <div className="mb-8">
+          <NoteList notes={highlights} shown={shown} onSave={(note, delayMs) => change({ type: "saveNote", note }, delayMs)} onDelete={remove} onGo={goTo} heading={heading} />
+          {highlights.length === 0 && !scan && <p className="text-muted">Select text in the PDF to make your first note.</p>}
+        </div>
+      )}
       <KeywordList
         documentId={documentId}
         notes={study.notes.filter((note) => note.page === null)}
@@ -143,7 +182,7 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     <div className="absolute inset-0 flex flex-col">
       {/* On a phone both lie in the same place. The hidden one keeps its size, and so where it was scrolled to. */}
       <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] gap-3 px-3 pb-3 max-[899px]:*:[grid-area:1/1] min-[900px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <PdfSide handle={pdf} owner={owner} doc={study.doc} marks={study.marks} onMark={mark} onPage={read} className={cn("animate-row", side !== "pdf" && "max-[899px]:invisible")} />
+        <PdfSide handle={pdf} owner={owner} doc={study.doc} marks={study.marks} onMark={mark} onPage={read} highlights={highlights} shown={shown} onHighlight={highlight} onPick={pick} scan={scan} onScan={() => setScan(true)} className={cn("animate-row", side !== "pdf" && "max-[899px]:invisible")} />
         <section
           aria-label="Notes"
           onKeyDown={onNotesKey}

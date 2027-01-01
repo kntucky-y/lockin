@@ -1,17 +1,19 @@
 "use client";
 
 import "react-pdf/dist/Page/TextLayer.css";
-import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type Ref } from "react";
+import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
+import { HighlightLayer, type Shown } from "@/components/study/highlight-layer";
 import { PageEnds } from "@/components/study/page-ends";
 import { cn } from "@/lib/cn";
 import { ENDS, layoutPages, PAD, pageAt, pagesNear, type Size } from "@/lib/page-layout";
 import { Document, Page, pdfOptions, type pdfjs } from "@/lib/pdfjs";
-import type { MarkState, PageMark } from "@/lib/types";
+import { readSelection, type PageSelection } from "@/lib/selection";
+import type { MarkState, Note, PageMark, Rect } from "@/lib/types";
 
 type Pdf = Awaited<ReturnType<typeof pdfjs.getDocument>["promise"]>;
 
 export type PaneHandle = {
-  goTo: (page: number, options?: { jump?: boolean }) => void;
+  goTo: (page: number, options?: { jump?: boolean; /** What to bring into view, instead of the top of the page. */ at?: Rect }) => void;
   focus: () => void;
 };
 
@@ -19,12 +21,19 @@ type PdfPaneProps = {
   handle: Ref<PaneHandle>;
   file: Blob;
   marks: PageMark[];
+  /** The notes with a highlight. */
+  highlights: Note[];
+  shown: Shown;
   /** The page being read. */
   page: number;
   /** 1 fits the width. */
   zoom: number;
   onPage: (page: number) => void;
   onMark: (page: number, state: MarkState | null) => void;
+  /** Nothing, once the text isn't selected or is out of view. */
+  onSelect: (selection: PageSelection | null) => void;
+  /** A click on a highlight. */
+  onPick: (id: string) => void;
   onReady: () => void;
   onFail: () => void;
   /** No page has text that can be selected. */
@@ -34,6 +43,9 @@ type PdfPaneProps = {
 // Some browsers draw nothing at all past this many dots.
 const MAX_DOTS = 16_000_000;
 const GLIDE_MS = 700;
+// Long enough that a selection still being made doesn't count.
+const SELECT_MS = 200;
+const none: Note[] = [];
 
 async function readSizes(pdf: Pdf): Promise<Size[]> {
   const pages = await Promise.all(Array.from({ length: pdf.numPages }, (_, index) => pdf.getPage(index + 1)));
@@ -51,13 +63,25 @@ async function isScan(pdf: Pdf, stopped: () => boolean): Promise<boolean> {
   return !stopped();
 }
 
-type SheetProps = Size & { number: number; top: number; left: number; fit: number; scale: number; drawn: boolean; current: boolean; state: MarkState | undefined; onMark: PdfPaneProps["onMark"] };
+type SheetProps = Size & { number: number; top: number; left: number; fit: number; scale: number; drawn: boolean; current: boolean; state: MarkState | undefined; highlights: Note[]; shown: Shown } & Pick<PdfPaneProps, "onMark" | "onPick">;
 
-const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale, drawn, current, state, onMark }: SheetProps) {
+const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale, drawn, current, state, highlights, shown, onMark, onPick }: SheetProps) {
+  function onClick(event: MouseEvent<HTMLElement>) {
+    if (getSelection()?.isCollapsed === false) return;
+    const page = event.currentTarget.querySelector(".textLayer")?.getBoundingClientRect();
+    if (!page) return;
+    const x = (event.clientX - page.left) / page.width;
+    const y = (event.clientY - page.top) / page.height;
+    // The last one drawn is the one on top.
+    const hit = highlights.findLast((note) => note.rects?.some((rect) => x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h));
+    if (hit) onPick(hit.id);
+  }
+
   return (
     <div className="absolute" style={{ top, left, width }}>
       {/* White in both themes, so figures keep their colours. */}
-      <div data-page={number} className="relative overflow-hidden rounded-[4px] border border-border bg-white" style={{ width, height }}>
+      {/* A mouse can click a highlight. The keyboard has its note, which leads here. */}
+      <div data-page={number} onClick={onClick} className="relative isolate overflow-hidden rounded-[4px] border border-border bg-white" style={{ width, height }}>
         {drawn && (
           <Page
             pageNumber={number}
@@ -67,7 +91,9 @@ const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale
             suspense={false}
             loading={null}
             error={null}
-          />
+          >
+            <HighlightLayer notes={highlights} shown={shown} />
+          </Page>
         )}
       </div>
       {/* Stays in view beside a page zoomed past the edge. */}
@@ -78,7 +104,7 @@ const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale
   );
 });
 
-export function PdfPane({ handle, file, marks, page, zoom, onPage, onMark, onReady, onFail, onScan }: PdfPaneProps): ReactNode {
+export function PdfPane({ handle, file, marks, highlights, shown, page, zoom, onPage, onMark, onSelect, onPick, onReady, onFail, onScan }: PdfPaneProps): ReactNode {
   const scroller = useRef<HTMLDivElement>(null);
   const [sizes, setSizes] = useState<Size[] | null>(null);
   const [box, setBox] = useState<Size>({ width: 0, height: 0 });
@@ -126,7 +152,7 @@ export function PdfPane({ handle, file, marks, page, zoom, onPage, onMark, onRea
     handle,
     () => ({
       focus: () => scroller.current?.focus({ preventScroll: true }),
-      goTo(page, { jump = false } = {}) {
+      goTo(page, { jump = false, at } = {}) {
         const element = scroller.current;
         const target = layout?.pages[page - 1];
         if (!element || !target) {
@@ -134,16 +160,58 @@ export function PdfPane({ handle, file, marks, page, zoom, onPage, onMark, onRea
           place.current = { page, down: 0, across: 0.5 };
           return;
         }
-        const top = target.top - PAD;
+        // A highlight goes a quarter of the way down, but never above its own page, which would then not be the one being read.
+        const top = target.top - PAD + Math.max(0, (at?.y ?? 0) * target.height + PAD - element.clientHeight / 4);
         // Near pages glide. Far ones jump, so nobody watches twenty pages fly past.
         const smooth = !jump && Math.abs(top - element.scrollTop) < element.clientHeight * 1.5 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
         clearTimeout(gliding.current);
         gliding.current = setTimeout(() => (gliding.current = undefined), smooth ? GLIDE_MS : 60);
-        element.scrollTo({ top, behavior: smooth ? "smooth" : "instant" });
+        const left = at && Math.max(0, (element.scrollWidth - target.width) / 2) + at.x * target.width - element.clientWidth / 4;
+        element.scrollTo({ top, left, behavior: smooth ? "smooth" : "instant" });
       },
     }),
     [layout],
   );
+
+  useEffect(() => {
+    const element = scroller.current!;
+    let pressed = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const read = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (pressed) return;
+        const found = readSelection(getSelection());
+        const view = element.getBoundingClientRect();
+        const inView = found && found.anchor.top < view.bottom && found.anchor.top + found.anchor.height > view.top;
+        onSelect(inView ? found : null);
+      }, SELECT_MS);
+    };
+    const hide = () => {
+      onSelect(null);
+      read();
+    };
+    const press = () => {
+      pressed = true;
+    };
+    const release = () => {
+      pressed = false;
+      read();
+    };
+    document.addEventListener("selectionchange", hide);
+    element.addEventListener("scroll", hide);
+    element.addEventListener("pointerdown", press);
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("selectionchange", hide);
+      element.removeEventListener("scroll", hide);
+      element.removeEventListener("pointerdown", press);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+  }, [onSelect]);
 
   const live = useRef(true);
   useEffect(() => {
@@ -171,6 +239,7 @@ export function PdfPane({ handle, file, marks, page, zoom, onPage, onMark, onRea
   }, [ready]);
 
   const states = useMemo(() => new Map(marks.map((mark) => [mark.page, mark.state])), [marks]);
+  const byPage = useMemo(() => Map.groupBy(highlights, (note) => note.page), [highlights]);
   const across = layout ? Math.max(layout.fit, ...layout.pages.slice(near[0] - 1, near[1]).map((each) => each.width), layout.fit * zoom) + 2 * PAD : 0;
 
   return (
@@ -196,7 +265,11 @@ export function PdfPane({ handle, file, marks, page, zoom, onPage, onMark, onRea
                 drawn={index + 1 >= near[0] && index + 1 <= near[1]}
                 current={index + 1 === page}
                 state={states.get(index + 1)}
+                // An undrawn page shows none, so it needn't render again when one changes.
+                highlights={(index + 1 >= near[0] && index + 1 <= near[1] && byPage.get(index + 1)) || none}
+                shown={index + 1 >= near[0] && index + 1 <= near[1] ? shown : null}
                 onMark={onMark}
+                onPick={onPick}
               />
             ))}
           </div>

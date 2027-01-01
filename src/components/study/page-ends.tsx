@@ -13,7 +13,8 @@ type PageEndsProps = { page: number; state: MarkState | undefined; current: bool
 /** Right where reading a page finishes. */
 export function PageEnds({ page, state, current, onMark }: PageEndsProps) {
   return (
-    <div className="flex h-full items-center gap-1 text-sm">
+    // Left out of a selection that runs on to the next page.
+    <div className="flex h-full items-center gap-1 text-sm select-none">
       <span className="mr-auto text-muted tabular-nums">Page {page}</span>
       {choices.map((choice) => {
         const pressed = state === choice.state;
