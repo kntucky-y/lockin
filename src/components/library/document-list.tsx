@@ -40,8 +40,9 @@ function DocumentRow({ item, delay, targets, fallback, onRename, say }: RowProps
   // Runs before the row leaves the page. Focus moves only if it would be lost with it.
   useLayoutEffect(() => {
     const element = row.current;
+    const next = fallback.current;
     return () => {
-      if (element?.contains(document.activeElement)) fallback.current?.focus();
+      if (element?.contains(document.activeElement)) next?.focus();
     };
   }, [fallback]);
 
