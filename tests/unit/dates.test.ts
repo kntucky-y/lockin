@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { classNoteTitle, examLabel, localToday } from "@/lib/dates";
+import { classNoteTitle, countdown, examLabel, localToday } from "@/lib/dates";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -15,6 +15,16 @@ describe("localToday", () => {
   it("pads month and day", () => {
     expect(localToday(new Date(2027, 2, 5))).toBe("2027-03-05");
   });
+});
+
+it.each([
+  [null, "No exam"],
+  ["2027-03-16", "3 days"],
+  ["2027-03-14", "Tomorrow"],
+  ["2027-03-13", "Today"],
+  ["2027-03-12", "Exam over"],
+])("a cover with an exam on %s says %s", (examOn, words) => {
+  expect(countdown(examOn, "2027-03-13")).toBe(words);
 });
 
 describe("examLabel", () => {

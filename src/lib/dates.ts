@@ -1,6 +1,16 @@
+import { dayNumber } from "@/lib/streak";
+
 export function localToday(now: Date = new Date()): string {
   const two = (n: number) => String(n).padStart(2, "0");
   return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
+
+/** What fits on a notebook's cover. */
+export function countdown(examOn: string | null, today: string): string {
+  if (!examOn) return "No exam";
+  const days = dayNumber(examOn) - dayNumber(today);
+  if (days < 0) return "Exam over";
+  return days === 0 ? "Today" : days === 1 ? "Tomorrow" : `${days} days`;
 }
 
 export function examLabel(examOn: string | null, today: string): string {
