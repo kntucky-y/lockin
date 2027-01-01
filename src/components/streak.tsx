@@ -54,7 +54,7 @@ export function StreakCard({ days }: { days: string[] }) {
         {days.length === 0 ? (
           <div>
             <p className="text-[22px] leading-snug font-semibold">No streak yet</p>
-            <p className="max-w-[28ch] text-muted">Save a note or mark a page to start one.</p>
+            <p className="max-w-[28ch] text-balance text-muted">Save a note or mark a page to start one.</p>
           </div>
         ) : (
           // Blank until the date is known, and already the height it will be.
