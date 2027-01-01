@@ -17,7 +17,7 @@ export default async function Library({ searchParams }: PageProps<"/">) {
       <LibraryFrame>
         <div className="grid animate-rise justify-items-center gap-4 py-12 text-center">
           <h1 className="text-[28px] leading-tight font-semibold tracking-tight">Add your first subject</h1>
-          <p className="max-w-[34ch] text-muted">A subject holds the notes for one of your classes.</p>
+          <p className="max-w-[34ch] text-balance text-muted">A subject holds the notes for one of your classes.</p>
           <NewSubject variant="primary" />
         </div>
       </LibraryFrame>
