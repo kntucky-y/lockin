@@ -70,9 +70,11 @@ describe("saveNote", () => {
     const before = await row(first.id);
     expect(before).toMatchObject({ document_id: mine.document, term: "made-up word", meaning: "", color: "blue", page: 2, rects: first.rects, step: 0, due_on: null });
 
-    expect(await applyChange(a, save({ ...first, createdAt: "2028-01-01T00:00:00.000Z" }), "2027-01-01")).toBe("ok");
+    const next = { ...first, term: "other word", meaning: "explained", color: "pink" as const, page: 3, rects: [{ x: 0.5, y: 0.6, w: 0.1, h: 0.02 }] };
+    expect(await applyChange(a, save({ ...next, createdAt: "2028-01-01T00:00:00.000Z" }), "2027-01-01")).toBe("ok");
     const after = await row(first.id);
     expect((await stored(a)).notes).toHaveLength(2);
+    expect(after).toMatchObject({ document_id: mine.document, term: "other word", meaning: "explained", color: "pink", page: 3, rects: next.rects, due_on: "2027-01-01" });
     expect(after?.created_at).toEqual(before?.created_at);
     expect(after?.updated_at).not.toEqual(before?.updated_at);
   });
