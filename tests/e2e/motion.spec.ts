@@ -241,6 +241,16 @@ test("counts the profile's numbers up once, and reads only the final value", asy
   await expect(number.locator(".count-strip")).toHaveCSS("opacity", "0");
 });
 
+test("takes a message away even with animations turned off", async ({ page }) => {
+  await seed(page, "unstyled");
+  // As a user style or a tool might, so no animation ever ends.
+  await page.addStyleTag({ content: "*, ::before, ::after { animation: none !important }" });
+  await choose(page, "Options for Alpha", "Move to Second");
+  const message = page.getByRole("status").getByText("Moved to Second");
+  await expect(message).toBeVisible();
+  await expect(message).toHaveCount(0, { timeout: 10_000 });
+});
+
 test("ends the screen transition within 300 ms, the old screen gone before the new one shows", async ({ page }) => {
   await seed(page, "timing", [0]);
   const fetched = page.waitForResponse((response) => {

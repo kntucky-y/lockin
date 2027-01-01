@@ -28,15 +28,18 @@ export function Toast({ message, action, onClose }: ToastProps) {
   const [last, setLast] = useState(message);
   if (message && message !== last) setLast(message);
   const text = message ?? last;
+  // A timer, not animationend: a user style or a tool can stop that from ever firing.
+  useEffect(() => {
+    if (message) return;
+    const timeout = window.setTimeout(() => setLast(null), 150);
+    return () => window.clearTimeout(timeout);
+  }, [message]);
 
   // The live region stays mounted, since screen readers can miss one that arrives with its text.
   return (
     <div role="status" className="fixed inset-x-4 bottom-6 z-50 flex justify-center">
       {text && (
         <div
-          onAnimationEnd={() => {
-            if (!message) setLast(null);
-          }}
           className={cn(
             message ? "animate-toast-in" : "pointer-events-none animate-toast-out",
             "flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-card bg-text py-1 pr-1.5 pl-4 text-surface",
