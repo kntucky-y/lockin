@@ -14,7 +14,8 @@ import { useAutosave } from "@/lib/use-autosave";
 const WAIT_MS = 10_000;
 const FAILED = "Couldn't sign out. Your changes are still here. Check your connection and try again.";
 
-export function SignOut({ owner, className }: { owner: string; className?: string }) {
+/** Without an owner, as on a page that didn't load, whoever is signed in is signed out. */
+export function SignOut({ owner, className }: { owner?: string; className?: string }) {
   const { outbox } = useAutosave();
   const [busy, setBusy] = useState(false);
   // The queued changes the dialog says would be deleted.
@@ -92,7 +93,7 @@ export function SignOut({ owner, className }: { owner: string; className?: strin
   const one = unsaved === 1;
   return (
     <form ref={form} action={signOut} onSubmit={submit} className={className}>
-      <input type="hidden" name="owner" value={owner} />
+      <input type="hidden" name="owner" value={owner ?? ""} />
       <SubmitButton variant="plain" busy={busy && !open}>
         <LogOut {...icon} />
         Sign out
