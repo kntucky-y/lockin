@@ -56,9 +56,11 @@ const label = (max: number, what: string) =>
     .max(max, `Keep the ${what} to ${max} characters or fewer.`)
     .refine(storable, `The ${what} has a character that can't be saved. Type it again.`);
 
+const part = (max: number) => z.int("Pick a colour.").min(0, "Pick a colour.").max(max, "Pick a colour.");
+
 const subject = {
   name: label(60, "name"),
-  color: z.enum(["yellow", "blue", "pink"], "Pick a colour."),
+  color: z.object({ hue: part(359), strength: part(100) }, "Pick a colour."),
   // Postgres has no year 0.
   examOn: z.iso
     .date("Use a real date, or leave it empty.")

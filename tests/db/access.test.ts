@@ -29,7 +29,7 @@ test("the app role can't skip row security", async () => {
   expect(role).toEqual([{ rolbypassrls: false, rolsuper: false }]);
 });
 
-test("the app role has nothing beyond the four tables", async () => {
+test("the app role has nothing beyond its own tables", async () => {
   const [rights] = await run(
     a,
     (sql) => sql`
@@ -39,7 +39,8 @@ test("the app role has nothing beyond the four tables", async () => {
         has_table_privilege('public.subjects', 'truncate')
           or has_table_privilege('public.documents', 'truncate')
           or has_table_privilege('public.notes', 'truncate')
-          or has_table_privilege('public.page_marks', 'truncate') as truncate,
+          or has_table_privilege('public.page_marks', 'truncate')
+          or has_table_privilege('public.study_days', 'truncate') as truncate,
         has_schema_privilege('public', 'create') as create_in_public,
         has_database_privilege(current_database(), 'create') as create_in_database,
         coalesce((select has_schema_privilege(oid, 'usage, create') from pg_namespace where nspname = 'neon_auth'), false) as neon_auth`,
@@ -60,7 +61,7 @@ test("without an owner nothing is visible", async () => {
   await expect(
     sql.transaction([
       sql`select set_config('app.user_id', '', true)`,
-      sql`insert into subjects (owner, name, color) values ('', 'x', 'blue')`,
+      sql`insert into subjects (owner, name, hue, strength) values ('', 'x', 247, 30)`,
     ]),
   ).rejects.toMatchObject({ code: "42501" });
 });
@@ -70,7 +71,7 @@ test("the table itself refuses an empty owner", async () => {
   const sql = neon(process.env.DATABASE_URL_OWNER ?? "");
   await expect(
     // The division always fails, so a row that gets past the check is still rolled back.
-    sql.transaction([sql`insert into subjects (owner, name, color) values ('', 'x', 'blue')`, sql`select 1 / 0`]),
+    sql.transaction([sql`insert into subjects (owner, name, hue, strength) values ('', 'x', 247, 30)`, sql`select 1 / 0`]),
   ).rejects.toMatchObject({ code: "23514" });
 });
 
@@ -100,7 +101,7 @@ describe("a row can't claim another owner", () => {
   });
 
   test.each<[string, (sql: Sql) => ReturnType<Sql>]>([
-    ["subjects", (sql) => sql`insert into subjects (owner, name, color) values (${b}, 'x', 'blue')`],
+    ["subjects", (sql) => sql`insert into subjects (owner, name, hue, strength) values (${b}, 'x', 247, 30)`],
     ["documents", (sql) => sql`insert into documents (owner, subject_id, title) values (${b}, ${theirs.subject}, 'x')`],
     ["notes", (sql) => sql`insert into notes (id, owner, document_id, term, color) values (${randomUUID()}, ${b}, ${theirs.document}, 'x', 'pink')`],
     ["page_marks", (sql) => sql`insert into page_marks (owner, document_id, page, state) values (${b}, ${theirs.document}, 2, 'got_it')`],
@@ -175,7 +176,10 @@ test("the database holds the spec's limits", async () => {
   const bad: Array<(sql: Sql) => ReturnType<Sql>> = [
     (sql) => sql`update subjects set name = '' where id = ${ids.subject}`,
     (sql) => sql`update subjects set name = ${"x".repeat(61)} where id = ${ids.subject}`,
-    (sql) => sql`update subjects set color = 'green' where id = ${ids.subject}`,
+    (sql) => sql`update subjects set hue = -1 where id = ${ids.subject}`,
+    (sql) => sql`update subjects set hue = 360 where id = ${ids.subject}`,
+    (sql) => sql`update subjects set strength = -1 where id = ${ids.subject}`,
+    (sql) => sql`update subjects set strength = 101 where id = ${ids.subject}`,
     (sql) => sql`update documents set title = ${"x".repeat(121)} where id = ${ids.document}`,
     (sql) => sql`update documents set last_page = 0 where id = ${ids.document}`,
     (sql) => sql`update documents set file_path = ${`${b}/${ids.document}.pdf`}, page_count = 3, file_size = 100 where id = ${ids.document}`,
@@ -195,4 +199,30 @@ test("the database holds the spec's limits", async () => {
   ];
   for (const query of bad) await expect(run(a, query)).rejects.toMatchObject({ code: "23514" });
   await run(a, rects(Array(50).fill(box)));
+});
+
+describe("study days", () => {
+  const add = (sql: Sql, owner: string) => sql`insert into study_days (owner, day) values (${owner}, '2027-01-01') returning day`;
+  // The app can't delete them, so the owner's connection cleans up.
+  afterEach(async () => {
+    await neon(process.env.DATABASE_URL_OWNER ?? "")`delete from study_days where owner in (${a}, ${b})`;
+  });
+
+  test("one owner can't read or add another's", async () => {
+    await run(a, (sql) => add(sql, a));
+    const [theirs] = await run(b, (sql) => sql`select day from study_days`);
+    expect(theirs).toEqual([]);
+    await expect(run(b, (sql) => add(sql, a))).rejects.toThrow(/row-level security/);
+    await expect(run("", (sql) => add(sql, ""))).rejects.toThrow();
+    const [mine] = await run(a, (sql) => sql`select owner from study_days`);
+    expect(mine).toEqual([{ owner: a }]);
+  });
+
+  test.each<[string, (sql: Sql) => ReturnType<Sql>]>([
+    ["update", (sql) => sql`update study_days set day = '2027-01-02'`],
+    ["delete", (sql) => sql`delete from study_days`],
+  ])("the app can't %s them", async (_, query) => {
+    await run(a, (sql) => add(sql, a));
+    await expect(run(a, query)).rejects.toThrow(/permission denied/);
+  });
 });

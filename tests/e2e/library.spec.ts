@@ -54,7 +54,6 @@ test("keeps subjects and class notes", async ({ page }) => {
   await choose(page, "Options for Operating systems", "Edit subject");
   await expect(dialog(page).getByLabel("Name")).toHaveValue("Operating systems");
   await dialog(page).getByLabel("Name").fill("Systems");
-  await dialog(page).getByRole("radio", { name: "Pink" }).check();
   await dialog(page).getByLabel("Exam date").fill("2099-03-05");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(heading(page, "Systems")).toBeVisible();
@@ -82,9 +81,6 @@ test("keeps subjects and class notes", async ({ page }) => {
   await expect(heading(page, "Systems")).toBeVisible();
   await expect(page.getByText(/5 March$/)).toBeVisible();
   await expect(subjects(page).getByRole("link", { name: "Systems" })).toHaveAttribute("aria-current", "page");
-  await choose(page, "Options for Systems", "Edit subject");
-  await expect(dialog(page).getByRole("radio", { name: "Pink" })).toBeChecked();
-  await dialog(page).getByRole("button", { name: "Cancel" }).click();
   await subjects(page).getByRole("link", { name: "History" }).click();
   await expect(documents(page).getByRole("link", { name: "Scheduling lecture" })).toBeVisible();
 });
@@ -122,11 +118,11 @@ test("creates one thing for a double click or a double submit", async ({ page })
 test("shows nothing of another person's subject", async ({ page }) => {
   const db = sql();
   const other = `test-stranger-${crypto.randomUUID()}`;
-  const [theirs] = await db`insert into subjects (owner, name, color) values (${other}, 'Their subject', 'pink') returning id`;
+  const [theirs] = await db`insert into subjects (owner, name, hue, strength) values (${other}, 'Their subject', 12, 34) returning id`;
   try {
     await db`insert into documents (owner, subject_id, title) values (${other}, ${theirs!.id}, 'Their lecture')`;
     const { userId } = await signInAs(page, "stranger");
-    await db`insert into subjects (owner, name, color) values (${userId}, 'My subject', 'blue')`;
+    await db`insert into subjects (owner, name, hue, strength) values (${userId}, 'My subject', 247, 30)`;
 
     for (const s of [String(theirs!.id), "not-an-id", `${theirs!.id}&s=${theirs!.id}`]) {
       await page.goto(`/?s=${s}`);
@@ -279,8 +275,8 @@ test("reports a save that failed after its dialog was closed", async ({ page }) 
 test("moves two documents at once, and leaves focus where it is", async ({ page }) => {
   const { userId } = await signInAs(page, "moves");
   const db = sql();
-  const [from] = await db`insert into subjects (owner, name, color) values (${userId}, 'From', 'blue') returning id`;
-  await db`insert into subjects (owner, name, color, created_at) values (${userId}, 'To', 'pink', now() + interval '1 second')`;
+  const [from] = await db`insert into subjects (owner, name, hue, strength) values (${userId}, 'From', 247, 30) returning id`;
+  await db`insert into subjects (owner, name, hue, strength, created_at) values (${userId}, 'To', 12, 34, now() + interval '1 second')`;
   for (const [index, title] of ["Alpha", "Beta", "Gamma"].entries()) {
     await db`insert into documents (owner, subject_id, title, created_at) values (${userId}, ${from!.id}, ${title}, now() + ${index} * interval '1 second')`;
   }
@@ -322,8 +318,8 @@ test("keeps the moved message on a phone screen", async ({ page }) => {
   const { userId } = await signInAs(page, "longname");
   const db = sql();
   const long = "x".repeat(60);
-  const [from] = await db`insert into subjects (owner, name, color) values (${userId}, 'From', 'blue') returning id`;
-  await db`insert into subjects (owner, name, color, created_at) values (${userId}, ${long}, 'pink', now() + interval '1 second')`;
+  const [from] = await db`insert into subjects (owner, name, hue, strength) values (${userId}, 'From', 247, 30) returning id`;
+  await db`insert into subjects (owner, name, hue, strength, created_at) values (${userId}, ${long}, 12, 34, now() + interval '1 second')`;
   await db`insert into documents (owner, subject_id, title) values (${userId}, ${from!.id}, 'Alpha')`;
   await page.goto("/");
   await choose(page, "Options for Alpha", `Move to ${long}`);
@@ -337,7 +333,7 @@ test("keeps the moved message on a phone screen", async ({ page }) => {
 test("loads in the shape of what arrives", async ({ page, browser }) => {
   const { userId } = await signInAs(page, "waiting");
   const db = sql();
-  const [subject] = await db`insert into subjects (owner, name, color) values (${userId}, 'Made-up', 'blue') returning id`;
+  const [subject] = await db`insert into subjects (owner, name, hue, strength) values (${userId}, 'Made-up', 247, 30) returning id`;
   for (const title of ["Alpha", "Beta", "Gamma"]) {
     await db`insert into documents (owner, subject_id, title) values (${userId}, ${subject!.id}, ${title})`;
   }

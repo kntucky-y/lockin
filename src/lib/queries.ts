@@ -8,7 +8,8 @@ const color = z.enum(["yellow", "blue", "pink"]);
 // The same form the browser sends back.
 const instant = z.date().transform((date) => date.toISOString());
 
-const subject = z.object({ id: z.string(), name: z.string(), color, examOn: z.string().nullable() });
+const subjectColor = z.object({ hue: z.number(), strength: z.number() });
+const subject = z.object({ id: z.string(), name: z.string(), color: subjectColor, examOn: z.string().nullable() });
 const doc = z.object({
   id: z.string(),
   subjectId: z.string(),
@@ -40,7 +41,7 @@ const isId = (value: string) => z.guid().safeParse(value).success;
 
 export async function listSubjects(owner: string): Promise<Subject[]> {
   const [rows] = await asOwner(owner, (sql) => [
-    sql`select id, name, color, exam_on::text as "examOn" from subjects order by created_at, id`,
+    sql`select id, name, json_build_object('hue', hue, 'strength', strength) as color, exam_on::text as "examOn" from subjects order by created_at, id`,
   ]);
   return z.array(subject).parse(rows);
 }
@@ -80,7 +81,7 @@ export async function getStudy(owner: string, documentId: string): Promise<Study
         file_size as "fileSize", ready, last_page as "lastPage", created_at as "createdAt"
       from documents where id = ${documentId}`,
     sql`
-      select s.id, s.name, s.color, s.exam_on::text as "examOn"
+      select s.id, s.name, json_build_object('hue', s.hue, 'strength', s.strength) as color, s.exam_on::text as "examOn"
       from subjects s join documents d on d.subject_id = s.id
       where d.id = ${documentId}`,
     sql`

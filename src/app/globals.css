@@ -2,7 +2,8 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
+:root,
+.light {
   color-scheme: light;
   --bg: #eff0ee;
   --surface: #ffffff;
@@ -24,6 +25,10 @@
 
   --shadow: rgb(27 29 28 / 0.12);
   --scrim: rgb(20 23 22 / 0.65);
+
+  /* Subject colours: the person picks hue and strength, the theme fixes the rest. */
+  --tint-l: 0.88;
+  --tint-c: 0.095;
 }
 
 .dark {
@@ -42,6 +47,8 @@
   --note-pink: #5e3a40;
   /* Shadows vanish on charcoal, so borders carry the depth. */
   --shadow: transparent;
+  --tint-l: 0.42;
+  --tint-c: 0.065;
 }
 
 @theme {
@@ -148,6 +155,10 @@
 
 /* One dialog shell: a centered card on wide screens and a bottom sheet on phones. */
 @layer components {
+  .subject-tint {
+    background: oklch(var(--tint-l) calc(0.005 + var(--tint-c) * var(--strength) / 100) var(--hue));
+  }
+
   .dialog {
     --dialog-from: translateY(14px) scale(0.98);
     margin: auto;

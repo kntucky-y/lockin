@@ -19,7 +19,7 @@ test("saves only for the signed-in owner, from the app's own origin", async ({ p
   const { userId } = await signInAs(page, "saver");
   const sql = neon(process.env.DATABASE_URL_OWNER ?? "");
   const [subject, document] = [randomUUID(), randomUUID()];
-  await sql`insert into subjects (id, owner, name, color) values (${subject}, ${userId}, 'Made-up subject', 'blue')`;
+  await sql`insert into subjects (id, owner, name, hue, strength) values (${subject}, ${userId}, 'Made-up subject', 247, 30)`;
   await sql`insert into documents (id, owner, subject_id, title) values (${document}, ${userId}, ${subject}, 'Made-up lecture')`;
   const marks = () => sql`select page from page_marks where document_id = ${document}`;
   const post = (owner: string, origin: string) =>

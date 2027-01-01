@@ -4,24 +4,14 @@ import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { createSubject, updateSubject } from "@/actions/subjects";
+import { SubjectDot } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { Menu } from "@/components/ui/menu";
-import { cn } from "@/lib/cn";
 import { examLabel, localToday } from "@/lib/dates";
-import type { Color, Subject } from "@/lib/types";
-
-const colors: { value: Color; name: string; dot: string }[] = [
-  { value: "yellow", name: "Yellow", dot: "bg-note-yellow" },
-  { value: "blue", name: "Blue", dot: "bg-note-blue" },
-  { value: "pink", name: "Pink", dot: "bg-note-pink" },
-];
-
-function Dot({ color }: { color: Color }) {
-  const dot = colors.find((c) => c.value === color)?.dot;
-  return <span aria-hidden="true" className={cn("size-3 shrink-0 rounded-sm ring-1 ring-text/30 ring-inset", dot)} />;
-}
+import { freshHue } from "@/lib/hue";
+import type { Subject } from "@/lib/types";
 
 // The old subject stays on screen while the next one loads, so the link says it heard.
 function Pending() {
@@ -29,32 +19,16 @@ function Pending() {
   return pending && <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />;
 }
 
-function SubjectFields({ subject, errors }: { subject?: Subject; errors: Partial<Record<string, string>> }) {
+type FieldsProps = { subject?: Subject; used?: number[]; errors: Partial<Record<string, string>> };
+
+function SubjectFields({ subject, used = [], errors }: FieldsProps) {
+  const color = subject?.color ?? { hue: freshHue(used), strength: 50 };
   return (
     <>
       <TextField label="Name" name="name" defaultValue={subject?.name} error={errors.name} autoComplete="off" />
-      <fieldset className="grid gap-1">
-        <legend className="mb-1 font-medium">Colour</legend>
-        <div className="grid grid-cols-3 gap-2">
-          {colors.map(({ value, name }) => (
-            <label
-              key={value}
-              className="relative flex min-h-11 items-center justify-center gap-2 rounded-control border border-border has-checked:border-text has-checked:bg-accent has-checked:font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-text"
-            >
-              <input
-                type="radio"
-                name="color"
-                value={value}
-                defaultChecked={value === (subject?.color ?? "blue")}
-                className="absolute inset-0 cursor-pointer opacity-0"
-              />
-              <Dot color={value} />
-              {name}
-            </label>
-          ))}
-        </div>
-        {errors.color && <p className="text-sm text-danger">{errors.color}</p>}
-      </fieldset>
+      <input type="hidden" name="hue" value={color.hue} />
+      <input type="hidden" name="strength" value={color.strength} />
+      {errors.color && <p className="text-sm text-danger">{errors.color}</p>}
       <TextField label="Exam date" name="examOn" type="date" defaultValue={subject?.examOn ?? ""} hint="Leave it empty if there is none yet." error={errors.examOn} />
     </>
   );
@@ -62,11 +36,11 @@ function SubjectFields({ subject, errors }: { subject?: Subject; errors: Partial
 
 const read = (form: FormData) => ({
   name: String(form.get("name")),
-  color: String(form.get("color")) as Color,
+  color: { hue: Number(form.get("hue")), strength: Number(form.get("strength")) },
   examOn: String(form.get("examOn")) || null,
 });
 
-export function NewSubject({ variant }: { variant: "primary" | "plain" }) {
+export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "plain"; subjects?: Subject[] }) {
   const dialog = useFormDialog();
   const router = useRouter();
   return (
@@ -83,7 +57,7 @@ export function NewSubject({ variant }: { variant: "primary" | "plain" }) {
           if ("id" in result) router.push(`/?s=${result.id}`);
         }}
       >
-        {(errors) => <SubjectFields errors={errors} />}
+        {(errors) => <SubjectFields used={subjects.map((subject) => subject.color.hue)} errors={errors} />}
       </FormDialog>
     </>
   );
@@ -106,12 +80,12 @@ export function SubjectList({ subjects, selected }: { subjects: Subject[]; selec
           aria-current={subject.id === selected ? "page" : undefined}
           className="flex min-h-11 max-w-60 shrink-0 items-center gap-2 rounded-control px-3 py-1.5 transition-colors duration-200 hover:bg-text/7 aria-[current]:bg-accent aria-[current]:font-medium min-[900px]:min-h-9 min-[900px]:max-w-none"
         >
-          <Dot color={subject.color} />
+          <SubjectDot color={subject.color} />
           <span className="truncate">{subject.name}</span>
           <Pending />
         </Link>
       ))}
-      <NewSubject variant="plain" />
+      <NewSubject variant="plain" subjects={subjects} />
     </nav>
   );
 }
