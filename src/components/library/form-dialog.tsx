@@ -24,25 +24,20 @@ type FormProps<T extends ActionResult> = {
   children: (errors: Partial<Record<string, string>>) => ReactNode;
 };
 
+// One Session for each opening, so a save still on its way belongs to the form that sent it.
 export function FormDialog<T extends ActionResult>({ dialog, ...props }: FormProps<T> & { dialog: ReturnType<typeof useFormDialog> }) {
-  const titleId = useId();
-  return (
-    <Dialog open={dialog.open} titleId={titleId} onClose={dialog.hide}>
-      <Form key={dialog.key} {...props} titleId={titleId} open={dialog.open} close={dialog.hide} />
-    </Dialog>
-  );
+  return <Session key={dialog.key} {...props} dialog={dialog} />;
 }
 
-function Form<T extends ActionResult>({
+function Session<T extends ActionResult>({
+  dialog,
   title,
-  titleId,
   submitLabel,
-  open,
-  close,
   action,
   onSaved,
   children,
-}: FormProps<T> & { titleId: string; open: boolean; close: () => void }) {
+}: FormProps<T> & { dialog: ReturnType<typeof useFormDialog> }) {
+  const titleId = useId();
   const { busy, save } = useSave();
   const [result, setResult] = useState<ActionResult>({ ok: true });
   const form = useRef<HTMLFormElement>(null);
@@ -52,42 +47,44 @@ function Form<T extends ActionResult>({
   }, [result]);
 
   return (
-    // onSubmit rather than action, so React doesn't clear what was typed when the server says no.
-    <form
-      ref={form}
-      className="grid gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        // A dialog on its way out still takes Enter.
-        if (!open) return;
-        const typed = new FormData(event.currentTarget);
-        save(
-          () => action(typed),
-          (next) => {
-            if (!next.ok) return setResult(next);
-            close();
-            onSaved?.(next);
-          },
-        );
-      }}
-    >
-      <h2 id={titleId} className="text-[22px] leading-snug font-semibold">
-        {title}
-      </h2>
-      {children(result.fields ?? {})}
-      {result.message && (
-        <p role="alert" className="text-danger">
-          {result.message}
-        </p>
-      )}
-      <div className="flex justify-end gap-2">
-        <Button variant="plain" onClick={close}>
-          Cancel
-        </Button>
-        <Button type="submit" busy={busy}>
-          {submitLabel}
-        </Button>
-      </div>
-    </form>
+    <Dialog open={dialog.open} titleId={titleId} busy={busy} onClose={dialog.hide}>
+      {/* onSubmit rather than action, so React doesn't clear what was typed when the server says no. */}
+      <form
+        ref={form}
+        className="grid gap-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          // A dialog on its way out still takes Enter.
+          if (!dialog.open) return;
+          const typed = new FormData(event.currentTarget);
+          save(
+            () => action(typed),
+            (next) => {
+              if (!next.ok) return setResult(next);
+              dialog.hide();
+              onSaved?.(next);
+            },
+          );
+        }}
+      >
+        <h2 id={titleId} className="text-[22px] leading-snug font-semibold">
+          {title}
+        </h2>
+        {children(result.fields ?? {})}
+        {result.message && (
+          <p role="alert" className="text-danger">
+            {result.message}
+          </p>
+        )}
+        <div className="flex justify-end gap-2">
+          <Button variant="plain" onClick={dialog.hide} disabled={busy}>
+            Cancel
+          </Button>
+          <Button type="submit" busy={busy}>
+            {submitLabel}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
   );
 }

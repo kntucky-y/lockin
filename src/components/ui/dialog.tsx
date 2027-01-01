@@ -5,6 +5,8 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 interface DialogProps {
   open: boolean;
   titleId: string;
+  /** Escape and the backdrop do nothing meanwhile. */
+  busy?: boolean;
   onClose(): void;
   onClosed?(): void;
   children: ReactNode;
@@ -13,7 +15,7 @@ interface DialogProps {
 const exitFallback = 400;
 
 // A native modal dialog that animates out before it closes, then returns focus to its opener.
-export function Dialog({ open, titleId, onClose, onClosed, children }: DialogProps) {
+export function Dialog({ open, titleId, busy = false, onClose, onClosed, children }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const pressStartedOnBackdrop = useRef(false);
@@ -65,7 +67,7 @@ export function Dialog({ open, titleId, onClose, onClosed, children }: DialogPro
       aria-labelledby={titleId}
       onCancel={event => {
         event.preventDefault();
-        onClose();
+        if (!busy) onClose();
       }}
       // A browser can still force-close on a repeated Escape, so state follows the element.
       onClose={event => {
@@ -78,7 +80,7 @@ export function Dialog({ open, titleId, onClose, onClosed, children }: DialogPro
         pressStartedOnBackdrop.current = event.target === event.currentTarget;
       }}
       onClick={event => {
-        if (pressStartedOnBackdrop.current && event.target === event.currentTarget) onClose();
+        if (!busy && pressStartedOnBackdrop.current && event.target === event.currentTarget) onClose();
       }}
     >
       {children}
