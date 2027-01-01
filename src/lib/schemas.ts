@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_FILE_BYTES, MAX_MEANING, MAX_RECTS, MAX_TERM } from "@/lib/limits";
+import { MAX_FILE_BYTES, MAX_MEANING, MAX_QUERY, MAX_RECTS, MAX_TERM } from "@/lib/limits";
 import type { MarkState, Note } from "@/lib/types";
 
 export type NoteInput = Omit<Note, "step" | "dueOn">;
@@ -82,3 +82,5 @@ export const uploadSchema = z.object({
   pageCount: z.int().min(1).max(5000, "This PDF has more than 5,000 pages. Try splitting it."),
   fileSize: z.int().min(1).max(MAX_FILE_BYTES),
 });
+
+export const querySchema = z.string().trim().min(1).max(MAX_QUERY).refine(storable);
