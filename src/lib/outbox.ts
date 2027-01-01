@@ -261,6 +261,12 @@ export function createOutbox({
         .map((entry) => entry.change);
     },
     flush: drain,
+    // Each entry's own key, so a later change to the same note is never taken for one already seen.
+    keys: () => entries().map((entry) => entry.key),
+    drop(keys: string[]) {
+      for (const key of keys) remove(key);
+      report();
+    },
     held: () => unstored(storage, memory),
     // Only these, so a change refused since they were read stays on screen.
     dismiss(changes: Change[]) {

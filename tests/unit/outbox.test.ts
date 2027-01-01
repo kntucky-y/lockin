@@ -284,6 +284,16 @@ describe("createOutbox", () => {
     expect(t.outbox.held()).toBe(false);
   });
 
+  it("drops only the entries whose keys it is given", () => {
+    const t = setup("a", "signed-out");
+    t.outbox.push(save("n1", "agreed"), 600);
+    const agreed = t.outbox.keys();
+    t.outbox.push(save("n2", "added later"), 600);
+    t.outbox.drop(agreed);
+    expect(terms(t.outbox.pending())).toEqual(["added later"]);
+    expect(t.outbox.keys()).toHaveLength(1);
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });
