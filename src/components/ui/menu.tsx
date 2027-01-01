@@ -5,7 +5,7 @@ import { useId, useRef, useState } from "react";
 type MenuProps = { label: string; items: { id: string; label: string; onSelect: () => void }[] };
 
 // A popover gives the top layer, Escape and closing on an outside click. The keys are the menu pattern's.
-// shortcut: placed by CSS anchor positioning, which Safari has from 26. Older ones show it away from its button.
+// shortcut: placed by CSS anchor positioning, which Safari has from 26. Older ones keep the centred popover.
 export function Menu({ label, items }: MenuProps) {
   const id = useId();
   const anchor = `--menu-${id.replace(/\W/g, "")}`;
@@ -72,7 +72,7 @@ export function Menu({ label, items }: MenuProps) {
             close();
           } else if (event.key === "Tab") close();
         }}
-        className="inset-auto m-0 max-h-[60dvh] max-w-[min(280px,calc(100vw-32px))] min-w-44 overflow-y-auto rounded-card border border-border bg-surface p-1 text-text shadow-lift [position-area:bottom_span-left] [position-try-fallbacks:flip-block]"
+        className="max-h-[60dvh] max-w-[min(280px,calc(100vw-32px))] min-w-44 overflow-y-auto rounded-card border border-border bg-surface p-1 text-text shadow-lift [position-area:bottom_span-left] [position-try-fallbacks:flip-block] supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0"
       >
         {items.map((item) => (
           <button
