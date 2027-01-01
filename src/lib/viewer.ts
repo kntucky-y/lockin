@@ -1,0 +1,33 @@
+import "server-only";
+import { redirect, unstable_rethrow } from "next/navigation";
+import { isAllowed } from "@/lib/allowed";
+import { auth } from "@/lib/auth";
+import { env } from "@/lib/env";
+
+export type Viewer = { id: string };
+
+// The string is where to send someone who may not come in.
+async function check(): Promise<Viewer | string> {
+  try {
+    // The cached cookie would outlive a sign-out by 5 minutes. A refresh sets cookies, which a page can't do.
+    const { data, error } = await auth.getSession({ query: { disableCookieCache: "true", disableRefresh: "true" } });
+    if (error) return "/sign-in?problem=google";
+    if (!data?.user) return "/sign-in";
+    return isAllowed(data.user, env.allowedEmails()) ? { id: data.user.id } : "/private";
+  } catch (error) {
+    // Next signals "render this per request" by throwing.
+    unstable_rethrow(error);
+    return "/sign-in?problem=google";
+  }
+}
+
+export async function requireViewer(): Promise<Viewer> {
+  const result = await check();
+  if (typeof result === "string") redirect(result);
+  return result;
+}
+
+export async function getViewer(): Promise<Viewer | null> {
+  const result = await check();
+  return typeof result === "string" ? null : result;
+}

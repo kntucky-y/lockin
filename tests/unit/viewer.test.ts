@@ -1,0 +1,45 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getViewer, requireViewer } from "@/lib/viewer";
+
+const getSession = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/auth", () => ({ auth: { getSession } }));
+vi.mock("next/navigation", () => ({
+  redirect: (to: string) => {
+    throw new Error(`redirect ${to}`);
+  },
+  unstable_rethrow: () => {},
+}));
+
+const user = { id: "user-1", email: "kent@example.test", emailVerified: true };
+const session = (patch: Partial<typeof user> = {}) => ({ data: { user: { ...user, ...patch }, session: {} }, error: null });
+
+beforeEach(() => {
+  vi.stubEnv("ALLOWED_EMAILS", "kent@example.test");
+  getSession.mockReset();
+});
+
+describe("viewer", () => {
+  it("gives a listed, verified person their id and nothing else", async () => {
+    getSession.mockResolvedValue(session());
+    expect(await getViewer()).toEqual({ id: "user-1" });
+    expect(await requireViewer()).toEqual({ id: "user-1" });
+  });
+
+  it("asks the auth service itself, not the cached cookie", async () => {
+    getSession.mockResolvedValue(session());
+    await getViewer();
+    expect(getSession).toHaveBeenCalledWith({ query: { disableCookieCache: "true", disableRefresh: "true" } });
+  });
+
+  it.each([
+    ["nobody is signed in", () => getSession.mockResolvedValue({ data: null, error: null }), "/sign-in"],
+    ["the address isn't listed", () => getSession.mockResolvedValue(session({ email: "stranger@example.test" })), "/private"],
+    ["the address isn't verified", () => getSession.mockResolvedValue(session({ emailVerified: false })), "/private"],
+    ["the service answers an error", () => getSession.mockResolvedValue({ data: session().data, error: { status: 502 } }), "/sign-in?problem=google"],
+    ["reading the session throws", () => getSession.mockRejectedValue(new Error("internal detail")), "/sign-in?problem=google"],
+  ])("lets nobody in when %s", async (_, arrange, to) => {
+    arrange();
+    expect(await getViewer()).toBeNull();
+    await expect(requireViewer()).rejects.toThrow(`redirect ${to}`);
+  });
+});
