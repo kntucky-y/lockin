@@ -94,7 +94,8 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
   const newNote = useRef<HTMLButtonElement>(null);
   const [opened] = useState(() => new Set(documents.map((item) => item.id)));
   const [toast, setToast] = useState({ message: null as string | null, key: 0 });
-  const say = (message: string | undefined) => setToast(({ key }) => ({ message: message ?? null, key: key + 1 }));
+  // A new key only for a new message, so a closing one stays to fade out.
+  const say = (message: string | undefined) => setToast(({ key }) => ({ message: message ?? null, key: message ? key + 1 : key }));
 
   const list = useRef<HTMLUListElement>(null);
   const tops = useRef(new Map<HTMLElement, number>());

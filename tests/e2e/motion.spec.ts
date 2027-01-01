@@ -158,3 +158,19 @@ test("brings a menu in, and fades it away", async ({ page }) => {
   await expect(menu).toHaveCSS("transition-duration", "0.15s");
   await expect(menu).toBeHidden();
 });
+
+test("brings a message in, and fades it away", async ({ page }) => {
+  await seed(page, "telling");
+  // The exit is over too fast to catch by looking.
+  await page.evaluate(() => {
+    const names: string[] = [];
+    document.addEventListener("animationstart", (event) => names.push(event.animationName));
+    Object.assign(window, { names });
+  });
+  await choose(page, "Options for Alpha", "Move to Second");
+  const message = page.getByRole("status").getByText("Moved to Second");
+  await expect(message).toBeVisible();
+  await expect(message).toHaveCount(0, { timeout: 10_000 });
+  const played = await page.evaluate(() => (window as unknown as { names: string[] }).names.filter((name) => name.startsWith("toast")));
+  expect(played).toEqual(["toast-in", "toast-out"]);
+});
