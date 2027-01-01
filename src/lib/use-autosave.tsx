@@ -113,18 +113,19 @@ export function AutosaveProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  // Pages Next kept, or read while a change was still on its way, don't have it. So the next screen asks again.
+  // Pages Next kept, or read while a change was still on its way, don't have it. So the next screen asks again,
+  // once it is saved: with no connection, asking would swap the app for the browser's offline page.
   const router = useRouter();
   const pathname = usePathname();
-  const changed = useRef(false);
+  const wroteOn = useRef<string | null>(null);
   useEffect(() => {
-    if (!changed.current) return;
-    changed.current = false;
-    void current.current?.outbox.flush().then(() => router.refresh());
-  }, [pathname, router]);
+    if (wroteOn.current === null || wroteOn.current === pathname || status.kind !== "saved" || !navigator.onLine) return;
+    wroteOn.current = null;
+    router.refresh();
+  }, [pathname, status, router]);
 
   const push = useCallback((owner: string, change: Change, delayMs?: number) => {
-    changed.current = true;
+    wroteOn.current = window.location.pathname;
     // A delayed save can run after the tab has moved to someone else, or after this screen has gone.
     if (current.current?.owner === owner) current.current.outbox.push(change, delayMs);
     else queueFor({ userId: owner, storage: storage(), memory: keptFor(owner) }, change);

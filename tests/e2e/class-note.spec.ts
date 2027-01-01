@@ -123,6 +123,34 @@ test("shows what was written after going back and forward", async ({ page }) => 
   await expect(page.getByText("1 keyword", { exact: true })).toBeVisible();
 });
 
+test("stays in the app when going back with no connection", async ({ page, context }) => {
+  await setup(page, "offlineback");
+  await page.getByRole("link", { name: /^Alpha/ }).click();
+  await expect(keyword(page)).toBeFocused();
+  await context.setOffline(true);
+  await add(page, "Dispatcher");
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "First" })).toBeVisible();
+  await expect(header(page).getByText("Not saved yet. Retrying")).toBeVisible();
+  // Long enough for a request that fails to have taken the page away.
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("heading", { level: 1, name: "First" })).toBeVisible();
+  await context.setOffline(false);
+  await savedNow(page);
+  await expect(page.getByText("1 keyword, 1 to explain")).toBeVisible();
+
+  // The same when everything was saved before the connection went.
+  await page.goForward();
+  await meaning(page, "Dispatcher").fill("Gives the CPU to a process");
+  await savedNow(page);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("lockin:")).length)).toBe(0);
+  await context.setOffline(true);
+  await page.goBack();
+  await expect(page.getByRole("heading", { level: 1, name: "First" })).toBeVisible();
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole("heading", { level: 1, name: "First" })).toBeVisible();
+});
+
 test("opens a new class note, ready to type in", async ({ page }) => {
   const { userId } = await setup(page, "newnote");
   await page.getByRole("button", { name: "New class note" }).click();
