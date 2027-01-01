@@ -18,6 +18,17 @@ test("asks search engines to leave it out", async ({ page }) => {
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
 });
 
+test("shows its icons to someone signed out", async ({ page }) => {
+  await page.goto("/sign-in");
+  for (const [rel, type] of [["icon", "image/svg+xml"], ["apple-touch-icon", "image/png"]]) {
+    const href = await page.locator(`link[rel="${rel}"]`).getAttribute("href", { timeout: 5000 });
+    // A redirect to the sign-in page would also end in a 200.
+    const response = await page.request.get(href ?? "", { maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe(type);
+  }
+});
+
 test("shows the Library to a listed, verified person", async ({ page }) => {
   await signInAs(page, "library");
   await page.goto("/");
