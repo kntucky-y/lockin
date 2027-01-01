@@ -155,6 +155,17 @@
 
 /* One dialog shell: a centered card on wide screens and a bottom sheet on phones. */
 @layer components {
+  /* The one gradient: every hue across, fading to grey downwards. */
+  .colour-pad {
+    background:
+      linear-gradient(to bottom, transparent, oklch(0.9 0.005 200)),
+      linear-gradient(to right in oklch longer hue, oklch(0.88 0.1 0), oklch(0.88 0.1 359.9));
+  }
+  .colour-knob {
+    border: 3px solid #fff;
+    box-shadow: 0 0 0 1px rgb(27 29 28 / 0.7);
+  }
+
   .subject-tint {
     background: oklch(var(--tint-l) calc(0.005 + var(--tint-c) * var(--strength) / 100) var(--hue));
   }

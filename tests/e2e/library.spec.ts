@@ -54,6 +54,7 @@ test("keeps subjects and class notes", async ({ page }) => {
   await choose(page, "Options for Operating systems", "Edit subject");
   await expect(dialog(page).getByLabel("Name")).toHaveValue("Operating systems");
   await dialog(page).getByLabel("Name").fill("Systems");
+  await dialog(page).getByRole("slider", { name: "Hue" }).press("ArrowRight");
   await dialog(page).getByLabel("Exam date").fill("2099-03-05");
   await dialog(page).getByRole("button", { name: "Save" }).click();
   await expect(heading(page, "Systems")).toBeVisible();
@@ -81,6 +82,9 @@ test("keeps subjects and class notes", async ({ page }) => {
   await expect(heading(page, "Systems")).toBeVisible();
   await expect(page.getByText(/5 March$/)).toBeVisible();
   await expect(subjects(page).getByRole("link", { name: "Systems" })).toHaveAttribute("aria-current", "page");
+  await choose(page, "Options for Systems", "Edit subject");
+  await expect(dialog(page).getByRole("slider", { name: "Hue" })).toHaveValue("252");
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
   await subjects(page).getByRole("link", { name: "History" }).click();
   await expect(documents(page).getByRole("link", { name: "Scheduling lecture" })).toBeVisible();
 });
@@ -354,4 +358,119 @@ test("loads in the shape of what arrives", async ({ page, browser }) => {
     expect(await boxes(waiting)).toEqual(await boxes(page));
   }
   await still.close();
+});
+
+const slider = (page: Page, name: "Hue" | "Strength") => dialog(page).getByRole("slider", { name });
+const pad = (page: Page) => dialog(page).getByTestId("colour-pad");
+const saved = (userId: string) => sql()`select name, hue, strength from subjects where owner = ${userId} order by created_at`;
+// The opening animation scales the dialog, and the pad with it.
+const settled = (page: Page) => dialog(page).evaluate((element) => Promise.all(element.getAnimations().map((each) => each.finished)));
+const values = async (page: Page) => [Number(await slider(page, "Hue").inputValue()), Number(await slider(page, "Strength").inputValue())];
+
+test("picks a colour by dragging on the pad", async ({ page }) => {
+  const { userId } = await signInAs(page, "drag");
+  await page.goto("/");
+  await page.getByRole("button", { name: "New subject" }).click();
+  await expect(slider(page, "Hue")).toHaveValue("247");
+  await expect(slider(page, "Strength")).toHaveValue("50");
+  await dialog(page).getByLabel("Name").fill("Dragged");
+  await expect(dialog(page).getByText("Dragged", { exact: true })).toHaveCount(2);
+
+  await settled(page);
+  const box = (await pad(page).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  // A drag that leaves the pad, and the dialog, holds the nearest edge and closes nothing.
+  await page.mouse.move(5, 5, { steps: 5 });
+  expect(await values(page)).toEqual([0, 100]);
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.25, { steps: 5 });
+  await page.mouse.up();
+  await page.mouse.move(box.x, box.y);
+  const picked = await values(page);
+  expect(Math.abs(picked[0]! - 180)).toBeLessThanOrEqual(2);
+  expect(Math.abs(picked[1]! - 75)).toBeLessThanOrEqual(2);
+  await expect(slider(page, "Hue")).toHaveAttribute("aria-valuetext", "Teal");
+  await expect(slider(page, "Strength")).toHaveAttribute("aria-valuetext", `${picked[1]}%`);
+
+  // A refused save keeps what was picked.
+  await dialog(page).getByLabel("Name").fill("");
+  await dialog(page).getByRole("button", { name: "Add subject" }).click();
+  await expect(dialog(page).getByText("Type a name.")).toBeVisible();
+  expect(await values(page)).toEqual(picked);
+  await dialog(page).getByLabel("Name").fill("Dragged");
+  await dialog(page).getByRole("button", { name: "Add subject" }).click();
+  await expect(heading(page, "Dragged")).toBeVisible();
+
+  await page.reload();
+  await choose(page, "Options for Dragged", "Edit subject");
+  expect(await values(page)).toEqual(picked);
+  await slider(page, "Hue").press("ArrowLeft");
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
+  // Each opening starts fresh.
+  await choose(page, "Options for Dragged", "Edit subject");
+  expect(await values(page)).toEqual(picked);
+  expect(await saved(userId)).toEqual([{ name: "Dragged", hue: picked[0], strength: picked[1] }]);
+});
+
+test("picks a colour by keyboard", async ({ page }) => {
+  const { userId } = await signInAs(page, "keys");
+  await page.goto("/");
+  await page.getByRole("button", { name: "New subject" }).press("Enter");
+  await page.keyboard.type("Keyed");
+  await page.keyboard.press("Tab");
+  await expect(slider(page, "Hue")).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowUp");
+  expect(await values(page)).toEqual([252, 55]);
+  await page.keyboard.press("Tab");
+  await expect(slider(page, "Strength")).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  expect(await values(page)).toEqual([242, 40]);
+  await page.keyboard.press("Enter");
+  await expect(heading(page, "Keyed")).toBeVisible();
+
+  await page.reload();
+  await page.getByRole("button", { name: "Options for Keyed" }).press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Edit subject" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  expect(await values(page)).toEqual([242, 40]);
+  expect(await saved(userId)).toEqual([{ name: "Keyed", hue: 242, strength: 40 }]);
+});
+
+test.describe("by touch", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 520 } });
+
+  test("drags on the pad without scrolling anything", async ({ page }) => {
+    await signInAs(page, "touch");
+    await page.goto("/");
+    await page.getByRole("button", { name: "New subject" }).tap();
+    await settled(page);
+    await pad(page).evaluate((element) => element.scrollIntoView({ block: "center" }));
+    const cdp = await page.context().newCDPSession(page);
+    const scrolled = () => dialog(page).evaluate((element) => [element.scrollTop, window.scrollY]);
+    const drag = async (x: number, from: number, to: number) => {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y: from }] });
+      for (let step = 1; step <= 10; step++) {
+        await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: from + ((to - from) * step) / 10 }] });
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+
+    const before = await scrolled();
+    const box = (await pad(page).boundingBox())!;
+    await drag(box.x + box.width / 2, box.y + box.height * 0.9, box.y + box.height * 0.1);
+    const [hue, strength] = await values(page);
+    expect(Math.abs(hue! - 180)).toBeLessThanOrEqual(2);
+    expect(Math.abs(strength! - 90)).toBeLessThanOrEqual(2);
+    expect(await scrolled()).toEqual(before);
+
+    // The same finger beside the pad does scroll, so the check above can fail.
+    const title = (await dialog(page).getByText("Colour", { exact: true }).boundingBox())!;
+    await drag(title.x + 10, title.y + 10, title.y - 150);
+    await expect.poll(async () => (await scrolled())[0]).toBeGreaterThan(before[0]!);
+  });
 });

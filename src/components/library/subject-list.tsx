@@ -2,9 +2,9 @@
 
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createSubject, updateSubject } from "@/actions/subjects";
-import { SubjectDot } from "@/components/library/colour-pad";
+import { ColourPad, SubjectDot } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
@@ -22,13 +22,11 @@ function Pending() {
 type FieldsProps = { subject?: Subject; used?: number[]; errors: Partial<Record<string, string>> };
 
 function SubjectFields({ subject, used = [], errors }: FieldsProps) {
-  const color = subject?.color ?? { hue: freshHue(used), strength: 50 };
+  const [name, setName] = useState(subject?.name ?? "");
   return (
     <>
-      <TextField label="Name" name="name" defaultValue={subject?.name} error={errors.name} autoComplete="off" />
-      <input type="hidden" name="hue" value={color.hue} />
-      <input type="hidden" name="strength" value={color.strength} />
-      {errors.color && <p className="text-sm text-danger">{errors.color}</p>}
+      <TextField label="Name" name="name" value={name} onChange={(event) => setName(event.target.value)} error={errors.name} autoComplete="off" />
+      <ColourPad name={name} defaultColor={subject?.color ?? { hue: freshHue(used), strength: 50 }} error={errors.color} />
       <TextField label="Exam date" name="examOn" type="date" defaultValue={subject?.examOn ?? ""} hint="Leave it empty if there is none yet." error={errors.examOn} />
     </>
   );
