@@ -113,3 +113,12 @@ test("takes a click while a transition is running", async ({ page }) => {
   await back(page).click();
   await expect(page).toHaveURL("/");
 });
+
+test("slides the highlight to the chosen subject", async ({ page }) => {
+  await seed(page, "settle");
+  await slow(page);
+  await subjects(page).getByRole("link", { name: "Second" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Second" })).toBeVisible();
+  const highlight = subjects(page).locator('[aria-current="page"] [data-highlight]');
+  await expect.poll(() => highlight.evaluate((element) => element.getAnimations().length)).toBe(1);
+});

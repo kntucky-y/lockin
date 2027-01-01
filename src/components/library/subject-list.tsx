@@ -3,7 +3,7 @@
 import { Pencil, Plus } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createSubject, updateSubject } from "@/actions/subjects";
 import { ColourPad, SubjectDot } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
@@ -67,21 +67,32 @@ export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "p
 
 export function SubjectList({ subjects, selected }: { subjects: Subject[]; selected: string }) {
   const current = useRef<HTMLAnchorElement>(null);
+  const previous = useRef<HTMLAnchorElement>(null);
+  // The highlight starts where the last subject's was and slides over.
+  useLayoutEffect(() => {
+    const [from, to] = [previous.current, current.current];
+    previous.current = to;
+    const highlight = to?.querySelector("[data-highlight]");
+    if (!from || !to || from === to || !highlight || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const start = `translate(${from.offsetLeft - to.offsetLeft}px, ${from.offsetTop - to.offsetTop}px) scale(${from.offsetWidth / to.offsetWidth}, ${from.offsetHeight / to.offsetHeight})`;
+    highlight.animate([{ transform: start }, { transform: "none" }], { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  }, [selected]);
   // On a phone the chosen subject may be off to the side of the row.
   useEffect(() => {
     current.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [selected]);
 
   return (
-    <nav aria-label="Subjects" className="flex animate-arrive gap-1 overflow-x-auto p-1 min-[900px]:flex-col min-[900px]:self-start min-[900px]:py-2">
+    <nav aria-label="Subjects" className="relative isolate flex animate-arrive gap-1 overflow-x-auto p-1 min-[900px]:flex-col min-[900px]:self-start min-[900px]:py-2">
       {subjects.map((subject) => (
         <Link
           key={subject.id}
           ref={subject.id === selected ? current : undefined}
           href={`/?s=${subject.id}`}
           aria-current={subject.id === selected ? "page" : undefined}
-          className="flex min-h-11 max-w-60 shrink-0 items-center gap-2 rounded-control px-3 py-1.5 transition-colors duration-200 hover:bg-text/7 aria-[current]:bg-accent aria-[current]:font-medium min-[900px]:min-h-9 min-[900px]:max-w-none"
+          className="relative flex min-h-11 max-w-60 shrink-0 items-center gap-2 rounded-control px-3 py-1.5 transition-colors duration-200 hover:bg-text/7 aria-[current]:font-medium min-[900px]:min-h-9 min-[900px]:max-w-none"
         >
+          {subject.id === selected && <span aria-hidden="true" data-highlight className="absolute inset-0 -z-10 origin-top-left rounded-control bg-accent" />}
           <SubjectDot color={subject.color} />
           <span className="truncate">{subject.name}</span>
           <Pending />
