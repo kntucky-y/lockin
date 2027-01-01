@@ -11,6 +11,7 @@ test.each([
   ["days in any order", ["2027-01-10", "2027-01-02", "2027-01-09", "2027-01-01", "2027-01-03"], 2, 3],
   ["a day after today, from a browser a zone ahead", ["2027-01-09", "2027-01-10", "2027-01-11"], 2, 3],
   ["only a day after today", ["2027-01-11"], 0, 1],
+  ["a repeated day", ["2027-01-08", "2027-01-09", "2027-01-10", "2027-01-10"], 3, 3],
 ] as const)("%s", (_, days, current, longest) => {
   expect(streak([...days], today)).toEqual({ current, longest });
 });

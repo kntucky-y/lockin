@@ -5,6 +5,7 @@ export function streak(days: string[], today: string): { current: number; longes
   const now = dayNumber(today);
   let [current, longest, run, last] = [0, 0, 0, NaN];
   for (const day of days.map(dayNumber).sort((a, b) => a - b)) {
+    if (day === last) continue;
     run = day === last + 1 ? run + 1 : 1;
     last = day;
     longest = Math.max(longest, run);
