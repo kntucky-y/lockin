@@ -32,7 +32,8 @@ can see at any moment which pages he has not studied.
 - Motion should feel as smooth as Stillwater, above all when a PDF loads and while reading.
 - A subject can have any colour, picked by dragging on a palette. Three were too few.
 - Buttons, document types and menus carry icons.
-- There is a profile page with a study streak.
+- There is a profile page with a study streak, shown as small flames that light up.
+- The whole app has smooth transitions, above all while something loads.
 
 ### What Claude proposed, and Kent can still change
 
@@ -198,7 +199,8 @@ input is focused on open. Review works the same way.
 ### 5.7 Profile
 
 - **Top:** back to the Library, the person's initial and name, and "Sign out".
-- **Streak:** the current run of days, the longest run, and a dot for each day of the last 12 weeks.
+- **Streak:** the current run of days, the longest run, and a small flame for each day of the last 12 weeks,
+  lit on the days studied.
 - **Totals:** notes explained, pages marked "Got it", pages to look at again.
 - **What counts as a study day:** saving a note or marking a page. Opening the app does not count.
 - A streak stays alive until a whole day is missed, so it still shows before today's first note.
@@ -237,16 +239,24 @@ colour. The page strip is the one bold element.
 It borrows Stillwater's recipe: one curve, `cubic-bezier(0.22, 1, 0.36, 1)`, things rise into place, items follow
 each other closely, and nothing bounces.
 
-**Three signature moments**
+**Four signature moments**
 
 | Moment | What happens | Time |
 |---|---|---|
 | Opening a PDF | Each page starts as lines of dots, like Stillwater's koi, and settles into the real page, nearest page first. The strip fills from left to right | 640 ms, then as fast as pages draw |
 | Marking a page | Its bar fills. With G or L, the view also glides to the next page | 500 ms |
 | Highlighting | The colour sweeps across the words like a marker, and the note rises in on the right | 420 ms |
+| The streak | On the profile, the studied days' flames light one after another, and today's flickers. The day's first saved note lights the flame in the top bar | 460 ms each, 16 ms apart |
 
 **Quiet feedback everywhere else**
 
+- **Loading:** waiting blocks appear only after 150 ms and breathe in a slow wave, then the real content takes their
+  place with a cross-fade. Nothing jumps.
+- **Changing page:** the old screen fades out and the new one rises in. The flame and the initial travel from the top
+  bar to the profile and back.
+- **Changing subject:** the highlight slides to the chosen subject and its documents rise in.
+- **Lists:** a new row rises in, a moved or deleted one fades out, and the rest close the gap.
+- **Menus and messages** rise in and fade out. Numbers on the profile count up.
 - Screens and panes rise 18px and fade in over 640 ms, 80 ms apart. Notes follow 60 ms apart.
 - Dialogs open in 460 ms and close in 220 ms. Switching theme cross-fades in 520 ms.
 - On a review card, the PDF rises back in beside the answer.
@@ -259,6 +269,7 @@ each other closely, and nothing bounces.
 - Jumps of up to about one and a half screens glide. Longer ones go straight there.
 - Scrolling itself is left to the browser. No smooth-scroll library.
 - Entrances play once for each document opened, not on every click.
+- A transition never blocks a click, and a new one replaces one still running.
 - Reduced motion turns all of it off, and pages and notes simply appear.
 - It is all plain CSS and browser features, as in Stillwater. The Motion package isn't needed.
 

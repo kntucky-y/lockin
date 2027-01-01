@@ -497,3 +497,37 @@ export async function getTotals(owner: string): Promise<{ explained: number; got
 - [ ] **Step 6:** E2e: signed out goes to sign-in; a seeded streak shows in the top bar and on the page; a new person sees the
   empty copy; sign out works from the profile; back returns to the Library. Screenshots in light, dark and at 375px.
   Run every suite. Commits: study days, streak, top bar, page.
+
+### Task 17: Flames and smooth transitions
+
+From Kent, 2027-01-01, after trying the profile. Runs after Task 16 and before Task 6. The PDF and highlight moments stay
+in Task 13. No new package and no migration: React's `ViewTransition` and plain CSS.
+
+**Files:** Create `src/components/flame.tsx`. Modify `globals.css`, `streak.tsx`, `profile-frame.tsx`, `ui/{menu,toast}.tsx`,
+`library/{frame,subject-list,document-list}.tsx`, and the pages and `loading.tsx` files under `src/app/(app)`. Test:
+`tests/e2e/motion.spec.ts`, `tests/e2e/profile.spec.ts`.
+
+**Interfaces. Produces:**
+
+```ts
+export function Flame(props: { lit: boolean; size: number; delay?: number; flicker?: boolean }): ReactNode;
+```
+
+- [ ] **Step 1: Flames.** Tokens `--flame`, `--flame-core` and `--flame-edge`, soft orange with a pale yellow heart, in both
+  themes. Unlit is an outline, lit is filled, so the difference isn't only colour. The calendar's dots become flames:
+  14px at 375px wide, 18px from 640px. On opening the profile they light in date order, 460 ms each, 16 ms apart, the
+  whole wave within 1.5 s; today's then flickers three times and rests. The large flame and the one in the top bar are
+  lit when today has been studied, and unlit until then. A flame that turns from unlit to lit while on screen ignites
+  with one soft ring.
+- [ ] **Step 2: Loading.** Waiting blocks appear after 150 ms and breathe by opacity in a wave down the screen. Each
+  `loading.tsx` hands over to its page with a cross-fade, without a second entrance on top of it.
+- [ ] **Step 3: Pages.** Library to profile and back: old screen out in 150 ms, new one in over 400 ms. The top bar button's
+  flame and initial are shared elements with the profile's. The top bar itself stays still.
+- [ ] **Step 4: Subjects and lists.** The highlight slides between subjects. Switching shows the next subject's documents
+  rising in, 60 ms apart. A new, renamed or moved row animates, and the others close the gap.
+- [ ] **Step 5: Menus, messages, numbers.** Menus and toasts get an entrance of 200 ms and an exit of 150 ms. The streak
+  and the three totals count up once in 600 ms; screen readers get only the final value.
+- [ ] **Step 6: Tests.** With reduced motion nothing moves, every flame already shows its final state, and no flow waits.
+  Without `startViewTransition` every flow still works. A click during a transition lands. Keyboard focus is the same as
+  without motion. Each lit and unlit flame matches the seeded days. No layout shift from loading to loaded at 375px and
+  1280px. Record frames of each transition and look at them. Run every suite. One commit per kind of motion.
