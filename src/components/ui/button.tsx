@@ -23,6 +23,8 @@ export function Button({ variant = "primary", busy = false, className, disabled,
         "inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-3 py-1.5 min-[900px]:min-h-9",
         "transition duration-200 ease-soft active:translate-y-0 active:scale-[0.98]",
         "disabled:pointer-events-none disabled:opacity-60 aria-busy:cursor-progress",
+        // The spinner takes the icon's place.
+        "aria-busy:[&>svg]:hidden",
         variants[variant],
         className,
       )}
