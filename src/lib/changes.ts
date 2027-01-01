@@ -25,8 +25,8 @@ async function apply(owner: string, change: Change, today: string): Promise<"ok"
     const { note, restore } = change;
     // Stored as empty, so "no meaning yet" is one value everywhere.
     const meaning = note.meaning.trim() === "" ? "" : note.meaning;
-    const restoring = restore !== undefined;
-    const dueOn = restore ? restore.dueOn : meaning ? today : null;
+    // A restore can ride on a later edit, so the meaning decides whether there is a date at all.
+    const dueOn = meaning ? (restore?.dueOn ?? today) : null;
     const rects = note.rects && JSON.stringify(note.rects);
     return write(owner, note.documentId, note.page, (sql) => sql`
       insert into notes (id, owner, document_id, term, meaning, color, page, rects, step, due_on, created_at)
@@ -36,10 +36,10 @@ async function apply(owner: string, change: Change, today: string): Promise<"ok"
       on conflict (id) do update set
         term = excluded.term, meaning = excluded.meaning, color = excluded.color, page = excluded.page,
         rects = excluded.rects, updated_at = now(),
-        step = case when ${restoring}::boolean then excluded.step else notes.step end,
+        step = case when ${restore !== undefined}::boolean then excluded.step else notes.step end,
         due_on = case
-          when ${restoring}::boolean or excluded.meaning = '' or notes.meaning = '' then excluded.due_on
-          else notes.due_on
+          when ${restore?.dueOn != null}::boolean or excluded.meaning = '' or notes.meaning = '' then excluded.due_on
+          else coalesce(notes.due_on, excluded.due_on)
         end
       where notes.document_id = excluded.document_id
       returning id`);

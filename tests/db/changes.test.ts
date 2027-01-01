@@ -109,6 +109,32 @@ describe("saveNote", () => {
     expect(await row(value.id)).toMatchObject({ step: 2, due_on: "2027-03-01" });
   });
 
+  // The outbox carries an unsent undo's restore onto later edits, so it can disagree with the meaning.
+  test.each(["new", "existing"])("a meaning typed after an undo still gets a date, on a %s note", async (kind) => {
+    const value = note();
+    if (kind === "existing") await applyChange(a, save(value), "2027-01-01");
+    await applyChange(a, save({ ...value, meaning: "typed" }, { step: 0, dueOn: null }), "2027-01-02");
+    expect(await row(value.id)).toMatchObject({ meaning: "typed", step: 0, due_on: "2027-01-02" });
+  });
+
+  test.each(["new", "existing"])("a meaning cleared after an undo loses its date, on a %s note", async (kind) => {
+    const value = note({ meaning: "explained" });
+    if (kind === "existing") await applyChange(a, save(value), "2027-01-01");
+    await applyChange(a, save({ ...value, meaning: "" }, { step: 3, dueOn: "2027-02-01" }), "2027-01-02");
+    expect(await row(value.id)).toMatchObject({ meaning: "", step: 3, due_on: null });
+  });
+
+  test("a restore without a date keeps the row's date, and fills a missing one", async () => {
+    const value = note({ meaning: "explained" });
+    const restored = () => applyChange(a, save(value, { step: 2, dueOn: null }), "2027-01-05");
+    await applyChange(a, save(value), "2027-01-01");
+    await restored();
+    expect(await row(value.id)).toMatchObject({ step: 2, due_on: "2027-01-01" });
+    await asOwner(a, (sql) => [sql`update notes set due_on = null where id = ${value.id}`]);
+    await restored();
+    expect(await row(value.id)).toMatchObject({ due_on: "2027-01-05" });
+  });
+
   test.each(["new", "blank"])("two first meanings saved at once on a %s note keep the first one's date", async (kind) => {
     for (let i = 0; i < 5; i++) {
       const value = note();
@@ -225,7 +251,7 @@ describe("the route", () => {
   test("answers 400 to a change Postgres refuses, and logs only its code", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     // Postgres has no year 0, which the schema's date lets through.
-    await answers(await post(body(save(note(), { step: 1, dueOn: "0000-01-01" }))), 400);
+    await answers(await post(body(save(note({ meaning: "made-up" }), { step: 1, dueOn: "0000-01-01" }))), 400);
     expect(log.mock.calls).toEqual([["changes failed 22008"]]);
     log.mockRestore();
   });
