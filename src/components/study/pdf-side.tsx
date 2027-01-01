@@ -30,7 +30,7 @@ type PdfSideProps = {
   onMark: (page: number, state: MarkState | null) => void;
   /** Each time another page is the one being read. */
   onPage: (page: number) => void;
-  onHighlight: (selection: PageSelection, color: Color, explain?: boolean) => void;
+  onHighlight: (selection: PageSelection, color: Color, next?: { explain?: boolean; meaning?: string }) => void;
   onPick: (id: string) => void;
   scan: boolean;
   onScan: () => void;
@@ -96,11 +96,11 @@ export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, 
     setSelection(null);
     pane.current?.focus();
   }, []);
-  function highlight(color: Color, explain = false) {
+  function highlight(color: Color, next?: { explain?: boolean; meaning?: string }) {
     if (!selection) return;
     setColor(color);
     unselect();
-    onHighlight(selection, color, explain);
+    onHighlight(selection, color, next);
   }
 
   function onKeyDown(event: KeyboardEvent) {
@@ -162,7 +162,7 @@ export function PdfSide({ handle, owner, doc, marks, highlights, shown, onMark, 
             </div>
           )}
           {file && <PdfPane handle={pane} file={file} marks={marks} page={page} zoom={zoom} onPage={show} onMark={onMark} onReady={open} onFail={fail} onScan={onScan} highlights={highlights} shown={shown} onSelect={setSelection} onPick={onPick} />}
-          {selection && <SelectionBar selection={selection} color={color} onHighlight={highlight} onExplain={() => highlight(color, true)} onClose={unselect} />}
+          {selection && <SelectionBar selection={selection} color={color} onHighlight={highlight} onExplain={() => highlight(color, { explain: true })} onUse={(meaning) => highlight(color, { meaning })} onClose={unselect} />}
         </div>
       )}
     </section>

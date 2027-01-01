@@ -23,6 +23,8 @@ export async function openPdf(page: Page, name: Name, pages: number | string[][]
     requests.count++;
     return route.fulfill({ body, contentType: "application/pdf", headers: { "access-control-allow-origin": "*" } });
   });
+  // A test that wants the dictionary answers for it. None asks the real one.
+  await page.route("**/api/define", (route) => route.fulfill({ status: 404 }));
   await page.goto(`/d/${documentId}`);
   if (wait) await expect(page.locator("canvas").first()).toBeVisible();
   return { userId, documentId, requests };

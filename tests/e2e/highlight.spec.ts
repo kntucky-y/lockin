@@ -176,3 +176,46 @@ test("highlighting works on a phone", async ({ page }) => {
   await expect(page.locator("[data-highlight]")).toBeInViewport();
   await expect(page.getByLabel("Meaning of average wait")).toBeHidden();
 });
+
+test("one word shows its dictionary meaning, which can be used and changed", async ({ page }) => {
+  const { userId } = await openPdf(page, "looker", text);
+  const asked: string[] = [];
+  let answer = () => {};
+  const ready = new Promise<void>((resolve) => (answer = resolve));
+  const url = "https://en.wiktionary.org/wiki/starvation";
+  await page.route("**/api/define", async (route) => {
+    const { word } = route.request().postDataJSON();
+    asked.push(word);
+    await ready;
+    await route.fulfill({ json: { word, meaning: "Being without food.", url } });
+  });
+  await select(page, "starvation");
+  // Usable before the dictionary answers, and nothing moves when it does.
+  const explain = bar(page).getByRole("button", { name: "Explain" });
+  await expect(explain).toBeVisible();
+  const before = await explain.boundingBox();
+  answer();
+  await expect(bar(page).getByText("Being without food.")).toBeVisible();
+  expect(await explain.boundingBox()).toEqual(before);
+  await expect(bar(page).getByRole("link", { name: "Wiktionary, CC BY-SA" })).toHaveAttribute("href", url);
+  await bar(page).getByRole("button", { name: "Use this" }).click();
+  const meaning = page.getByLabel("Meaning of starvation");
+  await expect(meaning).toHaveValue("Being without food.");
+  await meaning.fill("Never getting a turn.");
+  await expect.poll(() => saved(userId)).toEqual(["starvation | Never getting a turn. | yellow | 1 | 1"]);
+
+  // A phrase isn't looked up.
+  await select(page, "average wait");
+  await expect(explain).toBeVisible();
+  expect(asked).toEqual(["starvation"]);
+});
+
+test("a word with no meaning to show leaves no trace of it", async ({ page }) => {
+  await openPdf(page, "nolook", text);
+  const answered = page.waitForResponse("**/api/define");
+  await select(page, "starvation");
+  await answered;
+  await expect(bar(page).getByRole("button", { name: "Explain" })).toBeVisible();
+  await expect(bar(page).getByRole("button", { name: "Use this" })).toHaveCount(0);
+  await expect(bar(page).getByRole("link")).toHaveCount(0);
+});

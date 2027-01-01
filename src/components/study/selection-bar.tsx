@@ -8,6 +8,7 @@ import { icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import type { PageSelection } from "@/lib/selection";
 import type { Color } from "@/lib/types";
+import { useDefinition } from "@/lib/use-definition";
 
 const EDGE = 12;
 
@@ -17,12 +18,15 @@ type SelectionBarProps = {
   color: Color;
   onHighlight: (color: Color) => void;
   onExplain: () => void;
+  /** Saves it with the dictionary's meaning. */
+  onUse: (meaning: string) => void;
   onClose: () => void;
 };
 
 /** Sits under what is selected, or over it where there is no room, and always inside the reader. */
-export function SelectionBar({ selection, color, onHighlight, onExplain, onClose }: SelectionBarProps) {
+export function SelectionBar({ selection, color, onHighlight, onExplain, onUse, onClose }: SelectionBarProps) {
   const bar = useRef<HTMLDivElement>(null);
+  const definition = useDefinition(selection.word);
   useLayoutEffect(() => {
     const element = bar.current!;
     const { anchor } = selection;
@@ -66,6 +70,20 @@ export function SelectionBar({ selection, color, onHighlight, onExplain, onClose
           Explain
         </Button>
       </div>
+      {/* Under the buttons, which are ready before it arrives and must not move when it does. */}
+      {definition && (
+        <div role="status" className="mt-1.5 w-[280px] max-w-full animate-arrive border-t border-border px-2 pt-2 pb-1">
+          <p className="line-clamp-5 wrap-anywhere">{definition.meaning}</p>
+          <div className="mt-1 -ml-3 flex flex-wrap items-center justify-between gap-x-2">
+            <Button variant="plain" onClick={() => onUse(definition.meaning)} className="font-medium">
+              Use this
+            </Button>
+            <a href={definition.url} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-text min-[900px]:min-h-9">
+              Wiktionary, CC BY-SA
+            </a>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

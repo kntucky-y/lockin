@@ -102,9 +102,9 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   );
 
   const highlights = useMemo(() => study.notes.filter((note) => note.page !== null), [study.notes]);
-  function highlight({ page, term, rects }: PageSelection, color: Color, explain?: boolean) {
+  function highlight({ page, term, rects }: PageSelection, color: Color, { explain = false, meaning = "" } = {}) {
     const id = crypto.randomUUID();
-    const note = { id, documentId, term, meaning: "", color, page, rects, createdAt: new Date().toISOString() };
+    const note = { id, documentId, term, meaning, color, page, rects, createdAt: new Date().toISOString() };
     // Drawn first, so the cursor has somewhere to go, and while still in the tap a phone needs to open its keyboard.
     flushSync(() => {
       change({ type: "saveNote", note });
