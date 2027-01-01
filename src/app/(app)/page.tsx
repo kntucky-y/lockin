@@ -27,7 +27,7 @@ export default async function Library({ searchParams }: PageProps<"/">) {
   return (
     <LibraryFrame nav={<SubjectList subjects={subjects} selected={subject.id} />}>
       <SubjectHeading key={subject.id} subject={subject} />
-      <DocumentList key={`documents-${subject.id}`} subjectId={subject.id} documents={documents} />
+      <DocumentList key={`documents-${subject.id}`} subjectId={subject.id} subjects={subjects} documents={documents} />
     </LibraryFrame>
   );
 }
