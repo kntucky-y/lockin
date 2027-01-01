@@ -119,6 +119,22 @@ test("returns to the note's own subject", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 1, name: "Second" })).toBeVisible();
 });
 
+test("lights the flame with the day's first saved note", async ({ page }) => {
+  const { documentId } = await setup(page, "firstnote");
+  await page.goto(`/d/${documentId}`);
+  const bar = page.getByRole("link", { name: /^Profile/ });
+  await expect(page.getByRole("link", { name: "Profile, 0 day streak" })).toBeVisible();
+  // Not until it is really saved.
+  const held: Route[] = [];
+  await page.route("**/api/changes", (route) => void held.push(route));
+  await add(page, "Dispatcher");
+  await expect.poll(() => held.length).toBe(1);
+  await expect(bar.locator(".flame-fill")).toHaveCount(0);
+  await held[0]!.continue();
+  await expect(page.getByRole("link", { name: "Profile, 1 day streak" })).toBeVisible();
+  await expect(bar.locator(".flame-ring")).toHaveCSS("animation-name", "flame-ring");
+});
+
 test("says so when the note is gone, or was never this person's", async ({ page }) => {
   const db = sql();
   const other = `test-stranger-${randomUUID()}`;

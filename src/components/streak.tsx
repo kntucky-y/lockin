@@ -10,6 +10,7 @@ import { block, line } from "@/components/ui/waiting";
 import { cn } from "@/lib/cn";
 import { signInMark } from "@/lib/sign-in-mark";
 import { dayNumber, initial, streak } from "@/lib/streak";
+import { useAutosave } from "@/lib/use-autosave";
 import { useToday } from "@/lib/use-today";
 
 const unit = (days: number) => (days === 1 ? "day" : "days");
@@ -54,8 +55,11 @@ export function Initial({ name, large = false }: { name?: string; large?: boolea
 // The top bar's way to the profile. The loading screen has no days or name, and takes the same space.
 export function StreakLink({ days, name }: { days?: string[]; name?: string }) {
   const today = useToday();
-  const known = useSeen(days, name);
-  const current = known.days && today ? streak(known.days, today).current : null;
+  const { studied } = useAutosave();
+  const seenDays = useSeen(days, name).days;
+  // The day's first saved note counts at once, without asking the server again.
+  const known = seenDays && studied ? [...seenDays, studied] : seenDays;
+  const current = known && today ? streak(known, today).current : null;
   // A page loaded from the server learns the date after it appears, so it lights then.
   const [loaded] = useState(today === null);
   return (
@@ -67,7 +71,7 @@ export function StreakLink({ days, name }: { days?: string[]; name?: string }) {
     >
       {/* The key: learning the date isn't a flame turning lit. */}
       <ViewTransition name="streak-flame" share={travel} default="none">
-        <Flame key={today ?? ""} lit={!!today && !!known.days?.includes(today)} size={18} delay={today && loaded ? 0 : undefined} />
+        <Flame key={today ?? ""} lit={!!today && !!known?.includes(today)} size={18} delay={today && loaded ? 0 : undefined} />
       </ViewTransition>
       {/* Wide enough for three digits, so nothing shifts when the number arrives. */}
       <span className="min-w-[3ch] text-center font-medium tabular-nums">{current}</span>

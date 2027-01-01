@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { localToday } from "@/lib/dates";
 import { createOutbox, queueFor, sendChange, unstored, type Outbox, type SaveStatus } from "@/lib/outbox";
 import type { Change } from "@/lib/schemas";
 
@@ -39,12 +40,17 @@ export function problemOf({ kind, refused }: SaveStatus): string {
   return kind === "retrying" ? "Not saved yet. Retrying" : "";
 }
 
+// As the server counts it: an undo or a cleared mark isn't new work.
+const isStudy = (change: Change) => (change.type === "saveNote" ? !change.restore : change.type === "markPage" && change.state !== null);
+
 type Autosave = {
   /** `owner` is the person whose page made the change, which need not be who the tab is on now. */
   push: (owner: string, change: Change, delayMs?: number) => void;
   status: SaveStatus;
   // Nothing is shown until something has waited to be saved.
   waited: boolean;
+  /** The day something was last saved from this tab, which the page's own list of days may not have yet. */
+  studied: string | null;
   /** Null until a page has said whose data it shows. */
   outbox: Outbox | null;
   /** Gives refused changes up. */
@@ -61,6 +67,7 @@ export function AutosaveProvider({ children }: { children: ReactNode }) {
   const [outbox, setOutbox] = useState<Outbox | null>(null);
   const [status, setStatus] = useState(IDLE);
   const [waited, setWaited] = useState(false);
+  const [studied, setStudied] = useState<string | null>(null);
   // What screen readers hear: each problem, and the recovery from it.
   const [said, setSaid] = useState("");
 
@@ -72,13 +79,19 @@ export function AutosaveProvider({ children }: { children: ReactNode }) {
     }
     current.current?.outbox.stop();
     setWaited(false);
+    setStudied(null);
     setSaid("");
     setStatus(IDLE);
     const next = createOutbox({
       userId: owner,
       storage: storage(),
       memory: keptFor(owner),
-      send: (change) => sendChange(owner, change),
+      async send(change) {
+        const result = await sendChange(owner, change);
+        // The answer can come after the tab has moved to someone else.
+        if (result === "ok" && isStudy(change) && current.current?.owner === owner) setStudied(localToday());
+        return result;
+      },
       onStatus(status) {
         setStatus(status);
         if (status.kind !== "saved" || status.refused) setWaited(true);
@@ -113,8 +126,8 @@ export function AutosaveProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ push, status, waited, outbox, dismiss, claim }),
-    [push, status, waited, outbox, dismiss, claim],
+    () => ({ push, status, waited, studied, outbox, dismiss, claim }),
+    [push, status, waited, studied, outbox, dismiss, claim],
   );
 
   return (
