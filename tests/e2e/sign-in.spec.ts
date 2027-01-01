@@ -13,6 +13,11 @@ test("sends a signed-out visitor from / to the sign-in page", async ({ page }) =
   await expect(page.getByRole("button", { name: "New subject" })).toHaveCount(0);
 });
 
+test("asks search engines to leave it out", async ({ page }) => {
+  await page.goto("/sign-in");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", "noindex, nofollow");
+});
+
 test("shows the Library to a listed, verified person", async ({ page }) => {
   await signInAs(page, "library");
   await page.goto("/");
