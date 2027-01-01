@@ -67,3 +67,7 @@ const subject = {
 };
 export const newSubjectSchema = z.object(subject);
 export const subjectSchema = z.object({ id, ...subject });
+
+const title = label(120, "title");
+export const classNoteSchema = z.object({ subjectId: id, title });
+export const documentSchema = z.object({ id, title: title.optional(), subjectId: id.optional(), lastPage: page.optional() });
