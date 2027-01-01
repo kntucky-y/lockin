@@ -22,6 +22,7 @@ const steps: Record<Part, Step[]> = {
   ],
   library: [
     { title: "Your subjects", text: "One for each class, in a color you choose. Give it an exam date and it counts down the days.", targets: ['nav[aria-label="Subjects"]'] },
+    { title: "Pick up where you stopped", text: "Your last page waits here. With an exam date, it also shares out the pages you have left, so you know how many to read today.", targets: ['[data-tour="today"]'] },
     { title: "Bring in a PDF", text: "Choose a file, or drop one anywhere on this screen. Its row then shows the pages you have marked, and it opens where you stopped reading.", targets: ['[data-tour="import"]'] },
     { title: "No PDF? Start a class note", text: "Type keywords while you listen, then explain them when you have time.", targets: ['[data-tour="class-note"]'] },
     { title: "Change things later", text: "Edit or delete a subject here. Every document has the same button, to rename it, move it or delete it.", targets: ['button[aria-label^="Options for"]'] },
