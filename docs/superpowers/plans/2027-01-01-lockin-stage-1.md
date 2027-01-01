@@ -15,7 +15,7 @@
 ## Global Constraints
 
 - Project folder: `~/Projects/Lockin`. `.nvmrc` says 24 as in SantaCircle; the Mac's Node 22.24 also satisfies every package. npm, `save-exact=true`, lockfile committed.
-- The only runtime packages are `next`, `react`, `react-dom`, `server-only`, `zod`, `react-pdf`, `@neon/auth`, `@neondatabase/serverless`, `@aws-sdk/client-s3`, `@aws-sdk/s3-presigned-post`, `@aws-sdk/s3-request-presigner`. Anything else needs Kent's OK first.
+- The only runtime packages are `next`, `react`, `react-dom`, `server-only`, `zod`, `react-pdf`, `lucide-react`, `@neon/auth`, `@neondatabase/serverless`, `@aws-sdk/client-s3`, `@aws-sdk/s3-presigned-post`, `@aws-sdk/s3-request-presigner`. Anything else needs Kent's OK first.
 - No `any`. No `@ts-ignore` or `@ts-expect-error` without a reason. Tailwind utilities and tokens only, no hex in components.
 - Read the matching guide in `node_modules/next/dist/docs/` before writing Next.js code.
 - Never open, print or grep `.env*` files other than `.env.example`. Scripts load them with `node --env-file`.
@@ -381,3 +381,119 @@ export function readSelection(selection: Selection): PageSelection | null;
 - [ ] **Step 4:** Ask Kent before deploying. Kent adds the env values on Vercel (without `DATABASE_URL_OWNER`), a Google sign-in client of their own in Neon, and the site address as a trusted domain, and turns off "Allow Localhost" once local work uses another branch.
 - [ ] **Step 5:** On the live site, a sign-up by email is refused. This matters: someone who registers Kent's address with a password first could share the account once Kent signs in with Google.
 - [ ] **Step 6:** By hand with Kent: one real lecture PDF on their laptop and phone, from import to every page marked. Stage 1 is done when Kent can use it for a real class.
+
+---
+
+Tasks 15 and 16 came from Kent trying the Library on 2027-01-01. They run right after Task 5, before Task 6, so
+later screens get the icons and colours from the start. Kent approved the migration (both branches) and
+`lucide-react` in chat.
+
+### Task 15: Subject colours and icons
+
+**Files:** Create `migrations/0003_subject_colours_and_study_days.sql`, `src/lib/hue.ts`,
+`src/components/library/colour-pad.tsx`. Modify `package.json`, `globals.css`, `types.ts`, `schemas.ts`, `queries.ts`,
+`src/actions/subjects.ts`, `subject-list.tsx`, `document-list.tsx`, `frame.tsx`, `theme-toggle.tsx`, `ui/menu.tsx`, and every
+test and seed that gives a subject a colour. Test: `tests/unit/hue.test.ts`, `tests/db/{access,actions,queries}.test.ts`,
+`tests/e2e/library.spec.ts`.
+
+**Interfaces. Produces:**
+
+```ts
+export type SubjectColor = { hue: number; strength: number };   // whole numbers, 0-359 and 0-100
+export type Subject = { id: string; name: string; color: SubjectColor; examOn: string | null };
+export function freshHue(used: number[]): number;   // middle of the widest gap around the circle; 247 when none are used
+export function SubjectDot(props: { color: SubjectColor }): ReactNode;
+```
+
+`Color` (yellow, blue, pink) stays for highlights only.
+
+- [ ] **Step 1: The migration,** exactly this. Row security on `study_days` matches the other tables.
+
+```sql
+-- Subject colours become a spot on a palette. Highlights keep their three names.
+alter table subjects add column hue smallint, add column strength smallint;
+
+update subjects set
+  hue = case color when 'yellow' then 95 when 'blue' then 247 else 12 end,
+  strength = case color when 'yellow' then 86 when 'blue' then 30 else 34 end;
+
+alter table subjects
+  alter column hue set not null,
+  alter column strength set not null,
+  add check (hue between 0 and 359),
+  add check (strength between 0 and 100),
+  drop column color;
+
+-- One row for each day someone studied. The day is the date in their browser.
+create table study_days (
+  owner text not null check (owner <> ''),
+  day date not null,
+  primary key (owner, day)
+);
+
+revoke all on study_days from public;
+grant select, insert on study_days to lockin_app;
+alter table study_days enable row level security;
+create policy own_rows on study_days
+  using (owner = current_setting('app.user_id', true) and owner <> '')
+  with check (owner = current_setting('app.user_id', true) and owner <> '');
+```
+
+  Apply it with `npm run migrate:test` only. The real branch is migrated by the controller after the review.
+
+- [ ] **Step 2:** Failing tests. Unit: `freshHue([])` is 247; `freshHue([0])` is 180; `freshHue([350, 10])` is 180 (the
+  gap across 0 is the small one); `freshHue([0, 90])` is 225; the answer is always a whole number from 0 to 359. Schema:
+  hue 360, -1 and 1.5, strength 101, and a missing value are refused. Db: a subject saves and lists its hue and strength;
+  one owner can't read or add another owner's `study_days`; the app can't update or delete them.
+- [ ] **Step 3:** Colour. Queries return `json_build_object('hue', hue, 'strength', strength) as color`. Components pass
+  hue and strength as CSS variables, and one class in `globals.css` mixes them:
+  `oklch(var(--tint-l) calc(0.005 + var(--tint-c) * var(--strength) / 100) var(--hue))`, with `--tint-l` 0.88 and
+  `--tint-c` 0.095 in light, 0.42 and 0.065 in dark.
+- [ ] **Step 4:** `colour-pad.tsx`, in the subject form in place of the three radios. Two native range inputs named `hue` and
+  `strength` sit inside the pad, visually hidden, labelled "Hue" and "Strength", so the keyboard, screen readers and
+  `FormData` work natively. Left and right change the hue by 5, up and down the strength by 5, from either input. A press
+  or a drag anywhere on the pad sets both (pointer capture, `touch-action: none`), and a cancelled touch leaves the last
+  value. The pad shows one focus ring. Below it, two previews with the subject's name: one always light, one always dark.
+  A new subject starts on `freshHue` of the subjects already there, at strength 50.
+- [ ] **Step 5:** `npm install --save-exact lucide-react@1.98.0`, then `npm audit`. Icons: New subject `Plus`, New class note
+  `SquarePen`, PDF row `FileText`, class note row `NotebookPen`, options button `Ellipsis`, Rename and Edit subject `Pencil`,
+  Move `FolderInput`, theme `Moon` and `Sun`, Sign out `LogOut`. Size 18, stroke 1.75, `aria-hidden`; words stay on every
+  button that has them. Delete the hand-drawn paths they replace.
+- [ ] **Step 6:** E2e: drag on the pad and save, reload, and the same hue and strength are there; the same by keyboard alone;
+  at 375px by touch without the page or dialog scrolling. Screenshots of the form and the Library in light, dark and at
+  375px. Contrast: text on a subject colour passes 4.5:1 at the corners of the palette in both themes. Run every suite.
+  Commits: migration with the code that needs it, pad, package, icons.
+
+### Task 16: Study days, streak and profile
+
+**Files:** Create `src/lib/streak.ts`, `src/app/(app)/profile/{page,loading}.tsx`, `src/components/streak.tsx`. Modify
+`src/lib/{changes,queries,viewer}.ts`, `src/components/library/frame.tsx`. Test: `tests/unit/streak.test.ts`,
+`tests/db/{changes,queries}.test.ts`, `tests/e2e/profile.spec.ts`.
+
+**Interfaces. Produces:**
+
+```ts
+export type Viewer = { id: string; name: string };   // the sign-in's name; "" when there is none
+export function streak(days: string[], today: string): { current: number; longest: number };
+export async function listStudyDays(owner: string): Promise<string[]>;   // YYYY-MM-DD, oldest first
+export async function getTotals(owner: string): Promise<{ explained: number; gotIt: number; lookAgain: number }>;
+```
+
+- [ ] **Step 1:** Failing unit tests for `streak`: no days is 0 and 0; only today is 1; a run ending yesterday still counts as
+  current; one ending two days ago gives current 0 and keeps its longest; a run over a month end, a leap day and a
+  daylight saving change stays whole; a day after `today` (a browser a zone ahead) breaks nothing; input in any order.
+- [ ] **Step 2:** Failing db tests: a saved note and a set mark each add today's row, in the same transaction as the change; a
+  second change that day adds nothing; a change answered `gone` or refused adds nothing; `deleteNote`, clearing a mark
+  and an undo (`restore`) add nothing; totals count only the owner's rows, and a note with an empty meaning isn't
+  explained.
+- [ ] **Step 3:** Implement. `applyChange` records `today` only when the change was stored.
+- [ ] **Step 4:** Top bar: the theme button, then one link to `/profile` with `Flame`, the number and the initial, named
+  "Profile, 6 day streak". The number needs the browser's date, so its space is kept until then. "Sign out" moves to the
+  profile page.
+- [ ] **Step 5:** Profile page as in spec 5.7. Calendar: 12 columns of weeks starting on Monday, the last one holding today;
+  days still to come are left blank; the whole calendar is one image named "Studied on N of the last 12 weeks' days".
+  Copy: "6 days", "1 day", "Longest: 14 days". With no days yet: "No streak yet" and "Save a note or mark a page to start
+  one." Without a name: "Your profile", and a person icon in place of the initial. `requireViewer` guards the page.
+- [ ] **Step 6:** E2e: signed out goes to sign-in; a seeded streak shows in the top bar and on the page; a new person sees the
+  empty copy; sign out works from the profile; back returns to the Library. Screenshots in light, dark and at 375px.
+  Run every suite. Commits: study days, streak, top bar, page.

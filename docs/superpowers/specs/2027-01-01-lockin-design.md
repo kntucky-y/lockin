@@ -30,6 +30,9 @@ can see at any moment which pages he has not studied.
 - His PDFs have selectable text, so scanned pages stay last.
 - The page buttons sit next to the page, and marking pages must not need the mouse.
 - Motion should feel as smooth as Stillwater, above all when a PDF loads and while reading.
+- A subject can have any colour, picked by dragging on a palette. Three were too few.
+- Buttons, document types and menus carry icons.
+- There is a profile page with a study streak.
 
 ### What Claude proposed, and Kent can still change
 
@@ -92,6 +95,10 @@ SantaCircle. A failed sign-in shows "Google sign-in didn't finish. Try again."
 ### 5.2 Library (home)
 
 - **Left column:** subjects with their colour, and "New subject".
+- **Top bar:** the theme button, then the streak and the person's initial, which open the profile (5.7).
+- **Subject colour:** a palette to drag on. Left and right is the hue, up and down is the strength, down to
+  grey. The app sets the lightness for each theme, so every choice stays soft. Two small previews show light
+  and dark. A new subject starts on a hue far from the ones in use.
 - **Main area:** the chosen subject's name, its exam countdown if a date is set, then its documents.
   Each PDF row shows its page strip in miniature and "9 of 24 pages". Each class note row shows how many
   keywords still need explaining.
@@ -188,6 +195,14 @@ input is focused on open. Review works the same way.
 - **Nothing due:** "Nothing due today. Next cards on 4 January." with "Review all anyway".
 - **Keys:** Space shows the note, 1 is Not yet, 2 is Knew it.
 
+### 5.7 Profile
+
+- **Top:** back to the Library, the person's initial and name, and "Sign out".
+- **Streak:** the current run of days, the longest run, and a dot for each day of the last 12 weeks.
+- **Totals:** notes explained, pages marked "Got it", pages to look at again.
+- **What counts as a study day:** saving a note or marking a page. Opening the app does not count.
+- A streak stays alive until a whole day is missed, so it still shows before today's first note.
+
 ## 6. Look and motion
 
 **Direction:** neutral paper and ink, one soft sky accent, pastel highlights. The content supplies the
@@ -206,12 +221,14 @@ colour. The page strip is the one bold element.
 | `--danger` | `#a8443b` | `#e59a92` | Delete, errors |
 | Highlights | `#fbe9a6` `#cfe2f4` `#f6d5d8` | same on the PDF, deeper in notes | Three highlight colours |
 
+- **Subject colours:** a hue and a strength, with the lightness fixed per theme. Highlights stay at three.
+- **Icons:** `lucide-react`, line style. Main buttons keep their words.
 - **Type:** Onest only. Body 15px, titles 17 to 28px, small text 13px. Weight makes the hierarchy.
 - **Space:** 4, 8, 12, 16, 24, 32, 48. **Corners:** 10px on buttons and inputs, 12px on cards, 18px on panes,
   24px on dialogs.
 - **Motion:** see 6.1.
 - **Theme:** follows the system, with a remembered toggle and no flash on load.
-- **Avoid:** handwriting fonts, paper textures, ruled lines, gradients, emoji, all-caps labels.
+- **Avoid:** handwriting fonts, paper textures, ruled lines, gradients (the colour palette itself is the exception), emoji, all-caps labels.
 - **Accessibility:** WCAG 2.2 AA. Marks differ by height as well as colour. Highlight colours have names.
   Targets are at least 44px on phones.
 
@@ -321,7 +338,7 @@ Every change holds the final value, not "add one", so sending it twice is safe. 
 
 Every table has a required `owner`, the signed-in user's id from Neon's sign-in.
 
-**subjects:** `id`, `name` (1 to 60 characters), `color` (one of 3), `exam_on` date or null, `created_at`.
+**subjects:** `id`, `name` (1 to 60 characters), `hue` (0 to 359), `strength` (0 to 100), `exam_on` date or null, `created_at`.
 
 **documents:** `id`, `subject_id`, `title` (1 to 120), `file_path` or null, `page_count` or null, `file_size` or
 null, `ready` default true, `last_page` default 1, `created_at`. A null `file_path` means a class note. The three PDF
@@ -333,6 +350,9 @@ fields are all set or all null. `ready` is false until an upload finishes.
 
 **page_marks:** `document_id`, `page`, `state` (`got_it` or `look_again`). Key is document plus page. An
 unmarked page has no row.
+
+**study_days:** `owner`, `day`. Key is both. One row for each day with a saved note or a marked page, by the
+date in the browser. The app can add and read rows, not change or delete them.
 
 - **Highlight position:** `rects` is a list of up to 50 boxes, each `x`, `y`, `w`, `h` from 0 to 1 as a share
   of the page. It stays correct at any zoom or screen size.
