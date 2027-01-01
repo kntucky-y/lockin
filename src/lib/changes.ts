@@ -8,10 +8,18 @@ const hasPage = (sql: Sql, documentId: string, page: number | null) => sql`
   where d.id = ${documentId} and (${page}::int is null or d.page_count is null or ${page}::int <= d.page_count)`;
 
 // `applied` says whether a row was written: none means the document or note isn't the owner's, or the page is past the end.
-async function write(owner: string, documentId: string, page: number | null, query: (sql: Sql) => ReturnType<Sql>) {
+// A `day` of null records no study day.
+async function write(owner: string, documentId: string, page: number | null, day: string | null, query: (sql: Sql) => ReturnType<Sql>) {
   const [documents = [], applied = []] = await asOwner(owner, (sql) => [
     sql`select page_count as "pageCount" from documents where id = ${documentId}`,
-    query(sql),
+    // One statement, so the day comes only from a row the change really wrote.
+    sql`
+      with stored as (${query(sql)}), studied as (
+        insert into study_days (owner, day)
+        select ${owner}, ${day}::date from stored where ${day}::date is not null
+        on conflict do nothing
+      )
+      select * from stored`,
   ]);
   if (applied.length > 0) return "ok";
   const pageCount = (documents[0] as { pageCount: number | null } | undefined)?.pageCount;
@@ -28,7 +36,8 @@ async function apply(owner: string, change: Change, today: string): Promise<"ok"
     // A restore can ride on a later edit, so the meaning decides whether there is a date at all.
     const dueOn = meaning ? (restore?.dueOn ?? today) : null;
     const rects = note.rects && JSON.stringify(note.rects);
-    return write(owner, note.documentId, note.page, (sql) => sql`
+    // An undo puts back work that was already counted.
+    return write(owner, note.documentId, note.page, restore ? null : today, (sql) => sql`
       insert into notes (id, owner, document_id, term, meaning, color, page, rects, step, due_on, created_at)
       select ${note.id}::uuid, ${owner}, ${note.documentId}::uuid, ${note.term}, ${meaning}, ${note.color},
         ${note.page}::int, ${rects}::jsonb, ${restore?.step ?? 0}::int, ${dueOn}::date, ${note.createdAt}::timestamptz
@@ -58,7 +67,7 @@ async function apply(owner: string, change: Change, today: string): Promise<"ok"
     await asOwner(owner, (sql) => [sql`delete from page_marks where document_id = ${documentId} and page = ${page}`]);
     return "ok";
   }
-  return write(owner, documentId, page, (sql) => sql`
+  return write(owner, documentId, page, today, (sql) => sql`
     insert into page_marks (owner, document_id, page, state)
     select ${owner}, ${documentId}::uuid, ${page}::int, ${state}
     where exists (${hasPage(sql, documentId, page)})

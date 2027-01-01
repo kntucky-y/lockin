@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { neon } from "@neondatabase/serverless";
 import { asOwner } from "@/lib/db";
 
 export const newOwner = () => `test-${randomUUID()}`;
@@ -15,7 +16,8 @@ export async function seed(owner: string) {
   return ids;
 }
 
-// Everything else cascades from the subject.
 export async function removeAll(...owners: string[]) {
+  // The app's role can't delete a study day. Everything else cascades from the subject.
+  await neon(process.env.DATABASE_URL_OWNER ?? "")`delete from study_days where owner = any(${owners})`;
   for (const owner of owners) await asOwner(owner, (sql) => [sql`delete from subjects where owner = ${owner}`]);
 }

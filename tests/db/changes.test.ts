@@ -213,6 +213,55 @@ describe("markPage", () => {
   });
 });
 
+describe("study days", () => {
+  // The owner and the day are the key, so a day can't be there twice.
+  async function days(owner = a) {
+    const [rows = []] = await asOwner(owner, (sql) => [sql`select day::text from study_days order by day`]);
+    return (rows as { day: string }[]).map((row) => row.day);
+  }
+
+  test("a saved note and a set mark each add today, once", async () => {
+    expect(await applyChange(a, save(note()), "2027-01-01")).toBe("ok");
+    expect(await days()).toEqual(["2027-01-01"]);
+    expect(await applyChange(a, mark(2, "got_it"), "2027-01-02")).toBe("ok");
+    expect(await applyChange(a, mark(2, "look_again"), "2027-01-02")).toBe("ok");
+    expect(await applyChange(a, save(note()), "2027-01-02")).toBe("ok");
+    expect(await days()).toEqual(["2027-01-01", "2027-01-02"]);
+    expect(await days(b)).toEqual([]);
+  });
+
+  test("the day is written in the change's own transaction", async () => {
+    vi.mocked(asOwner).mockClear();
+    await applyChange(a, save(note()), "2027-01-01");
+    await applyChange(a, mark(2, "got_it"), "2027-01-02");
+    expect(asOwner).toHaveBeenCalledTimes(2);
+  });
+
+  test("a change that is gone or refused adds nothing", async () => {
+    const other = await secondDocument(3);
+    const highlight = save(note({ documentId: other, page: 4, rects: [{ x: 0, y: 0, w: 1, h: 1 }] }));
+    for (const change of [
+      save(note({ id: theirs.note })),
+      save(note({ id: mine.note, documentId: other })),
+      save(note({ documentId: theirs.document })),
+      save(note({ documentId: randomUUID() })),
+      mark(1, "got_it", theirs.document),
+    ]) {
+      expect(await applyChange(a, change, "2027-01-01")).toBe("gone");
+    }
+    await expect(applyChange(a, highlight, "2027-01-01")).rejects.toMatchObject({ code: "23514" });
+    await expect(applyChange(a, mark(4, "got_it", other), "2027-01-01")).rejects.toMatchObject({ code: "23514" });
+    expect([await days(), await days(b)]).toEqual([[], []]);
+  });
+
+  test("a delete, a cleared mark and an undo add nothing", async () => {
+    await applyChange(a, { type: "deleteNote", id: mine.note, documentId: mine.document }, "2027-01-01");
+    await applyChange(a, mark(1, null), "2027-01-01");
+    await applyChange(a, save(note({ meaning: "made-up" }), { step: 2, dueOn: "2027-02-01" }), "2027-01-01");
+    expect(await days()).toEqual([]);
+  });
+});
+
 describe("the route", () => {
   const post = (body: string, headers: Record<string, string> = { origin: "http://lockin.test" }) =>
     POST(new Request("http://lockin.test/api/changes", { method: "POST", headers: { host: "lockin.test", ...headers }, body }));
