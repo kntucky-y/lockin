@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { isStorage, marks, openPdf, reader, strip } from "./pdf";
+import { isStorage, marks, openPdf, picture, reader, strip } from "./pdf";
 import { sql } from "./queue";
 
 const gotIt = (page: Page, number: number) => page.getByRole("button", { name: `Got it, page ${number}`, exact: true });
@@ -112,6 +112,29 @@ test("opens where the reader left off, and doesn't download twice", async ({ pag
 test("opening a document counts as reading it, even without moving", async ({ page }) => {
   const { documentId } = await openPdf(page, "opener", 3);
   await expect.poll(async () => (await sql()`select read_at from documents where id = ${documentId}`)[0]!.read_at).not.toBeNull();
+});
+
+test("keeps a picture of the page where reading stopped", async ({ page }) => {
+  const { documentId } = await openPdf(page, "pictured", 24);
+  const kept = async () => (await picture(page, documentId))?.page;
+  await expect.poll(kept).toBe(1);
+  await strip(page).fill("3");
+  await expect.poll(kept).toBe(3);
+  // Leaving at once still takes it, from the page as it goes.
+  await strip(page).fill("15");
+  await expect(page.locator('[data-page="15"] canvas')).toBeVisible();
+  await page.getByRole("link", { name: "Library" }).click();
+  await expect.poll(kept).toBe(15);
+  expect((await picture(page, documentId))?.width).toBe(400);
+});
+
+test("signing out leaves no picture, even from a page just opened", async ({ page }) => {
+  await openPdf(page, "nopicture", 3);
+  await page.getByRole("link", { name: "Profile" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/sign-in/);
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => caches.keys())).toEqual([]);
 });
 
 test("a long PDF draws only the pages near the reader", async ({ page }) => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, NotebookPen } from "lucide-react";
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { updateDocument } from "@/actions/documents";
 import type { Shown } from "@/components/study/highlight-layer";
@@ -16,6 +16,8 @@ import { applyPending } from "@/lib/apply-pending";
 import { cn } from "@/lib/cn";
 import { longDate } from "@/lib/dates";
 import { isWaiting, remember } from "@/lib/opening";
+import { drawnPage, shrink } from "@/lib/page-pictures";
+import { keepPicture } from "@/lib/pdf-files";
 import type { Outbox } from "@/lib/outbox";
 import type { Change } from "@/lib/schemas";
 import type { PageSelection } from "@/lib/selection";
@@ -32,20 +34,35 @@ const sideOut = "max-[899px]:invisible max-[899px]:translate-y-2 max-[899px]:opa
 // The browser's Back shows the page Next kept, whose data is older than what was written on it since.
 const latest = new WeakMap<StudyData, StudyData>();
 
-/** Saves the page being read once the reader has stayed on it, or has left. */
-function useLastPage(id: string, onChange: (page: number) => void) {
+/** Saves the page being read, with a picture of it, once the reader has stayed on it or has left. */
+function useLastPage(owner: string, id: string, onChange: (page: number) => void) {
   const waiting = useRef<{ page: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  const reading = useRef(0);
+  const pictured = useRef(0);
   const send = useCallback(() => {
-    if (!waiting.current) return;
-    const { page, timer } = waiting.current;
-    clearTimeout(timer);
+    clearTimeout(waiting.current?.timer);
     waiting.current = null;
+    const page = reading.current;
+    const canvas = drawnPage(page);
+    const picture = canvas && shrink(canvas);
+    if (picture) pictured.current = page;
+    const saving = updateDocument({ id, lastPage: page });
+    // Not without the server's yes, or one could be kept here after signing out.
+    void keepPicture(id, owner, page, saving.then((result) => (result.ok ? picture : null)));
     // Only a place to come back to, so one that isn't saved is no loss worth a message.
-    updateDocument({ id, lastPage: page }).catch(() => {});
-  }, [id]);
-  useEffect(() => send, [send]);
+    saving.catch(() => {});
+  }, [id, owner]);
+  // A layout effect, since the drawn page is emptied before any other kind runs.
+  useLayoutEffect(
+    () => () => {
+      // A slow PDF can be drawn only after its page was saved.
+      if (waiting.current || (pictured.current !== reading.current && drawnPage(reading.current))) send();
+    },
+    [send],
+  );
   return useCallback(
     (page: number) => {
+      reading.current = page;
       onChange(page);
       clearTimeout(waiting.current?.timer);
       waiting.current = { page, timer: setTimeout(send, LAST_PAGE_MS) };
@@ -104,6 +121,7 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   const mark = useCallback((page: number, state: MarkState | null) => change({ type: "markPage", documentId, page, state }), [change, documentId]);
   // Kept here too, for coming back to this screen with the browser's Back.
   const read = useLastPage(
+    owner,
     documentId,
     useCallback((lastPage: number) => setStudy((study) => ({ ...study, doc: { ...study.doc, lastPage } })), []),
   );
