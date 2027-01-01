@@ -44,6 +44,11 @@ const steps: Record<Part, Step[]> = {
     { title: "Mark every page", text: "Under each page, press Got it or Look again, and once more to clear it. On a keyboard, G and L do the same. These bars fill in as you go, and pressing one takes you to its page.", targets: ['[data-tour="strip"]'] },
     { title: "Zoom in and out", text: "Press the percentage to fit the page to the width again.", targets: ['[role="group"][aria-label="Zoom"]'] },
     { title: "Your notes", text: "Every highlight lands here. Press one to see it in the PDF. You can change its color, words and meaning, or delete it and undo that. Esc takes you back to the page.", targets: ['section[aria-label="Notes"]', '[data-tour="notes-tab"]'] },
+    {
+      title: "Test yourself",
+      text: "Once you have written some meanings, Hide meanings covers them. Say each one to yourself, then press it to check.",
+      targets: ['[data-tour="hide"]', 'section[aria-label="Notes"]', '[data-tour="notes-tab"]'],
+    },
     { title: "Keywords from class", text: "Type a keyword and press Enter. Explain it now, or come back to it.", targets: ['[data-tour="keyword"]', '[data-tour="notes-tab"]'] },
   ],
   profile: [

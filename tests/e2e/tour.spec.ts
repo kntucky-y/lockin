@@ -25,7 +25,7 @@ const quiet = async (page: Page) => {
 };
 
 const library = ["Your subjects", "Pick up where you stopped", "Bring in a PDF", "No PDF? Start a class note", "Change things later", "Find any note", "Light or dark"];
-const reading = ["Highlight what matters", "Look up a word", "Mark every page", "Zoom in and out", "Your notes", "Keywords from class"];
+const reading = ["Highlight what matters", "Look up a word", "Mark every page", "Zoom in and out", "Your notes", "Test yourself", "Keywords from class"];
 
 test("shows a new person around the Library, once", async ({ page }) => {
   await signInAs(page, "newcomer", { tour: true });
