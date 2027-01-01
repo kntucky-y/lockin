@@ -1,18 +1,28 @@
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { ViewTransition, type ReactNode } from "react";
 import { SaveStatus } from "@/components/save-status";
 import { StreakLink } from "@/components/streak";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 
 // Shared with loading.tsx, so the waiting screen is the real layout.
-type FrameProps = { nav?: ReactNode; days?: string[]; name?: string; owner?: string; children: ReactNode };
+type FrameProps = { nav?: ReactNode; days?: string[]; name?: string; owner?: string; back?: string; children: ReactNode };
 
-export function LibraryFrame({ nav, days, name, owner, children }: FrameProps) {
+export function LibraryFrame({ nav, days, name, owner, back, children }: FrameProps) {
   return (
     <>
       {/* On a phone the save status has a line of its own, kept even while it says nothing. */}
       <header className="relative flex items-center gap-2 px-4 py-2 max-sm:pb-7">
-        <b className="text-[17px] font-semibold">Lockin</b>
+        {back ? (
+          <Link href={back} transitionTypes={["screen"]} className="-ml-2 flex min-h-11 items-center gap-2 rounded-control px-2 transition-colors duration-200 hover:bg-text/7 min-[900px]:min-h-9">
+            <ArrowLeft {...icon} />
+            Library
+          </Link>
+        ) : (
+          <b className="text-[17px] font-semibold">Lockin</b>
+        )}
         <SaveStatus owner={owner} className="justify-end max-sm:absolute max-sm:inset-x-4 max-sm:bottom-1 max-sm:justify-start sm:flex-1" />
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />

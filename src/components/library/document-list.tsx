@@ -68,7 +68,7 @@ function DocumentRow({ item, delay, targets, fallback, onRename, say }: RowProps
   return (
     <ViewTransition exit="fade-out" default="none">
       <li ref={row} aria-busy={busy} className="flex animate-row items-center gap-2 py-1" style={{ animationDelay: `${delay}ms` }}>
-        <Link href={`/d/${item.id}`} className="flex min-w-0 flex-1 gap-3 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
+        <Link href={`/d/${item.id}`} transitionTypes={["screen"]} className="flex min-w-0 flex-1 gap-3 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
           {/* As tall as the title's first line, to sit level with it. */}
           <span className="flex h-[1lh] shrink-0 items-center text-base text-muted">
             <Kind {...icon} />

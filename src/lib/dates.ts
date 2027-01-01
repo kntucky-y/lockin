@@ -15,3 +15,7 @@ export function examLabel(examOn: string | null, today: string): string {
 
 export const classNoteTitle = (now: Date = new Date()): string =>
   `Class notes, ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(now)}`;
+
+// In the reader's own time zone, so only right in the browser.
+export const longDate = (instant: string): string =>
+  new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(Date.parse(instant));
