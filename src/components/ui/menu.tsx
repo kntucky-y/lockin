@@ -72,7 +72,7 @@ export function Menu({ label, items }: MenuProps) {
             close();
           } else if (event.key === "Tab") close();
         }}
-        className="max-h-[60dvh] max-w-[min(280px,calc(100vw-32px))] min-w-44 overflow-y-auto rounded-card border border-border bg-surface p-1 text-text shadow-lift [position-area:bottom_span-left] [position-try-fallbacks:flip-block] supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0"
+        className="m-auto max-h-[60dvh] max-w-[min(280px,calc(100vw-32px))] min-w-44 overflow-y-auto rounded-card border border-border bg-surface p-1 text-text shadow-lift [position-area:bottom_span-left] [position-try-fallbacks:flip-block] supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0"
       >
         {items.map((item) => (
           <button
