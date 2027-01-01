@@ -37,6 +37,8 @@ describe("viewer", () => {
     ["the address isn't verified", () => getSession.mockResolvedValue(session({ emailVerified: false })), "/private"],
     ["the service answers an error", () => getSession.mockResolvedValue({ data: session().data, error: { status: 502 } }), "/sign-in?problem=session"],
     ["reading the session throws", () => getSession.mockRejectedValue(new Error("internal detail")), "/sign-in?problem=session"],
+    // A revoked session is answered with a cookie deletion, which a page render can't set.
+    ["the session was ended elsewhere", () => getSession.mockRejectedValue(new Error("Cookies can only be modified in a Server Action or Route Handler.")), "/sign-in"],
   ])("lets nobody in when %s", async (_, arrange, to) => {
     arrange();
     expect(await getViewer()).toBeNull();

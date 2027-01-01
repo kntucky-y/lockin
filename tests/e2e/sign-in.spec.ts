@@ -1,3 +1,4 @@
+import { neon } from "@neondatabase/serverless";
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./helpers";
 
@@ -37,7 +38,7 @@ test("ends the session on sign out, even for a copy of the cookies", async ({ pa
 
   await context.addCookies(copy);
   await page.goto("/");
-  await expect(page).toHaveURL(/\/sign-in/);
+  await expect(page).toHaveURL("/sign-in");
   await expect(page.getByRole("heading", { name: "Library" })).toHaveCount(0);
 });
 
@@ -51,6 +52,14 @@ test("starts Google sign-in, and says so plainly when it doesn't finish", async 
   await expect(page.getByRole("alert").filter({ hasText: "Google sign-in didn't finish. Try again." })).toBeVisible();
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect(page.getByText("Left the app")).toBeVisible();
+});
+
+test("shows a plain sign-in page when the session was ended elsewhere", async ({ page }) => {
+  const { userId } = await signInAs(page, "revoked");
+  await neon(process.env.DATABASE_URL_OWNER ?? "")`delete from neon_auth.session where "userId" = ${userId}`;
+  await page.goto("/");
+  await expect(page).toHaveURL("/sign-in");
+  await expect(page.getByRole("alert").filter({ hasText: /./ })).toHaveCount(0);
 });
 
 test("says which part of signing in failed", async ({ page }) => {

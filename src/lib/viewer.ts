@@ -19,7 +19,9 @@ async function check(): Promise<Viewer | string> {
   } catch (error) {
     // Next signals "render this per request" by throwing.
     unstable_rethrow(error);
-    return UNREADABLE;
+    // A session that has ended is answered with a cookie deletion, which Next refuses during a page render.
+    const ended = error instanceof Error && error.message.startsWith("Cookies can only be modified");
+    return ended ? "/sign-in" : UNREADABLE;
   }
 }
 
