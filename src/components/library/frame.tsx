@@ -2,6 +2,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { ViewTransition, type ReactNode } from "react";
 import { SearchField, SearchProvider, SearchResults } from "@/components/library/search-box";
+import { Logo } from "@/components/logo";
 import { SaveStatus } from "@/components/save-status";
 import { StreakLink } from "@/components/streak";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -23,7 +24,10 @@ export function LibraryFrame({ nav, days, name, owner, back, panes, search, chil
           </Link>
         ) : (
           // As wide as the subjects under it, so the search field starts where the pane does.
-          <b className={cn("text-[17px] font-semibold", search && "min-[900px]:w-[232px]")}>Lockin</b>
+          <b className={cn("flex items-center gap-2 text-[17px] font-semibold", search && "min-[900px]:w-[232px]")}>
+            <Logo size={24} />
+            Lockin
+          </b>
         )}
         {search && <SearchField className="max-sm:order-last max-sm:basis-full sm:w-72" />}
         <SaveStatus owner={owner} className="justify-end max-sm:absolute max-sm:inset-x-4 max-sm:bottom-1 max-sm:justify-start sm:flex-1" />
