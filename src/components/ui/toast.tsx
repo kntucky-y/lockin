@@ -37,12 +37,13 @@ export function Toast({ message, action, onClose }: ToastProps) {
 
   // The live region stays mounted, since screen readers can miss one that arrives with its text.
   return (
-    <div role="status" className="fixed inset-x-4 bottom-6 z-50 flex justify-center">
+    <div role="status" className="pointer-events-none fixed inset-x-4 bottom-6 z-50 flex justify-center">
       {text && (
         <div
           className={cn(
-            message ? "animate-toast-in" : "pointer-events-none animate-toast-out",
-            "flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-card bg-text py-1 pr-1.5 pl-4 text-surface",
+            message ? "pointer-events-auto animate-toast-in" : "animate-toast-out",
+            "flex min-h-11 max-w-full min-w-0 items-center gap-2 rounded-card bg-text py-1 pl-4 text-surface",
+            action ? "pr-1.5" : "pr-4",
           )}
         >
           <span className="min-w-0 wrap-anywhere">{text}</span>
@@ -50,8 +51,9 @@ export function Toast({ message, action, onClose }: ToastProps) {
             <button
               type="button"
               onClick={() => {
-                action.onClick();
+                // First, so a message the action shows isn't the one closed.
                 close.current();
+                action.onClick();
               }}
               className="min-h-11 rounded-control px-3 font-semibold hover:bg-surface/15 focus-visible:outline-surface min-[900px]:min-h-9"
             >
