@@ -8,28 +8,34 @@ import { StreakLink } from "@/components/streak";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
+import { tint } from "@/lib/hue";
+import type { SubjectColor } from "@/lib/types";
 
 // Shared with loading.tsx, so the waiting screen is the real layout.
-type FrameProps = { nav?: ReactNode; days?: string[]; name?: string; owner?: string; back?: string; /** The children fill the screen and scroll by themselves. */ panes?: boolean; /** The waiting screen has the field, but nothing to search yet. */ search?: "ready" | "waiting"; children: ReactNode };
+type FrameProps = { days?: string[]; name?: string; owner?: string; back?: string; /** The children fill the screen and scroll by themselves. */ panes?: boolean; /** The waiting screen has the field, but nothing to search yet. */ search?: "ready" | "waiting"; /** The page takes the chosen subject's. */ color?: SubjectColor; children: ReactNode };
 
-export function LibraryFrame({ nav, days, name, owner, back, panes, search, children }: FrameProps) {
+// The Library has open space beside it, and its header lines up with what is under it.
+const wide = "min-[900px]:px-[max(24px,calc(50%-536px))]";
+
+export function LibraryFrame({ days, name, owner, back, panes, search, color, children }: FrameProps) {
+  // On the two parts and not around them: a page inside a wrapper of its own gets no fade when it leaves.
+  const page = color && "tinted bg-(--page) transition-colors duration-600 ease-soft";
   const frame = (
     <>
       {/* On a phone the save status has a line of its own, kept even while it says nothing. */}
-      <header className="relative flex items-center gap-2 px-4 py-2 max-sm:flex-wrap max-sm:pb-7">
+      <header style={color && tint(color)} className={cn("relative flex items-center gap-2 px-4 py-2 max-sm:flex-wrap max-sm:pb-7", search && wide, page)}>
         {back ? (
           <Link href={back} transitionTypes={["screen"]} className="-ml-2 flex min-h-11 items-center gap-2 rounded-control px-2 transition-colors duration-200 hover:bg-text/7 min-[900px]:min-h-9">
             <ArrowLeft {...icon} />
             Library
           </Link>
         ) : (
-          // As wide as the subjects under it, so the search field starts where the pane does.
-          <b className={cn("flex items-center gap-2 text-[17px] font-semibold", search && "min-[900px]:w-[232px]")}>
+          <b className="flex items-center gap-2 text-[17px] font-semibold">
             <Logo size={24} />
             Lockin
           </b>
         )}
-        {search && <SearchField className="max-sm:order-last max-sm:basis-full sm:w-72" />}
+        {search && <SearchField className="max-sm:order-last max-sm:basis-full sm:ml-4 sm:w-72" />}
         <SaveStatus owner={owner} className="justify-end max-sm:absolute max-sm:inset-x-4 max-sm:bottom-1 max-sm:justify-start sm:flex-1" />
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
@@ -41,18 +47,16 @@ export function LibraryFrame({ nav, days, name, owner, back, panes, search, chil
         {panes ? (
           // Out of the flow inside, so a long pane can't make the page itself grow.
           <main className="relative min-h-[420px] flex-1">{children}</main>
+        ) : search ? (
+          <main style={color && tint(color)} className={cn("flex-1 px-4 pb-8", wide, page)}>
+            <SearchResults>{children}</SearchResults>
+          </main>
         ) : (
-        <main
-          className={cn(
-            "grid flex-1 grid-cols-[minmax(0,1fr)] gap-1 px-3 pb-3 min-[900px]:gap-3",
-            nav ? "grid-rows-[auto_1fr] min-[900px]:grid-cols-[232px_minmax(0,1fr)] min-[900px]:grid-rows-1" : "grid-rows-1",
-          )}
-        >
-          {nav}
-          <section className="min-w-0 rounded-pane border border-border bg-surface px-4 py-4 min-[900px]:px-8 min-[900px]:py-6">
-            <div className="mx-auto w-full max-w-[860px] min-[900px]:py-4">{search ? <SearchResults>{children}</SearchResults> : children}</div>
-          </section>
-        </main>
+          <main className="grid flex-1 grid-cols-[minmax(0,1fr)] px-3 pb-3">
+            <section className="min-w-0 rounded-pane border border-border bg-surface px-4 py-4 min-[900px]:px-8 min-[900px]:py-6">
+              <div className="mx-auto w-full max-w-[860px] min-[900px]:py-4">{children}</div>
+            </section>
+          </main>
         )}
       </ViewTransition>
     </>

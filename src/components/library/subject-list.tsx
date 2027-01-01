@@ -1,14 +1,11 @@
 "use client";
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import Link, { useLinkStatus } from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { createSubject, deleteSubject, updateSubject } from "@/actions/subjects";
-import { ColourPad, SubjectDot } from "@/components/library/colour-pad";
+import { ColourPad } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { IconPicker } from "@/components/library/subject-icon";
-import { useClearSearch } from "@/components/library/search-box";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
@@ -17,17 +14,11 @@ import { examLabel } from "@/lib/dates";
 import { deleteQuestion } from "@/lib/delete-question";
 import { freshHue } from "@/lib/hue";
 import { forgetPdf } from "@/lib/pdf-files";
-import type { listDocuments } from "@/lib/queries";
 import type { SubjectIcon } from "@/lib/subject-icons";
-import type { Subject } from "@/lib/types";
+import { showSubject } from "@/lib/show-subject";
+import type { LibraryDoc, Subject } from "@/lib/types";
 import { useAutosave } from "@/lib/use-autosave";
 import { useToday } from "@/lib/use-today";
-
-// The old subject stays on screen while the next one loads, so the link says it heard.
-function Pending() {
-  const { pending } = useLinkStatus();
-  return pending && <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />;
-}
 
 type FieldsProps = { subject?: Subject; used?: number[]; errors: Partial<Record<string, string>> };
 
@@ -53,8 +44,6 @@ const read = (form: FormData) => ({
 
 export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "plain"; subjects?: Subject[] }) {
   const dialog = useFormDialog();
-  const router = useRouter();
-  const clearSearch = useClearSearch();
   return (
     <>
       <Button data-tour="new-subject" variant={variant} onClick={dialog.show} className="shrink-0 justify-start whitespace-nowrap">
@@ -66,10 +55,7 @@ export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "p
         title="New subject"
         submitLabel="Add subject"
         action={(form) => createSubject(read(form))}
-        onSaved={(result) => {
-          clearSearch();
-          if ("id" in result) router.push(`/?s=${result.id}`);
-        }}
+        onSaved={(result) => "id" in result && result.id && showSubject(result.id)}
       >
         {(errors) => <SubjectFields used={subjects.map((subject) => subject.color.hue)} errors={errors} />}
       </FormDialog>
@@ -77,56 +63,9 @@ export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "p
   );
 }
 
-export function SubjectList({ subjects, selected }: { subjects: Subject[]; selected: string }) {
-  const clearSearch = useClearSearch();
-  const current = useRef<HTMLAnchorElement>(null);
-  const previous = useRef<HTMLAnchorElement>(null);
-  // The highlight starts where the last subject's was and slides over.
-  useLayoutEffect(() => {
-    const [from, to] = [previous.current, current.current];
-    previous.current = to;
-    const highlight = to?.querySelector("[data-highlight]");
-    if (!from || !to || from === to || !highlight || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const start = `translate(${from.offsetLeft - to.offsetLeft}px, ${from.offsetTop - to.offsetTop}px) scale(${from.offsetWidth / to.offsetWidth}, ${from.offsetHeight / to.offsetHeight})`;
-    highlight.animate([{ transform: start }, { transform: "none" }], { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
-  }, [selected]);
-  // Deleting a subject takes the button that did it, so focus goes on to the one shown instead.
-  const shown = useRef(selected);
-  useEffect(() => {
-    const deleted = !subjects.some((subject) => subject.id === shown.current);
-    shown.current = selected;
-    if (deleted && document.activeElement === document.body) current.current?.focus();
-  }, [subjects, selected]);
-  // On a phone the chosen subject may be off to the side of the row.
-  useEffect(() => {
-    current.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selected]);
+type SubjectHeadingProps = { owner: string; subject: Subject; documents: LibraryDoc[]; onDeleted: () => void };
 
-  return (
-    <nav aria-label="Subjects" className="relative isolate flex animate-arrive gap-1 overflow-x-auto p-1 min-[900px]:flex-col min-[900px]:self-start min-[900px]:py-2">
-      {subjects.map((subject) => (
-        <Link
-          key={subject.id}
-          ref={subject.id === selected ? current : undefined}
-          href={`/?s=${subject.id}`}
-          onClick={clearSearch}
-          aria-current={subject.id === selected ? "page" : undefined}
-          className="relative flex min-h-11 max-w-60 shrink-0 items-center gap-2 rounded-control px-3 py-1.5 transition-colors duration-200 hover:bg-text/7 aria-[current]:font-medium min-[900px]:min-h-9 min-[900px]:max-w-none"
-        >
-          {subject.id === selected && <span aria-hidden="true" data-highlight className="absolute inset-0 -z-10 origin-top-left rounded-control bg-accent" />}
-          <SubjectDot color={subject.color} />
-          <span className="truncate">{subject.name}</span>
-          <Pending />
-        </Link>
-      ))}
-      <NewSubject variant="plain" subjects={subjects} />
-    </nav>
-  );
-}
-
-type SubjectHeadingProps = { owner: string; subject: Subject; documents: Awaited<ReturnType<typeof listDocuments>> };
-
-export function SubjectHeading({ owner, subject, documents }: SubjectHeadingProps) {
+export function SubjectHeading({ owner, subject, documents, onDeleted }: SubjectHeadingProps) {
   const { outbox } = useAutosave();
   const dialog = useFormDialog();
   const deletion = useFormDialog();
@@ -162,6 +101,7 @@ export function SubjectHeading({ owner, subject, documents }: SubjectHeadingProp
               outbox?.dropDocument(id);
               void forgetPdf(id, owner);
             }
+            onDeleted();
           }
           return result;
         }}

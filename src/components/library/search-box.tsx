@@ -43,12 +43,6 @@ export function SearchProvider({ children }: { children: ReactNode }) {
   return <SearchContext value={value}>{children}</SearchContext>;
 }
 
-/** Puts the Library back, as choosing a subject should. */
-export function useClearSearch() {
-  const setQuery = useContext(SearchContext)?.setQuery;
-  return useCallback(() => setQuery?.(""), [setQuery]);
-}
-
 export function SearchField({ className }: { className?: string }) {
   const search = useContext(SearchContext);
   return (
@@ -88,7 +82,7 @@ export function SearchResults({ children }: { children: ReactNode }) {
   // The last answer stays while the next one comes, so the list doesn't blink at every letter.
   const { found } = search;
   return (
-    <div className="animate-arrive">
+    <div className="animate-arrive pt-6">
       <div role="status">
         <h1 className="mb-4 text-[28px] leading-tight font-semibold tracking-tight">{heading(found)}</h1>
       </div>

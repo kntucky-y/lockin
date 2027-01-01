@@ -19,16 +19,13 @@ import { deleteQuestion } from "@/lib/delete-question";
 import { classNoteTitle } from "@/lib/dates";
 import { remember } from "@/lib/opening";
 import { forgetPdf } from "@/lib/pdf-files";
-import type { listDocuments } from "@/lib/queries";
-import type { Subject } from "@/lib/types";
+import type { LibraryDoc, Subject } from "@/lib/types";
 import { stripBars } from "@/lib/strip";
 import { onFinished, useUploads, type Upload } from "@/lib/uploads";
 import { useAutosave } from "@/lib/use-autosave";
 import { useSlide } from "@/lib/use-slide";
 
-type Row = Awaited<ReturnType<typeof listDocuments>>[number];
-
-function summary({ isPdf, pageCount, marks, noteCount, toExplain }: Row): string {
+function summary({ isPdf, pageCount, marks, noteCount, toExplain }: LibraryDoc): string {
   const what = isPdf
     ? `PDF, ${marks.filter((mark) => mark.state === "got_it").length} of ${pageCount} pages`
     : `${noteCount} ${noteCount === 1 ? "keyword" : "keywords"}`;
@@ -36,7 +33,7 @@ function summary({ isPdf, pageCount, marks, noteCount, toExplain }: Row): string
 }
 
 type RowProps = {
-  item: Row;
+  item: LibraryDoc;
   upload: Upload | undefined;
   delay: number;
   targets: Subject[];
@@ -117,7 +114,7 @@ function DocumentRow({ item, upload, delay, targets, fallback, onRename, onDelet
   );
 }
 
-type DocumentListProps = { owner: string; subject: Subject; subjects: Subject[]; documents: Row[] };
+type DocumentListProps = { owner: string; subject: Subject; subjects: Subject[]; documents: LibraryDoc[] };
 
 export function DocumentList({ owner, subject, subjects, documents }: DocumentListProps) {
   const subjectId = subject.id;
@@ -127,9 +124,9 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
   const { busy, save } = useSave();
   const router = useRouter();
   const dialog = useFormDialog();
-  const [renaming, setRenaming] = useState<Row>();
+  const [renaming, setRenaming] = useState<LibraryDoc>();
   const deletion = useFormDialog();
-  const [deleting, setDeleting] = useState<Row>();
+  const [deleting, setDeleting] = useState<LibraryDoc>();
   const importButton = useRef<HTMLButtonElement>(null);
   const [opened] = useState(() => new Set(documents.map((item) => item.id)));
   const [toast, setToast] = useState({ message: null as string | null, key: 0 });

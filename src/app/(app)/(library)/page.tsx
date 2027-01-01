@@ -1,19 +1,18 @@
-import { DocumentList } from "@/components/library/document-list";
 import { LibraryFrame } from "@/components/library/frame";
-import { NewSubject, SubjectHeading, SubjectList } from "@/components/library/subject-list";
+import { Library } from "@/components/library/library";
+import { NewSubject } from "@/components/library/subject-list";
 import { Tour } from "@/components/tour";
-import { listDocuments, listStudyDays, listSubjects } from "@/lib/queries";
+import { subjectToOpen } from "@/lib/notebooks";
+import { listLibrary, listStudyDays, listSubjects } from "@/lib/queries";
 import { requireViewer } from "@/lib/viewer";
 
-export default async function Library({ searchParams }: PageProps<"/">) {
+export default async function LibraryPage({ searchParams }: PageProps<"/">) {
   const viewer = await requireViewer();
-  const { s } = await searchParams;
-  const [subjects, days] = await Promise.all([listSubjects(viewer.id), listStudyDays(viewer.id)]);
-  // Anything but one of this person's own ids shows the first subject, and says nothing about the id.
-  const subject = subjects.find((each) => each.id === s) ?? subjects[0];
-  const documents = subject ? await listDocuments(viewer.id, subject.id) : [];
+  const [{ s }, subjects, docs, days] = await Promise.all([searchParams, listSubjects(viewer.id), listLibrary(viewer.id), listStudyDays(viewer.id)]);
+  // Anything but one of this person's own ids opens as no id would, and says nothing about it.
+  const initial = subjects.find((each) => each.id === s)?.id ?? subjectToOpen(subjects, docs);
 
-  if (!subject) {
+  if (!initial) {
     return (
       <>
         <LibraryFrame days={days} name={viewer.name} owner={viewer.id}>
@@ -30,10 +29,7 @@ export default async function Library({ searchParams }: PageProps<"/">) {
 
   return (
     <>
-      <LibraryFrame nav={<SubjectList subjects={subjects} selected={subject.id} />} search="ready" days={days} name={viewer.name} owner={viewer.id}>
-        <SubjectHeading key={subject.id} owner={viewer.id} subject={subject} documents={documents} />
-        <DocumentList key={`documents-${subject.id}`} owner={viewer.id} subject={subject} subjects={subjects} documents={documents} />
-      </LibraryFrame>
+      <Library owner={viewer.id} name={viewer.name} days={days} subjects={subjects} docs={docs} initial={initial} />
       <Tour key="library" owner={viewer.id} part="library" days={days.length} />
     </>
   );

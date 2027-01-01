@@ -85,7 +85,7 @@ for (const [name, theme, size] of [
     const { userId, documentId } = await openPdf(page, name, Array.from({ length: 24 }, () => lines));
     const db = sql();
     const [first] = await db`select id from subjects where owner = ${userId}`;
-    const [empty] = await db`insert into subjects (owner, name, hue, strength, created_at) values (${userId}, 'Operating systems and networks', 12, 34, now() + interval '1 second') returning id`;
+    const [empty] = await db`insert into subjects (owner, name, hue, strength, created_at) values (${userId}, 'Operating systems and networks', 12, 100, now() + interval '1 second') returning id`;
     const [classNote] = await db`insert into documents (owner, subject_id, title) values (${userId}, ${first!.id}, 'Friday''s class') returning id`;
     await db`insert into page_marks (owner, document_id, page, state) select ${userId}, ${documentId}, page, case when page % 4 = 0 then 'look_again' else 'got_it' end from generate_series(1, 13) page`;
     const rects = (y: number) => JSON.stringify([{ x: 0.12, y, w: 0.3, h: 0.022 }]);

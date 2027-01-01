@@ -35,6 +35,15 @@
   /* Subject colours: the person picks hue and strength, the theme fixes the rest. */
   --tint-l: 0.88;
   --tint-c: 0.095;
+  --spine-l: 0.78;
+  --spine-c: 0.13;
+  --page-l: 0.968;
+  --page-c: 0.02;
+
+  /* The sticky tabs on a notebook, stronger than the marks since they are small. */
+  --tab-yellow: #f3d878;
+  --tab-pink: #eeb4bb;
+  --tab-blue: #a9cbe8;
 }
 
 .dark {
@@ -59,6 +68,13 @@
   --shadow: transparent;
   --tint-l: 0.42;
   --tint-c: 0.065;
+  --spine-l: 0.52;
+  --spine-c: 0.11;
+  --page-l: 0.19;
+  --page-c: 0.018;
+  --tab-yellow: #d1ba67;
+  --tab-pink: #cd9ba1;
+  --tab-blue: #91afc8;
 }
 
 @theme {
@@ -398,6 +414,196 @@
   }
 }
 
+/* The notebooks in the Library. components/library/shelf.tsx turns each one as the shelf scrolls. */
+@layer components {
+  .shelf {
+    --slot: 136px;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: flex-end;
+    height: 232px;
+    /* Room at both ends, so the first and the last can stand in the middle too. */
+    padding: 0 calc(50% - var(--slot) / 2) 27px;
+    overflow: auto hidden;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    cursor: grab;
+  }
+  .shelf::-webkit-scrollbar {
+    display: none;
+  }
+  .shelf[data-dragging] {
+    scroll-snap-type: none;
+    cursor: grabbing;
+    user-select: none;
+  }
+  /* The board, seen from a little above. */
+  :has(> .shelf)::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 16px;
+    height: 11px;
+    border-top: 4px solid var(--cover, var(--sunk));
+    border-radius: 2px;
+    background: var(--spine, var(--border));
+    transition:
+      background-color 600ms var(--ease-soft),
+      border-color 600ms var(--ease-soft);
+  }
+  .shelf-slot {
+    position: relative;
+    display: grid;
+    flex: none;
+    justify-items: center;
+    width: var(--slot);
+    scroll-snap-align: center;
+    /* Its notebook can stand outside it, where another's slot would take the click. */
+    pointer-events: none;
+  }
+  /* Already in the middle before any script has run, where the browser can do that. */
+  .shelf-slot[data-chosen="true"] {
+    scroll-initial-target: nearest;
+  }
+  .notebook {
+    position: relative;
+    display: block;
+    width: 116px;
+    height: 148px;
+    border-radius: 4px 14px 14px 4px;
+    transform-origin: 50% 100%;
+    cursor: inherit;
+    pointer-events: auto;
+  }
+  .notebook:focus-visible {
+    outline-offset: 5px;
+  }
+  .notebook-leaf,
+  .notebook-cover {
+    position: absolute;
+    inset: 0;
+    border-radius: 4px 14px 14px 4px;
+  }
+  /* Ruled paper, white in both themes like every page. */
+  .notebook-leaf {
+    inset: 4px 5px 4px 0;
+    border: 1px solid var(--border);
+    background: #fff repeating-linear-gradient(#fff 0 15px, #dfe5ea 15px 16px);
+  }
+  .notebook-cover {
+    overflow: hidden;
+    background: var(--cover);
+    transform: perspective(700px) rotateY(0deg);
+    transform-origin: 0 100%;
+    transition: transform 700ms var(--ease-soft);
+  }
+  /* The spine with its stitches, and the elastic. */
+  .notebook-cover::before,
+  .notebook-cover::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 14px;
+    background: linear-gradient(var(--cover) 60%, transparent 0) 6px 8px / 1.5px 7px repeat-y var(--spine);
+  }
+  .notebook-cover::after {
+    inset: 0 14px 0 auto;
+    width: 4px;
+    background: var(--spine);
+  }
+  .notebook-label {
+    position: absolute;
+    inset: 24px 12px auto 20px;
+    padding: 6px;
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    hyphens: auto;
+  }
+  .notebook-icon {
+    position: absolute;
+    bottom: 12px;
+    left: 24px;
+    color: var(--spine);
+  }
+  .notebook-icon svg {
+    stroke-width: 1.4;
+  }
+  .notebook-tabs {
+    position: absolute;
+    top: -8px;
+    right: 24px;
+    display: flex;
+    gap: 4px;
+  }
+  .notebook-tabs i {
+    width: 11px;
+    height: 20px;
+    border-radius: 2px 2px 0 0;
+    background: var(--tab-yellow);
+  }
+  .notebook-tabs i:nth-child(2) {
+    background: var(--tab-pink);
+  }
+  .notebook-tabs i:nth-child(3) {
+    background: var(--tab-blue);
+  }
+  .notebook-ribbon {
+    position: absolute;
+    top: calc(100% - 6px);
+    right: 13px;
+    width: 9px;
+    height: 26px;
+    background: var(--spine);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+    transform: scaleY(0);
+    transform-origin: top;
+    transition: transform 500ms 200ms var(--ease-soft);
+  }
+  @media (hover: hover) {
+    .shelf:not([data-dragging]) .notebook:hover .notebook-cover {
+      transform: perspective(700px) rotateY(-12deg);
+    }
+  }
+  .shelf .notebook[aria-current] .notebook-cover {
+    transform: perspective(700px) rotateY(-44deg);
+  }
+  .notebook[aria-current] .notebook-ribbon {
+    transform: none;
+  }
+  /* Open, its tabs stick out of the side of its pages. */
+  .notebook[aria-current] .notebook-tabs {
+    top: 34px;
+    right: -4px;
+    flex-direction: column;
+    animation: notebook-tab 400ms 350ms var(--ease-soft) backwards;
+  }
+  .notebook[aria-current] .notebook-tabs i {
+    width: 18px;
+    height: 11px;
+    border-radius: 0 2px 2px 0;
+  }
+  @keyframes notebook-tab {
+    from {
+      opacity: 0;
+      transform: translateX(-10px);
+    }
+  }
+  @media (min-width: 900px) {
+    .shelf {
+      --slot: 156px;
+      height: 246px;
+      mask: linear-gradient(90deg, transparent 52px, #000 150px calc(100% - 150px), transparent calc(100% - 52px));
+    }
+    .notebook {
+      width: 132px;
+      height: 160px;
+    }
+  }
+}
+
 /* What moves never takes the click meant for what is under it. */
 ::view-transition {
   pointer-events: none;
@@ -459,6 +665,12 @@
 
   .subject-tint {
     background: oklch(var(--tint-l) calc(0.005 + var(--tint-c) * var(--strength) / 100) var(--hue));
+  }
+  /* What is made of a subject: its notebook, and the Library while it is the chosen one. */
+  .tinted {
+    --cover: oklch(var(--tint-l) calc(0.005 + var(--tint-c) * var(--strength) / 100) var(--hue));
+    --spine: oklch(var(--spine-l) calc(0.005 + var(--spine-c) * var(--strength) / 100) var(--hue));
+    --page: oklch(var(--page-l) calc(0.005 + var(--page-c) * var(--strength) / 100) var(--hue));
   }
 
   .dialog {

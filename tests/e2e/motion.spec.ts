@@ -131,7 +131,7 @@ test("takes a click while a transition is running", async ({ page }) => {
   await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 });
 
-test("moves only what changed after a save, and slides the highlight", async ({ page }) => {
+test("moves only what changed after a save", async ({ page }) => {
   await seed(page, "settle");
   await page.waitForTimeout(1500);
   await choose(page, "Options for Beta", "Rename");
@@ -140,12 +140,6 @@ test("moves only what changed after a save, and slides the highlight", async ({ 
   await expect(documents(page).getByRole("link", { name: "Delta" })).toBeVisible();
   const rising = () => documents(page).evaluate((list) => [...list.children].flatMap((row) => row.getAnimations()).filter((each) => each.playState === "running").length);
   expect(await rising()).toBe(0);
-
-  await slow(page);
-  await subjects(page).getByRole("link", { name: "Second" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Second" })).toBeVisible();
-  const highlight = subjects(page).locator('[aria-current="page"] [data-highlight]');
-  await expect.poll(() => highlight.evaluate((element) => element.getAnimations().length)).toBe(1);
 });
 
 test("brings a menu in, and fades it away", async ({ page }) => {

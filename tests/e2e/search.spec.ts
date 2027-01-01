@@ -58,9 +58,8 @@ test("says when nothing matches, and puts the Library back", async ({ page }) =>
   await field(page).fill("starvation");
   await expect(page.getByRole("heading", { level: 1, name: "2 notes found" })).toBeVisible();
   await expect(results(page)).toContainText("Not explained yet");
-  await page.getByRole("navigation", { name: "Subjects" }).getByRole("link", { name: "First" }).click();
+  await field(page).fill("");
   await expect(shelf).toBeVisible();
-  await expect(field(page)).toHaveValue("");
 
   // An answer that comes after the field has moved on is dropped.
   const held: Route[] = [];

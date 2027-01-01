@@ -202,7 +202,8 @@ test("works the menu from the keyboard", async ({ page }) => {
   await button.click();
   const [from, to] = [await button.boundingBox(), await menu.boundingBox()];
   expect(Math.abs(to!.x + to!.width - (from!.x + from!.width))).toBeLessThan(2);
-  expect(Math.abs(to!.y - (from!.y + from!.height))).toBeLessThan(8);
+  // Under it, or over it where there is no room under it.
+  expect(Math.min(Math.abs(to!.y - (from!.y + from!.height)), Math.abs(to!.y + to!.height - from!.y))).toBeLessThan(8);
   await item("Rename").click();
   await expect(dialog(page).getByLabel("Title")).toBeFocused();
   await page.keyboard.press("Escape");
@@ -360,16 +361,20 @@ test("loads in the shape of what arrives", async ({ page, browser }) => {
   const waiting = await still.newPage();
 
   for (const width of [375, 1440]) {
-    const boxes = async (on: Page) => {
+    const open = async (on: Page) => {
       await on.setViewportSize({ width, height: 900 });
       await on.emulateMedia({ reducedMotion: "reduce" });
       await on.goto("/");
       const rows = on.locator("section .divide-y:visible > *");
       await expect(rows).toHaveCount(3);
-      await on.waitForTimeout(200);
-      return rows.evaluateAll((all) => all.map((each) => [Math.round(each.getBoundingClientRect().top), Math.round(each.getBoundingClientRect().height)]));
+      return () => rows.evaluateAll((all) => all.map((each) => [Math.round(each.getBoundingClientRect().top), Math.round(each.getBoundingClientRect().height)]));
     };
-    expect(await boxes(waiting)).toEqual(await boxes(page));
+    const [shape, arrived] = [await open(waiting), await open(page)];
+    const expected = await shape();
+    // The rows rise into place first.
+    await expect.poll(arrived).toEqual(expected);
+    await page.waitForTimeout(200);
+    expect(await arrived()).toEqual(expected);
   }
   await still.close();
 });
