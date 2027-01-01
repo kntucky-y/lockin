@@ -37,7 +37,8 @@ export async function updateDocument(input: { id: string; title?: string; subjec
       returning id`,
   ]);
   if (!rows?.length) return gone;
-  revalidatePath("/");
+  // The last page shows on no list, and is saved each time the reader pauses.
+  if (title !== null || subjectId !== null) revalidatePath("/");
   return done;
 }
 
