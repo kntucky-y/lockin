@@ -10,6 +10,7 @@ export default function Loading() {
       </p>
       {/* The heights are the Library's own, so nothing moves when it arrives. */}
       <div aria-hidden="true">
+        <div className={`${block} mt-2 h-[264px] rounded-dialog`} />
         <div className="mt-3 flex h-11 justify-end min-[760px]:mt-5 min-[900px]:h-9">
           <div className={`${block} w-32`} />
         </div>

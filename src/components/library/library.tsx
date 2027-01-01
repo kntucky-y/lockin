@@ -7,6 +7,7 @@ import { LibraryFrame } from "@/components/library/frame";
 import { useFormDialog } from "@/components/library/form-dialog";
 import { Shelf } from "@/components/library/shelf";
 import { NewSubject, SubjectHeading } from "@/components/library/subject-list";
+import { TodayPanel } from "@/components/library/today-panel";
 import { latestFirst } from "@/lib/notebooks";
 import { putDown, settled, useCarried, withCarried } from "@/lib/opening";
 import { showSubject } from "@/lib/show-subject";
@@ -75,6 +76,7 @@ export function Library({ owner, name, days, subjects, docs, initial }: LibraryP
 
   return (
     <LibraryFrame search="ready" color={subject.color} days={days} name={name} owner={owner}>
+      <TodayPanel owner={owner} subject={subject} docs={documents} onAddDate={edit.show} />
       <div className="mt-3 flex justify-end min-[760px]:mt-5">
         <NewSubject variant="plain" subjects={subjects} />
       </div>

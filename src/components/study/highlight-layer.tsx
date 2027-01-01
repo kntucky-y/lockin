@@ -12,7 +12,7 @@ const NEXT_LINE_MS = 80;
 const share = (value: number) => `${value * 100}%`;
 
 /** Blended into the page, so the words stay black, and out of the way of selecting them. */
-export function HighlightLayer({ notes, shown }: { notes: Note[]; shown: Shown }) {
+export function HighlightLayer({ notes, shown }: { notes: Pick<Note, "id" | "color" | "rects">[]; shown: Shown }) {
   // Only one made on the page in front of someone sweeps. The rest arrive with their page.
   const [arrived] = useState(() => new Set(notes.map((note) => note.id)));
   return (
