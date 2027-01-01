@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { TextArea } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
+import { Toast } from "@/components/ui/toast";
 import { cn } from "@/lib/cn";
 import type { Change } from "@/lib/schemas";
 import { problemOf, useAutosave } from "@/lib/use-autosave";
@@ -16,7 +17,7 @@ const textOf = (changes: Change[]) =>
 // One line of fixed height, placed by the header, so new words never move the page.
 // A loading screen has no owner and shows what the last page did.
 export function SaveStatus({ owner, className }: { owner?: string; className?: string }) {
-  const { status, waited, outbox, claim } = useAutosave();
+  const { status, waited, outbox, dismiss, claim } = useAutosave();
   // Before anything can be typed, so a change is never queued for the person shown before.
   useLayoutEffect(() => {
     if (owner) claim(owner);
@@ -24,6 +25,7 @@ export function SaveStatus({ owner, className }: { owner?: string; className?: s
   // The text to copy by hand, when the browser wouldn't.
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
   const titleId = useId();
 
   const problem = problemOf(status);
@@ -31,7 +33,7 @@ export function SaveStatus({ owner, className }: { owner?: string; className?: s
   const refused = status.refused && status.kind !== "signed-out" ? (outbox?.refused() ?? []) : [];
   const copyable = textOf(refused);
 
-  async function dismiss() {
+  async function settle() {
     if (copyable) {
       try {
         await navigator.clipboard.writeText(copyable);
@@ -40,8 +42,9 @@ export function SaveStatus({ owner, className }: { owner?: string; className?: s
         setOpen(true);
         return;
       }
+      setCopied(true);
     }
-    outbox?.dismiss(refused);
+    dismiss(refused);
   }
 
   return (
@@ -66,12 +69,13 @@ export function SaveStatus({ owner, className }: { owner?: string; className?: s
           </span>
           {refused.length > 0 && (
             // Taller than the line, which it may overlap but never stretch.
-            <Button variant="plain" onClick={dismiss} className="-my-3 shrink-0 font-semibold underline underline-offset-2 min-[900px]:-my-2">
+            <Button variant="plain" onClick={settle} className="-my-3 shrink-0 font-semibold underline underline-offset-2 min-[900px]:-my-2">
               {copyable ? "Copy text" : "Dismiss"}
             </Button>
           )}
         </>
       )}
+      <Toast message={copied ? "Text copied" : null} onClose={() => setCopied(false)} />
       <Dialog open={open} titleId={titleId} onClose={() => setOpen(false)}>
         <div className="grid gap-4 whitespace-normal">
           <h2 id={titleId} className="text-[22px] leading-snug font-semibold">

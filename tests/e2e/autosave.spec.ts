@@ -89,6 +89,7 @@ test("copies refused notes and clears only those", async ({ page, context }) => 
   await expect(header(page).getByText("2 changes couldn't be saved")).toBeVisible();
   await expect(heard(page, "2 changes couldn't be saved")).toHaveCount(1);
   await header(page).getByRole("button", { name: "Copy text" }).click();
+  await expect(heard(page, "Text copied")).toBeVisible();
   await expect(header(page).getByText("Not saved yet. Retrying")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("osmosis\nwater moving\n\ndiffusion");
   expect(await queued(page, userId)).toEqual(["still waiting"]);
@@ -100,8 +101,10 @@ test("lets a refused mark be dismissed", async ({ page }) => {
   await online(page);
   await expect(header(page).getByText("1 change couldn't be saved")).toBeVisible();
   await header(page).getByRole("button", { name: "Dismiss" }).click();
-  await expect(header(page).getByText("Saved", { exact: true })).toBeVisible();
+  await expect(header(page).getByText("couldn't be saved")).toHaveCount(0);
   expect(await queued(page, userId)).toEqual([]);
+  // It was given up, not saved.
+  await expect(page.getByText("Saved", { exact: true })).toHaveCount(0);
 });
 
 test("clears nothing when the browser refuses to copy", async ({ page }) => {

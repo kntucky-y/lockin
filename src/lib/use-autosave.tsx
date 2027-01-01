@@ -47,6 +47,8 @@ type Autosave = {
   waited: boolean;
   /** Null until a page has said whose data it shows. */
   outbox: Outbox | null;
+  /** Gives refused changes up. */
+  dismiss: (changes: Change[]) => void;
   claim: (owner: string) => void;
 };
 
@@ -103,7 +105,17 @@ export function AutosaveProvider({ children }: { children: ReactNode }) {
     else queueFor({ userId: owner, storage: storage(), memory: keptFor(owner) }, change);
   }, []);
 
-  const value = useMemo(() => ({ push, status, waited, outbox, claim }), [push, status, waited, outbox, claim]);
+  const dismiss = useCallback((changes: Change[]) => {
+    // Back to saying nothing first, or what is left would read as "Saved" for a change that never was.
+    setWaited(false);
+    setSaid("");
+    current.current?.outbox.dismiss(changes);
+  }, []);
+
+  const value = useMemo(
+    () => ({ push, status, waited, outbox, dismiss, claim }),
+    [push, status, waited, outbox, dismiss, claim],
+  );
 
   return (
     <Context value={value}>
