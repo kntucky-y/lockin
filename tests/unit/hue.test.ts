@@ -9,7 +9,7 @@ describe("freshHue", () => {
     [[350, 10], 180],
     [[0, 90], 225],
     // Two subjects on one hue leave the same gap as one.
-    [[40, 40], 220],
+    [[40, 40, 100], 250],
     // Equal gaps: the first.
     [[0, 180], 90],
     [[0, 359], 180],
