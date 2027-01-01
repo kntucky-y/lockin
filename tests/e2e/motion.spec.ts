@@ -175,6 +175,59 @@ test("brings a message in, and fades it away", async ({ page }) => {
   expect(played).toEqual(["toast-in", "toast-out"]);
 });
 
+test("stays still when motion is reduced, and lets a keyboard through the same way", async ({ page }) => {
+  await seed(page, "quiet", [0, 1]);
+  const focused = () => page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.getAttribute("aria-label")}`);
+  const journey = async () => {
+    await page.goto("/");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(bar(page)).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(studied(page)).toHaveCount(2);
+    const onProfile = await focused();
+    await back(page).focus();
+    await page.keyboard.press("Enter");
+    await expect(documents(page)).toBeVisible();
+    return [onProfile, await focused()];
+  };
+  const withMotion = await journey();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await journey()).toEqual(withMotion);
+
+  await bar(page).click();
+  await expect(studied(page)).toHaveCount(2);
+  await page.waitForTimeout(100);
+  expect(await moving(page)).toEqual([]);
+  await expect(page.locator(".flame-fill").first()).toHaveCSS("opacity", "1");
+  await expect(page.locator(".count-strip").first()).toHaveCSS("opacity", "0");
+  await expect(page.getByRole("listitem").filter({ hasText: "Notes explained" })).toHaveText("Notes explained0");
+  await back(page).click();
+  await subjects(page).getByRole("link", { name: "Second" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Second" })).toBeVisible();
+  await page.waitForTimeout(50);
+  expect(await moving(page)).toEqual([]);
+});
+
+test("works without view transitions", async ({ page }) => {
+  await page.addInitScript(() => Reflect.deleteProperty(Document.prototype, "startViewTransition"));
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await seed(page, "plain", [0]);
+  expect(await page.evaluate(() => "startViewTransition" in document)).toBe(false);
+  await bar(page).click();
+  await expect(studied(page)).toHaveCount(1);
+  await back(page).click();
+  await choose(page, "Options for Alpha", "Move to Second");
+  await expect(documents(page).getByRole("listitem")).toHaveCount(2);
+  await expect(page.getByRole("status").filter({ hasText: "Moved to Second" })).toBeVisible();
+  await subjects(page).getByRole("link", { name: "Second" }).click();
+  await expect(documents(page).getByRole("link", { name: "Alpha" })).toBeVisible();
+  await page.getByRole("button", { name: /^Switch to/ }).click();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/);
+  expect(errors).toEqual([]);
+});
+
 test("counts the profile's numbers up once, and reads only the final value", async ({ page }) => {
   await seed(page, "counting", Array.from({ length: 30 }, (_, n) => n));
   await bar(page).click();
