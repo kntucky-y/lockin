@@ -521,7 +521,7 @@ export function Flame(props: { lit: boolean; size: number; delay?: number; flick
   with one soft ring.
 - [ ] **Step 2: Loading.** Waiting blocks appear after 150 ms and breathe by opacity in a wave down the screen. Each
   `loading.tsx` hands over to its page with a cross-fade, without a second entrance on top of it.
-- [ ] **Step 3: Pages.** Library to profile and back: old screen out in 150 ms, new one in over 400 ms. The top bar button's
+- [ ] **Step 3: Pages.** Library to profile and back: old screen out, then the new one in, all within 300 ms so motion never holds back loaded data. The top bar button's
   flame and initial are shared elements with the profile's. The top bar itself stays still.
 - [ ] **Step 4: Subjects and lists.** The highlight slides between subjects. Switching shows the next subject's documents
   rising in, 60 ms apart. A new, renamed or moved row animates, and the others close the gap.
