@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createOutbox, sendChange, unstored, type Outbox, type SaveStatus } from "@/lib/outbox";
+import { createOutbox, queueFor, sendChange, unstored, type Outbox, type SaveStatus } from "@/lib/outbox";
 import type { Change } from "@/lib/schemas";
 
 // Blocked storage throws on being read at all. One that refuses writes keeps the outbox's changes in memory.
@@ -40,7 +40,8 @@ export function problemOf({ kind, refused }: SaveStatus): string {
 }
 
 type Autosave = {
-  push: (change: Change, delayMs?: number) => void;
+  /** `owner` is the person whose page made the change, which need not be who the tab is on now. */
+  push: (owner: string, change: Change, delayMs?: number) => void;
   status: SaveStatus;
   // Nothing is shown until something has waited to be saved.
   waited: boolean;
@@ -96,10 +97,10 @@ export function AutosaveProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const push = useCallback((change: Change, delayMs?: number) => {
-    // Failing loudly beats dropping what someone typed.
-    if (!current.current) throw new Error("No page has said whose changes these are.");
-    current.current.outbox.push(change, delayMs);
+  const push = useCallback((owner: string, change: Change, delayMs?: number) => {
+    // A delayed save can run after the tab has moved to someone else, or after this screen has gone.
+    if (current.current?.owner === owner) current.current.outbox.push(change, delayMs);
+    else queueFor({ userId: owner, storage: storage(), memory: keptFor(owner) }, change);
   }, []);
 
   const value = useMemo(() => ({ push, status, waited, outbox, claim }), [push, status, waited, outbox, claim]);
