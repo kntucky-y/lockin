@@ -37,7 +37,8 @@ export function ColourPad({ name, defaultColor, error }: { name: string; default
   }
 
   const ranges = [
-    { label: "Hue", field: "hue", max: 359, text: word },
+    // The degrees too: a name covers many steps, and every weak hue is "Grey".
+    { label: "Hue", field: "hue", max: 359, text: `${word}, ${color.hue} degrees` },
     { label: "Strength", field: "strength", max: 100, text: `${color.strength}%` },
   ] as const;
 

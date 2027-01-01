@@ -389,7 +389,7 @@ test("picks a colour by dragging on the pad", async ({ page }) => {
   const picked = await values(page);
   expect(Math.abs(picked[0]! - 180)).toBeLessThanOrEqual(2);
   expect(Math.abs(picked[1]! - 75)).toBeLessThanOrEqual(2);
-  await expect(slider(page, "Hue")).toHaveAttribute("aria-valuetext", "Teal");
+  await expect(slider(page, "Hue")).toHaveAttribute("aria-valuetext", `Teal, ${picked[0]} degrees`);
   await expect(slider(page, "Strength")).toHaveAttribute("aria-valuetext", `${picked[1]}%`);
 
   // A refused save keeps what was picked.
