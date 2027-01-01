@@ -11,6 +11,7 @@ vi.hoisted(() => {
 const TOKEN = "__Secure-neon-auth.session_token";
 const CHALLENGE = "__Secure-neon-auth.session_challenge";
 const live = `${TOKEN}=abc.d%2Be%3D`;
+const renewed = `${TOKEN}=abc.d%2Be%3D; Path=/; Max-Age=604800; HttpOnly; Secure; SameSite=Lax`;
 const deletion = `${TOKEN}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
 
 const fetchStub = vi.fn<typeof fetch>();
@@ -74,5 +75,24 @@ describe("proxy", () => {
     const response = await visit("/?neon_auth_session_verifier=v", `${CHALLENGE}=x`);
     expect(target(response)).toBe("/");
     expect(tokenCookies(response)[0]).toContain(`${TOKEN}=new.token`);
+  });
+
+  it("renews the session cookie on an allowed page load, value and flags unchanged", async () => {
+    fetchStub.mockImplementation(signedIn);
+    const response = await visit("/", live);
+    expect(passedOn(response)).toBe(true);
+    expect(tokenCookies(response)).toEqual([renewed]);
+  });
+
+  it("never renews on a POST, which may be the sign-out", async () => {
+    fetchStub.mockImplementation(signedIn);
+    expect(tokenCookies(await visit("/", live, "POST"))).toEqual([]);
+  });
+
+  it("never renews a cookie the response is clearing", async () => {
+    fetchStub.mockImplementation(answer(null, 200, deletion));
+    const response = await visit("/private", live);
+    expect(passedOn(response)).toBe(true);
+    expect(tokenCookies(response).filter((cookie) => !cookie.includes("Max-Age=0"))).toEqual([]);
   });
 });

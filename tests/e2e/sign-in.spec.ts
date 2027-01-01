@@ -2,6 +2,9 @@ import { neon } from "@neondatabase/serverless";
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./helpers";
 
+const SESSION = "__Secure-neon-auth.session_token";
+const CACHE = "__Secure-neon-auth.local.session_data";
+const DAY = 24 * 60 * 60;
 
 test("sends a signed-out visitor from / to the sign-in page", async ({ page }) => {
   await page.goto("/");
@@ -52,6 +55,28 @@ test("starts Google sign-in, and says so plainly when it doesn't finish", async 
   await expect(page.getByRole("alert").filter({ hasText: "Google sign-in didn't finish. Try again." })).toBeVisible();
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect(page.getByText("Left the app")).toBeVisible();
+});
+
+test("keeps someone who opens the app daily signed in", async ({ page, context }) => {
+  await signInAs(page, "daily");
+  const sql = neon(process.env.DATABASE_URL_OWNER ?? "");
+  const session = async () => (await context.cookies()).find((cookie) => cookie.name === SESSION);
+  const issued = await session();
+  expect((issued?.expires ?? 0) - Date.now() / 1000).toBeGreaterThan(6.9 * DAY);
+
+  // The cookie is the token and its signature. Sign-up left a second session, which isn't this one.
+  const token = decodeURIComponent(issued?.value ?? "").split(".")[0];
+
+  // Days later: the session and its cookie are close to their end, and the 5 minute cache is gone.
+  await sql`update neon_auth.session set "expiresAt" = now() + interval '1 day' where token = ${token}`;
+  await context.addCookies([{ ...issued!, expires: Math.floor(Date.now() / 1000) + 3600 }]);
+  await context.clearCookies({ name: CACHE });
+
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Library" })).toBeVisible();
+  const rows = await sql`select "expiresAt" > now() + interval '6 days' as extended from neon_auth.session where token = ${token}`;
+  expect(rows[0]?.extended).toBe(true);
+  expect(((await session())?.expires ?? 0) - Date.now() / 1000).toBeGreaterThan(6.9 * DAY);
 });
 
 test("shows a plain sign-in page when the session was ended elsewhere", async ({ page }) => {

@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { auth } from "@/lib/auth";
 
 const SESSION = "__Secure-neon-auth.session_token";
+// What the auth service gives a session cookie at sign-in.
+const SESSION_SECONDS = 7 * 24 * 60 * 60;
 
 // The package reads "couldn't check" as "signed out", so it only gets the last word without a session cookie.
 const guard = auth.middleware({ loginUrl: "/sign-in", publicRoutes: ["/private"] });
@@ -22,6 +24,14 @@ export default async function proxy(request: NextRequest) {
   if (!token) return response;
   if (response.headers.has("location")) return NextResponse.next();
 
+  // The service extends a session in use but the package drops the new cookie, so renew it here.
+  // Never on a POST, which may be signing out, and never over a cookie the response already sets.
+  if (request.method === "GET" && setsToken.length === 0) {
+    response.headers.append(
+      "Set-Cookie",
+      `${SESSION}=${encodeURIComponent(token)}; Path=/; Max-Age=${SESSION_SECONDS}; HttpOnly; Secure; SameSite=Lax`,
+    );
+  }
   return response;
 }
 
