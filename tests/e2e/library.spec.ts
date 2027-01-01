@@ -371,10 +371,9 @@ test("loads in the shape of what arrives", async ({ page, browser }) => {
     };
     const [shape, arrived] = [await open(waiting), await open(page)];
     const expected = await shape();
-    // The rows rise into place first.
+    // Not the waiting rows, which this page shows first too. The real ones then rise into place.
+    await expect(documents(page)).toBeVisible();
     await expect.poll(arrived).toEqual(expected);
-    await page.waitForTimeout(200);
-    expect(await arrived()).toEqual(expected);
   }
   await still.close();
 });
