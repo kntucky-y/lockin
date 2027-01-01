@@ -1,0 +1,118 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { createClassNote, updateDocument } from "@/actions/documents";
+import { createSubject, updateSubject } from "@/actions/subjects";
+import { asOwner } from "@/lib/db";
+import { listDocuments, listSubjects } from "@/lib/queries";
+import { newOwner, removeAll, seed } from "./seed";
+
+const requireViewer = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/viewer", () => ({ requireViewer }));
+vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
+
+const GONE = { ok: false, message: "This was deleted. Refresh to see the latest." };
+
+let a: string;
+let b: string;
+let mine: Awaited<ReturnType<typeof seed>>;
+let theirs: Awaited<ReturnType<typeof seed>>;
+
+beforeEach(async () => {
+  a = newOwner();
+  b = newOwner();
+  mine = await seed(a);
+  theirs = await seed(b);
+  requireViewer.mockReset().mockResolvedValue({ id: a });
+});
+afterEach(() => removeAll(a, b));
+
+const snapshot = async (owner: string) => {
+  const [subjects, documents] = await asOwner(owner, (sql) => [
+    sql`select id, name, color, exam_on::text from subjects order by id`,
+    sql`select id, subject_id, title, last_page from documents order by id`,
+  ]);
+  return { subjects, documents };
+};
+
+test("creates and changes a subject and a class note, trimmed", async () => {
+  const subject = await createSubject({ name: "  Made-up history  ", color: "pink", examOn: "2028-02-29" });
+  expect(subject.ok).toBe(true);
+  expect(await updateSubject({ id: subject.id!, name: "History", color: "yellow", examOn: null })).toEqual({ ok: true });
+  expect(await listSubjects(a)).toContainEqual({ id: subject.id, name: "History", color: "yellow", examOn: null });
+
+  const note = await createClassNote({ subjectId: subject.id!, title: " Class notes, 1 January " });
+  expect(note.ok).toBe(true);
+  expect(await listDocuments(a, subject.id!)).toMatchObject([{ id: note.id, title: "Class notes, 1 January", isPdf: false }]);
+});
+
+test("updateDocument changes only what it is given", async () => {
+  const other = await createSubject({ name: "Other", color: "blue", examOn: null });
+  expect(await updateDocument({ id: mine.document, lastPage: 7 })).toEqual({ ok: true });
+  expect(await updateDocument({ id: mine.document, title: "Renamed" })).toEqual({ ok: true });
+  expect(await updateDocument({ id: mine.document, subjectId: other.id })).toEqual({ ok: true });
+  expect(await listDocuments(a, other.id!)).toMatchObject([{ title: "Renamed", lastPage: 7 }]);
+});
+
+test("another person's ids change nothing and say only that it was deleted", async () => {
+  const before = await snapshot(b);
+  const own = await snapshot(a);
+  expect(await updateSubject({ id: theirs.subject, name: "Taken", color: "blue", examOn: null })).toEqual(GONE);
+  expect(await createClassNote({ subjectId: theirs.subject, title: "Taken" })).toEqual(GONE);
+  expect(await updateDocument({ id: theirs.document, title: "Taken" })).toEqual(GONE);
+  expect(await updateDocument({ id: mine.document, title: "Taken", subjectId: theirs.subject })).toEqual(GONE);
+  expect(await snapshot(b)).toEqual(before);
+  expect(await snapshot(a)).toEqual(own);
+});
+
+describe("bad input", () => {
+  const ok = { name: "Fine", color: "blue" as const, examOn: null };
+
+  test.each([
+    ["name", { name: "   " }],
+    ["name", { name: "x".repeat(61) }],
+    ["name", { name: "a\u0000b" }],
+    ["color", { color: "red" as "blue" }],
+    ["examOn", { examOn: "2027-02-29" }],
+    ["examOn", { examOn: "0000-01-01" }],
+    ["examOn", { examOn: "soon" }],
+  ])("subject actions refuse a bad %s", async (field, bad) => {
+    const before = await snapshot(a);
+    for (const result of [await createSubject({ ...ok, ...bad }), await updateSubject({ id: mine.subject, ...ok, ...bad })]) {
+      expect(result.ok).toBe(false);
+      expect(result.fields?.[field]).toEqual(expect.any(String));
+    }
+    expect(await snapshot(a)).toEqual(before);
+  });
+
+  test("the edges of the limits are accepted", async () => {
+    expect((await createSubject({ ...ok, name: "x".repeat(60) })).ok).toBe(true);
+    expect((await createClassNote({ subjectId: mine.subject, title: "x".repeat(120) })).ok).toBe(true);
+  });
+
+  test("document actions refuse bad values", async () => {
+    const before = await snapshot(a);
+    for (const result of [
+      await createClassNote({ subjectId: mine.subject, title: " " }),
+      await createClassNote({ subjectId: mine.subject, title: "x".repeat(121) }),
+      await createClassNote({ subjectId: "not-an-id", title: "Fine" }),
+      await updateDocument({ id: mine.document, title: "" }),
+      await updateDocument({ id: "not-an-id", title: "Fine" }),
+      await updateDocument({ id: mine.document, subjectId: "not-an-id" }),
+      await updateDocument({ id: mine.document, lastPage: 0 }),
+      await updateSubject({ id: "not-an-id", ...ok }),
+      await createSubject(null as never),
+    ]) {
+      expect(result.ok).toBe(false);
+    }
+    expect(await snapshot(a)).toEqual(before);
+  });
+});
+
+test("every action checks the viewer before it writes", async () => {
+  const before = await snapshot(a);
+  requireViewer.mockRejectedValue(new Error("redirect /sign-in"));
+  await expect(createSubject({ name: "x", color: "blue", examOn: null })).rejects.toThrow("redirect");
+  await expect(updateSubject({ id: mine.subject, name: "x", color: "blue", examOn: null })).rejects.toThrow("redirect");
+  await expect(createClassNote({ subjectId: mine.subject, title: "x" })).rejects.toThrow("redirect");
+  await expect(updateDocument({ id: mine.document, title: "x" })).rejects.toThrow("redirect");
+  expect(await snapshot(a)).toEqual(before);
+});
