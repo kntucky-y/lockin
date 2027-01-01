@@ -187,6 +187,8 @@ export function createOutbox({
     running ??= (locks ? locks.request("lockin-send", run) : Promise.resolve().then(run)).catch(() => {
       running = undefined;
       if (stopped) return;
+      // With nothing to send, trying again would only rescan storage for ever.
+      if (!entries().some((entry) => !entry.refused)) return report();
       const wait = RETRY_MS[failures++];
       if (wait) schedule(wait);
       report();

@@ -214,6 +214,18 @@ describe("createOutbox", () => {
     expect(t.sent).toHaveLength(1);
   });
 
+  it("reports and stops when nothing waits and the lock keeps being refused", async () => {
+    const request = vi.fn(async () => {
+      throw new Error("InvalidStateError");
+    });
+    vi.stubGlobal("navigator", { locks: { request } });
+    const t = setup();
+    win.dispatchEvent(new Event("online"));
+    await tick(60_000);
+    expect(request).toHaveBeenCalledOnce();
+    expect(t.status()).toEqual({ kind: "saved", refused: 0 });
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });
