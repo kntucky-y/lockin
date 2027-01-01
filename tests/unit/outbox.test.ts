@@ -275,6 +275,15 @@ describe("createOutbox", () => {
     expect(terms(t.sent)).toEqual(["n1", "n2"]);
   });
 
+  it("doesn't count a change as held when only its refused mark is in memory", async () => {
+    const t = setup("a", "refused");
+    t.outbox.push(save("n1"), 10);
+    storage.full = true;
+    await tick(10);
+    expect(t.outbox.refused()).toHaveLength(1);
+    expect(t.outbox.held()).toBe(false);
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });

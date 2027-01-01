@@ -50,6 +50,17 @@ function parse(key: string, raw: string): Entry | null {
   }
 }
 
+// Whether closing the tab would lose something. A key that storage also holds only has its refused mark in memory.
+export function unstored(storage: Storage, memory: Map<string, string>): boolean {
+  return [...memory.keys()].some((key) => {
+    try {
+      return storage.getItem(key) === null;
+    } catch {
+      return true;
+    }
+  });
+}
+
 export function createOutbox({
   userId,
   storage,
@@ -250,8 +261,7 @@ export function createOutbox({
         .map((entry) => entry.change);
     },
     flush: drain,
-    // Whether closing the tab now would lose something.
-    held: () => memory.size > 0,
+    held: () => unstored(storage, memory),
     // Only these, so a change refused since they were read stays on screen.
     dismiss(changes: Change[]) {
       const gone = new Set(changes.map((change) => JSON.stringify(change)));
