@@ -3,7 +3,7 @@ import { neon } from "@neondatabase/serverless";
 import { expect, test, type Page } from "@playwright/test";
 import { emailFor, names, type Name } from "./names";
 
-export async function signInAs(page: Page, name: Name, { verified = true } = {}): Promise<{ userId: string }> {
+export async function signInAs(page: Page, name: Name, { verified = true, tour = false } = {}): Promise<{ userId: string }> {
   const email = emailFor(name);
   const url = process.env.DATABASE_URL_OWNER;
   // This deletes a user, so it refuses anything but a test run against this machine.
@@ -32,5 +32,16 @@ export async function signInAs(page: Page, name: Name, { verified = true } = {})
 
   const rows = await sql`select id::text as id, "emailVerified" as verified from neon_auth."user" where email = ${email}`;
   expect(rows[0]?.verified).toBe(verified);
-  return { userId: String(rows[0]?.id) };
+  const userId = String(rows[0]?.id);
+  // Every test starts as someone new, so the tour would cover the screen in all of them.
+  if (!tour) {
+    await page.context().addInitScript((key) => {
+      try {
+        localStorage.setItem(key, '{"seen":["welcome","library","reading","profile"]}');
+      } catch {
+        // A test that blocks storage gets no tour either.
+      }
+    }, `lockin-tour:${userId}`);
+  }
+  return { userId };
 }

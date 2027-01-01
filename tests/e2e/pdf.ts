@@ -8,9 +8,9 @@ import { sql } from "./queue";
 export const isStorage = (url: URL) => url.origin === new URL(process.env.STORAGE_ENDPOINT ?? "").origin;
 
 /** A signed-in person reading a made-up PDF. The file comes from here, not from storage, and each request for it is counted. */
-export async function openPdf(page: Page, name: Name, pages: number | string[][], { lastPage = 1, wait = true } = {}) {
+export async function openPdf(page: Page, name: Name, pages: number | string[][], { lastPage = 1, wait = true, tour = false } = {}) {
   const lines = typeof pages === "number" ? Array.from({ length: pages }, (_, i) => [`Made-up page ${i + 1}`]) : pages;
-  const { userId } = await signInAs(page, name);
+  const { userId } = await signInAs(page, name, { tour });
   const db = sql();
   const documentId = randomUUID();
   const [subject] = await db`insert into subjects (owner, name, hue, strength) values (${userId}, 'First', 247, 30) returning id`;
