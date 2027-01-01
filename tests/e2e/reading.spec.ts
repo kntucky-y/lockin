@@ -61,6 +61,8 @@ test("the buttons after a page mark it, and clear it", async ({ page }) => {
   await expect(lookAgain(page, 1)).toHaveAttribute("aria-pressed", "false");
   await expect.poll(() => marks(userId)).toEqual([]);
   // From the reader, Tab reaches the buttons of the page being read, then leaves the PDF.
+  // Clicking them may have scrolled on far enough for page 2 to be that one.
+  await strip(page).fill("1");
   await reader(page).focus();
   for (const button of [lookAgain(page, 1), gotIt(page, 1)]) {
     await page.keyboard.press("Tab");
