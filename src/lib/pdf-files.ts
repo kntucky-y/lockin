@@ -48,6 +48,7 @@ export function uploadPdf(file: File, link: UploadLink, onProgress: (share: numb
 
 const cacheName = (userId: string) => `lockin-pdfs-${userId}`;
 const cacheKey = (documentId: string) => `/pdfs/${documentId}`;
+const pictureKey = (documentId: string) => `${cacheKey(documentId)}/picture`;
 
 // A browser with a full or blocked cache only loses the speed.
 async function withCache<T>(work: () => Promise<T>): Promise<T | undefined> {
@@ -62,7 +63,10 @@ export const keepPdf = (documentId: string, userId: string, file: Blob) =>
   withCache(async () => (await caches.open(cacheName(userId))).put(cacheKey(documentId), new Response(file)));
 
 export const forgetPdf = (documentId: string, userId: string) =>
-  withCache(async () => void (await (await caches.open(cacheName(userId))).delete(cacheKey(documentId))));
+  withCache(async () => {
+    const cache = await caches.open(cacheName(userId));
+    await Promise.all([cacheKey(documentId), pictureKey(documentId)].map((key) => cache.delete(key)));
+  });
 
 // Goes up each time everything is forgotten, so a download still on its way then isn't kept after all.
 let forgotten = 0;
@@ -74,6 +78,24 @@ export const forgetPdfs = () =>
     const names = (await caches.keys()).filter((name) => name.startsWith(cacheName("")));
     await Promise.all(names.map((name) => caches.delete(name)));
   });
+
+/** The page where reading stopped, for the Library to show. Kept only in this browser. */
+export async function keepPicture(documentId: string, userId: string, page: number, picture: Promise<Blob | null>): Promise<void> {
+  const before = forgotten;
+  await withCache(async () => {
+    const file = await picture;
+    if (!file || forgotten !== before) return;
+    await (await caches.open(cacheName(userId))).put(pictureKey(documentId), new Response(file, { headers: { "x-page": String(page) } }));
+  });
+}
+
+export async function loadPicture(documentId: string, userId: string): Promise<{ page: number; file: Blob } | null> {
+  const found = await withCache(async () => {
+    const kept = await (await caches.open(cacheName(userId))).match(pictureKey(documentId));
+    return kept && { page: Number(kept.headers.get("x-page")), file: await kept.blob() };
+  });
+  return found ?? null;
+}
 
 export async function loadPdf(documentId: string, userId: string, onProgress: (share: number) => void): Promise<Blob> {
   const kept = await withCache(async () => (await (await caches.open(cacheName(userId))).match(cacheKey(documentId)))?.blob());

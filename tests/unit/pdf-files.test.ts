@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { messageFor, problemFor } from "@/lib/import-problems";
-import { checkPdf, titleFor } from "@/lib/pdf-files";
+import { checkPdf, forgetPdf, forgetPdfs, keepPdf, keepPicture, loadPicture, titleFor } from "@/lib/pdf-files";
 import { makePdf } from "../fixtures/make-pdf";
 
 // The real one points at a worker file that only a browser build has.
@@ -34,7 +34,7 @@ describe("checkPdf", () => {
   it("counts the pages", async () => {
     const pdf = makePdf([["One"], ["Two (and more)"], ["Three"]]);
     expect(new TextDecoder().decode(pdf.slice(0, 5))).toBe("%PDF-");
-    expect(await checkPdf(file([pdf]))).toEqual({ ok: true, pageCount: 3 });
+    expect(await checkPdf(file([pdf]))).toMatchObject({ ok: true, pageCount: 3 });
   });
 
   it("refuses what isn't a PDF, whatever its name or size", async () => {
@@ -62,5 +62,69 @@ describe("titleFor", () => {
     expect(titleFor(`${"a".repeat(130)}.pdf`)).toBe("a".repeat(120));
     // The cut must not leave half of a two-unit character.
     expect(titleFor(`${"a".repeat(119)}😀.pdf`)).toBe("a".repeat(119));
+  });
+});
+
+describe("a page's picture", () => {
+  const stores = new Map<string, Map<string, Response>>();
+  const picture = (text: string) => Promise.resolve(new Blob([text], { type: "image/jpeg" }));
+  const read = async () => {
+    const kept = await loadPicture("doc", "me");
+    return kept && `${kept.page} ${await kept.file.text()}`;
+  };
+
+  beforeEach(() => {
+    stores.clear();
+    vi.stubGlobal("caches", {
+      open: async (name: string) => {
+        const store = stores.get(name) ?? new Map<string, Response>();
+        stores.set(name, store);
+        return {
+          put: async (key: string, value: Response) => void store.set(key, value),
+          match: async (key: string) => store.get(key)?.clone(),
+          delete: async (key: string) => store.delete(key),
+        };
+      },
+      keys: async () => [...stores.keys()],
+      delete: async (name: string) => stores.delete(name),
+    });
+    return () => vi.unstubAllGlobals();
+  });
+
+  it("is one for each document, with its page", async () => {
+    expect(await read()).toBeNull();
+    await keepPicture("doc", "me", 1, picture("first"));
+    await keepPicture("doc", "me", 3, picture("third"));
+    expect(await read()).toBe("3 third");
+    expect(await loadPicture("doc", "someone")).toBeNull();
+    expect(await loadPicture("other", "me")).toBeNull();
+  });
+
+  it("stays when there is no newer one", async () => {
+    await keepPicture("doc", "me", 1, picture("first"));
+    await keepPicture("doc", "me", 3, Promise.resolve(null));
+    expect(await read()).toBe("1 first");
+  });
+
+  it("goes with its PDF", async () => {
+    await keepPdf("doc", "me", new Blob(["pdf"]));
+    await keepPicture("doc", "me", 1, picture("first"));
+    await forgetPdf("doc", "me");
+    expect([...stores.values()].flatMap((store) => [...store.keys()])).toEqual([]);
+  });
+
+  it("isn't kept once everything was forgotten meanwhile", async () => {
+    let finish = (_: Blob) => {};
+    const keeping = keepPicture("doc", "me", 1, new Promise((resolve) => (finish = resolve)));
+    await forgetPdfs();
+    finish(new Blob(["late"]));
+    await keeping;
+    expect(stores.size).toBe(0);
+  });
+
+  it("is only missing where the browser keeps nothing", async () => {
+    vi.stubGlobal("caches", undefined);
+    await keepPicture("doc", "me", 1, picture("first"));
+    expect(await read()).toBeNull();
   });
 });
