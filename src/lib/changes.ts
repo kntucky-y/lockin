@@ -1,0 +1,78 @@
+import "server-only";
+import { asOwner, type Sql } from "@/lib/db";
+import type { Change } from "@/lib/schemas";
+
+// True for a document of the owner's that has this page. A class note has no count to be past.
+const hasPage = (sql: Sql, documentId: string, page: number | null) => sql`
+  select 1 from documents d
+  where d.id = ${documentId} and (${page}::int is null or d.page_count is null or ${page}::int <= d.page_count)`;
+
+// `applied` says whether a row was written: none means the document or note isn't the owner's, or the page is past the end.
+async function write(owner: string, documentId: string, page: number | null, query: (sql: Sql) => ReturnType<Sql>) {
+  const [documents = [], applied = []] = await asOwner(owner, (sql) => [
+    sql`select page_count as "pageCount" from documents where id = ${documentId}`,
+    query(sql),
+  ]);
+  if (applied.length > 0) return "ok";
+  const pageCount = (documents[0] as { pageCount: number | null } | undefined)?.pageCount;
+  // Carries Postgres's own code for a failed check, so the route answers as it does for those.
+  if (page !== null && pageCount != null && page > pageCount) throw Object.assign(new Error("page past the end"), { code: "23514" });
+  return "gone";
+}
+
+async function apply(owner: string, change: Change, today: string): Promise<"ok" | "gone"> {
+  if (change.type === "saveNote") {
+    const { note, restore } = change;
+    // Stored as empty, so "no meaning yet" is one value everywhere.
+    const meaning = note.meaning.trim() === "" ? "" : note.meaning;
+    const restoring = restore !== undefined;
+    const dueOn = restore ? restore.dueOn : meaning ? today : null;
+    const rects = note.rects && JSON.stringify(note.rects);
+    return write(owner, note.documentId, note.page, (sql) => sql`
+      insert into notes (id, owner, document_id, term, meaning, color, page, rects, step, due_on, created_at)
+      select ${note.id}::uuid, ${owner}, ${note.documentId}::uuid, ${note.term}, ${meaning}, ${note.color},
+        ${note.page}::int, ${rects}::jsonb, ${restore?.step ?? 0}::int, ${dueOn}::date, ${note.createdAt}::timestamptz
+      where exists (${hasPage(sql, note.documentId, note.page)})
+      on conflict (id) do update set
+        term = excluded.term, meaning = excluded.meaning, color = excluded.color, page = excluded.page,
+        rects = excluded.rects, updated_at = now(),
+        step = case when ${restoring}::boolean then excluded.step else notes.step end,
+        due_on = case
+          when ${restoring}::boolean or excluded.meaning = '' or notes.meaning = '' then excluded.due_on
+          else notes.due_on
+        end
+      where notes.document_id = excluded.document_id
+      returning id`);
+  }
+
+  if (change.type === "deleteNote") {
+    const [elsewhere = []] = await asOwner(owner, (sql) => [
+      sql`select 1 from notes where id = ${change.id} and document_id <> ${change.documentId}`,
+      sql`delete from notes where id = ${change.id} and document_id = ${change.documentId}`,
+    ]);
+    return elsewhere.length > 0 ? "gone" : "ok";
+  }
+
+  const { documentId, page, state } = change;
+  if (state === null) {
+    await asOwner(owner, (sql) => [sql`delete from page_marks where document_id = ${documentId} and page = ${page}`]);
+    return "ok";
+  }
+  return write(owner, documentId, page, (sql) => sql`
+    insert into page_marks (owner, document_id, page, state)
+    select ${owner}, ${documentId}::uuid, ${page}::int, ${state}
+    where exists (${hasPage(sql, documentId, page)})
+    on conflict (document_id, page) do update set state = excluded.state
+    returning page`);
+}
+
+export async function applyChange(owner: string, change: Change, today: string): Promise<"ok" | "gone"> {
+  try {
+    return await apply(owner, change, today);
+  } catch (error) {
+    // The document went while we wrote, or the note id is a row that isn't this owner's.
+    const code = (error as { code?: unknown }).code;
+    if (code === "23503" || code === "42501") return "gone";
+    throw error;
+  }
+}

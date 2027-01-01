@@ -1,0 +1,175 @@
+import { randomUUID } from "node:crypto";
+import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { applyChange } from "@/lib/changes";
+import { asOwner } from "@/lib/db";
+import { getStudy } from "@/lib/queries";
+import type { Change, NoteInput } from "@/lib/schemas";
+import { newOwner, removeAll, seed } from "./seed";
+
+let a: string;
+let b: string;
+let mine: Awaited<ReturnType<typeof seed>>;
+let theirs: Awaited<ReturnType<typeof seed>>;
+
+beforeEach(async () => {
+  a = newOwner();
+  b = newOwner();
+  mine = await seed(a);
+  theirs = await seed(b);
+});
+afterEach(() => removeAll(a, b));
+
+const note = (over: Partial<NoteInput> = {}): NoteInput => ({
+  id: randomUUID(),
+  documentId: mine.document,
+  term: "made-up word",
+  meaning: "",
+  color: "blue",
+  page: null,
+  rects: null,
+  createdAt: "2027-01-01T08:00:00.000Z",
+  ...over,
+});
+const save = (value: NoteInput, restore?: { step: number; dueOn: string | null }): Change => ({ type: "saveNote", note: value, restore });
+const mark = (page: number, state: "got_it" | "look_again" | null, documentId = mine.document): Change => ({ type: "markPage", documentId, page, state });
+
+async function stored(owner: string) {
+  const [notes, marks] = await asOwner(owner, (sql) => [
+    sql`select id, document_id, term, meaning, color, page, rects, step, due_on::text, created_at, updated_at from notes order by id`,
+    sql`select document_id, page, state from page_marks order by document_id, page`,
+  ]);
+  return { notes: notes as Record<string, unknown>[], marks };
+}
+const row = async (id: string) => (await stored(a)).notes.find((item) => item.id === id);
+
+async function secondDocument(pageCount: number | null = null) {
+  const id = randomUUID();
+  const file = pageCount === null ? null : `${a}/${id}.pdf`;
+  await asOwner(a, (sql) => [
+    sql`insert into documents (id, owner, subject_id, title, file_path, page_count, file_size)
+      values (${id}, ${a}, ${mine.subject}, 'Second made-up lecture', ${file}, ${pageCount}, ${file && 1000})`,
+  ]);
+  return id;
+}
+
+describe("saveNote", () => {
+  test("stores every field, once, and moves only updated_at on a later save", async () => {
+    const first = note({ page: 2, rects: [{ x: 0.1, y: 0.2, w: 0.3, h: 0.04 }] });
+    expect(await applyChange(a, save(first), "2027-01-01")).toBe("ok");
+    const before = await row(first.id);
+    expect(before).toMatchObject({ document_id: mine.document, term: "made-up word", meaning: "", color: "blue", page: 2, rects: first.rects, step: 0, due_on: null });
+
+    expect(await applyChange(a, save({ ...first, createdAt: "2028-01-01T00:00:00.000Z" }), "2027-01-01")).toBe("ok");
+    const after = await row(first.id);
+    expect((await stored(a)).notes).toHaveLength(2);
+    expect(after?.created_at).toEqual(before?.created_at);
+    expect(after?.updated_at).not.toEqual(before?.updated_at);
+  });
+
+  test("another owner's note id, or one in another document, answers gone and changes nothing", async () => {
+    const other = await secondDocument();
+    const before = [await stored(a), await stored(b)];
+    expect(await applyChange(a, save(note({ id: theirs.note })), "2027-01-01")).toBe("gone");
+    expect(await applyChange(a, save(note({ id: mine.note, documentId: other })), "2027-01-01")).toBe("gone");
+    expect([await stored(a), await stored(b)]).toEqual(before);
+  });
+
+  test("a document that is deleted or someone else's answers gone", async () => {
+    const before = [await stored(a), await stored(b)];
+    for (const documentId of [randomUUID(), theirs.document]) {
+      expect(await applyChange(a, save(note({ documentId })), "2027-01-01")).toBe("gone");
+    }
+    expect([await stored(a), await stored(b)]).toEqual(before);
+  });
+
+  test("the due date follows the meaning, and restore puts it back", async () => {
+    const value = note({ meaning: "   " });
+    const at = async (over: Partial<NoteInput>, today: string, restore?: { step: number; dueOn: string | null }) => {
+      expect(await applyChange(a, save({ ...value, ...over }, restore), today)).toBe("ok");
+      return row(value.id);
+    };
+    expect(await at({}, "2027-01-01")).toMatchObject({ meaning: "", due_on: null });
+    expect(await at({ meaning: "first" }, "2027-01-02")).toMatchObject({ due_on: "2027-01-02" });
+    expect(await at({ meaning: "edited" }, "2027-01-03")).toMatchObject({ due_on: "2027-01-02" });
+    expect(await at({ meaning: " \n " }, "2027-01-04")).toMatchObject({ meaning: "", due_on: null });
+    expect(await at({ meaning: "again" }, "2027-01-05")).toMatchObject({ due_on: "2027-01-05", step: 0 });
+    expect(await at({ meaning: "again" }, "2027-01-06", { step: 3, dueOn: "2027-02-01" })).toMatchObject({ step: 3, due_on: "2027-02-01" });
+    expect(await at({ meaning: "later edit" }, "2027-01-07")).toMatchObject({ step: 3, due_on: "2027-02-01" });
+  });
+
+  test("restore also applies to a note that was deleted", async () => {
+    const value = note({ meaning: "made-up" });
+    expect(await applyChange(a, save(value, { step: 2, dueOn: "2027-03-01" }), "2027-01-01")).toBe("ok");
+    expect(await row(value.id)).toMatchObject({ step: 2, due_on: "2027-03-01" });
+  });
+
+  test.each(["new", "blank"])("two first meanings saved at once on a %s note keep the first one's date", async (kind) => {
+    for (let i = 0; i < 5; i++) {
+      const value = note();
+      if (kind === "blank") await applyChange(a, save(value), "2027-01-01");
+      await Promise.all([
+        applyChange(a, save({ ...value, meaning: "2027-01-01" }), "2027-01-01"),
+        applyChange(a, save({ ...value, meaning: "2027-01-02" }), "2027-01-02"),
+      ]);
+      const saved = await row(value.id);
+      // The meaning is the later write's, so the date has to be the other one's.
+      expect(saved?.due_on).toBe(saved?.meaning === "2027-01-01" ? "2027-01-02" : "2027-01-01");
+    }
+  });
+
+  test("keywords saved in reverse list in the order they were typed", async () => {
+    await applyChange(a, save(note({ term: "second", createdAt: "2027-01-01T09:00:01.000Z" })), "2027-01-01");
+    await applyChange(a, save(note({ term: "first", createdAt: "2027-01-01T09:00:00.000Z" })), "2027-01-01");
+    const terms = (await getStudy(a, mine.document))?.notes.map((item) => item.term);
+    expect(terms?.filter((term) => term !== "made-up term")).toEqual(["first", "second"]);
+  });
+});
+
+describe("deleteNote", () => {
+  const remove = (id: string, documentId = mine.document): Change => ({ type: "deleteNote", id, documentId });
+
+  test("is ok twice", async () => {
+    expect(await applyChange(a, remove(mine.note), "2027-01-01")).toBe("ok");
+    expect(await applyChange(a, remove(mine.note), "2027-01-01")).toBe("ok");
+    expect((await stored(a)).notes).toEqual([]);
+  });
+
+  test("leaves another owner's note, and one in another document", async () => {
+    const other = await secondDocument();
+    const before = [await stored(a), await stored(b)];
+    expect(await applyChange(a, remove(theirs.note), "2027-01-01")).toBe("ok");
+    expect(await applyChange(a, remove(theirs.note, theirs.document), "2027-01-01")).toBe("ok");
+    expect(await applyChange(a, remove(mine.note, other), "2027-01-01")).toBe("gone");
+    expect([await stored(a), await stored(b)]).toEqual(before);
+  });
+});
+
+describe("markPage", () => {
+  test("sets, replaces and removes a mark", async () => {
+    expect(await applyChange(a, mark(3, "got_it"), "2027-01-01")).toBe("ok");
+    expect(await applyChange(a, mark(3, "look_again"), "2027-01-01")).toBe("ok");
+    expect((await stored(a)).marks).toContainEqual({ document_id: mine.document, page: 3, state: "look_again" });
+    expect(await applyChange(a, mark(3, null), "2027-01-01")).toBe("ok");
+    expect(await applyChange(a, mark(3, null), "2027-01-01")).toBe("ok");
+    expect((await stored(a)).marks).toHaveLength(1);
+  });
+
+  test("a document that isn't the owner's is gone and untouched", async () => {
+    const before = await stored(b);
+    expect(await applyChange(a, mark(1, "look_again", theirs.document), "2027-01-01")).toBe("gone");
+    expect(await applyChange(a, mark(2, "got_it", randomUUID()), "2027-01-01")).toBe("gone");
+    expect(await applyChange(a, mark(1, null, theirs.document), "2027-01-01")).toBe("ok");
+    expect(await stored(b)).toEqual(before);
+  });
+
+  test("refuses a page past the page count, for marks and highlights", async () => {
+    const documentId = await secondDocument(3);
+    const highlight = (page: number) => save(note({ documentId, page, rects: [{ x: 0, y: 0, w: 1, h: 1 }] }));
+    expect(await applyChange(a, mark(3, "got_it", documentId), "2027-01-01")).toBe("ok");
+    expect(await applyChange(a, highlight(3), "2027-01-01")).toBe("ok");
+    const before = await stored(a);
+    await expect(applyChange(a, mark(4, "got_it", documentId), "2027-01-01")).rejects.toMatchObject({ code: "23514" });
+    await expect(applyChange(a, highlight(4), "2027-01-01")).rejects.toMatchObject({ code: "23514" });
+    expect(await stored(a)).toEqual(before);
+  });
+});
