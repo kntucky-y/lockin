@@ -155,11 +155,12 @@ export function DocumentList({ owner, subject, subjects, documents }: DocumentLi
   return (
     <>
       <div className="mt-3 mb-4 flex animate-arrive flex-wrap gap-2 min-[900px]:mb-8">
-        <Button ref={importButton} onClick={() => importing.open()}>
+        <Button ref={importButton} data-tour="import" onClick={() => importing.open()}>
           <FileUp {...icon} />
           Import PDF
         </Button>
         <Button
+          data-tour="class-note"
           variant="quiet"
           busy={busy}
           onClick={(event) => {

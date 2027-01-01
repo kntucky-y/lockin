@@ -52,7 +52,7 @@ export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "p
   const clearSearch = useClearSearch();
   return (
     <>
-      <Button variant={variant} onClick={dialog.show} className="shrink-0 justify-start whitespace-nowrap">
+      <Button data-tour="new-subject" variant={variant} onClick={dialog.show} className="shrink-0 justify-start whitespace-nowrap">
         <Plus {...icon} />
         New subject
       </Button>
