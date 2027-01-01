@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { signInAs } from "./helpers";
 
 const GONE = "This was deleted. Refresh to see the latest.";
@@ -14,11 +14,24 @@ async function addSubject(page: Page, name: string) {
   await dialog(page).getByLabel("Name").fill(name);
   await dialog(page).getByRole("button", { name: "Add subject" }).click();
   await expect(heading(page, name)).toBeVisible();
+  // The heading can arrive before the address does, and a later address change redraws the page.
+  await expect(page).toHaveURL(/\?s=/);
 }
 
 async function choose(page: Page, menu: string, item: string) {
   await page.getByRole("button", { name: menu }).click();
   await page.getByRole("menuitem", { name: item }).click();
+}
+
+// Keeps every server action waiting until the test lets it go.
+async function holdActions(page: Page) {
+  const held: Route[] = [];
+  await page.route("**/*", (route) => (route.request().headers()["next-action"] ? void held.push(route) : route.fallback()));
+  const next = async () => {
+    await expect.poll(() => held.length).toBeGreaterThan(0);
+    return held.shift()!;
+  };
+  return { next, waiting: () => held.length };
 }
 
 const sql = () => neon(process.env.DATABASE_URL_OWNER ?? "");
@@ -69,6 +82,9 @@ test("keeps subjects and class notes", async ({ page }) => {
   await expect(heading(page, "Systems")).toBeVisible();
   await expect(page.getByText(/5 March$/)).toBeVisible();
   await expect(subjects(page).getByRole("link", { name: "Systems" })).toHaveAttribute("aria-current", "page");
+  await choose(page, "Options for Systems", "Edit subject");
+  await expect(dialog(page).getByRole("radio", { name: "Pink" })).toBeChecked();
+  await dialog(page).getByRole("button", { name: "Cancel" }).click();
   await subjects(page).getByRole("link", { name: "History" }).click();
   await expect(documents(page).getByRole("link", { name: "Scheduling lecture" })).toBeVisible();
 });
@@ -211,4 +227,135 @@ test("fits a phone without sideways scrolling", async ({ page }) => {
   await page.getByRole("button", { name: /^Options for x/ }).click();
   await expect(page.getByRole("menu")).toBeVisible();
   await fits();
+});
+
+test("keeps a saving dialog open, and a late answer off a newer one", async ({ page }) => {
+  await signInAs(page, "late");
+  await page.goto("/");
+  await addSubject(page, "First");
+  const actions = await holdActions(page);
+  const open = page.getByRole("button", { name: "New subject" });
+  const name = dialog(page).getByLabel("Name");
+
+  const before = page.url();
+  await open.click();
+  await name.fill("Held");
+  await name.press("Enter");
+  const held = await actions.next();
+  await expect(dialog(page).getByRole("button", { name: "Cancel" })).toBeDisabled();
+  await page.mouse.click(5, 5);
+  await page.keyboard.press("Escape");
+  // The exit animation would have finished by now.
+  await page.waitForTimeout(600);
+  await expect(dialog(page)).toBeVisible();
+
+  // A browser can still close it, and the next opening is a new form.
+  await dialog(page).evaluate((element: HTMLDialogElement) => element.close());
+  await expect(dialog(page)).toHaveCount(0);
+  await open.click();
+  await name.fill("Still typing");
+  await held.continue();
+  await expect(page.locator("nav a", { hasText: "Held" })).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(name).toHaveValue("Still typing");
+  await expect(page).toHaveURL(before);
+});
+
+test("reports a save that failed after its dialog was closed", async ({ page }) => {
+  await signInAs(page, "lost");
+  await page.goto("/");
+  await addSubject(page, "First");
+  const actions = await holdActions(page);
+
+  await page.getByRole("button", { name: "New subject" }).click();
+  await dialog(page).getByLabel("Name").fill("Held");
+  await dialog(page).getByLabel("Name").press("Enter");
+  const held = await actions.next();
+  await dialog(page).evaluate((element: HTMLDialogElement) => element.close());
+  await held.abort();
+  await expect(page.getByRole("status").filter({ hasText: "Not saved. Lockin couldn't save that." })).toBeVisible();
+});
+
+test("moves two documents at once, and leaves focus where it is", async ({ page }) => {
+  const { userId } = await signInAs(page, "moves");
+  const db = sql();
+  const [from] = await db`insert into subjects (owner, name, color) values (${userId}, 'From', 'blue') returning id`;
+  await db`insert into subjects (owner, name, color, created_at) values (${userId}, 'To', 'pink', now() + interval '1 second')`;
+  for (const [index, title] of ["Alpha", "Beta", "Gamma"].entries()) {
+    await db`insert into documents (owner, subject_id, title, created_at) values (${userId}, ${from!.id}, ${title}, now() + ${index} * interval '1 second')`;
+  }
+  await page.goto("/");
+  const row = (title: string) => documents(page).getByRole("listitem").filter({ hasText: title });
+  const button = (title: string) => page.getByRole("button", { name: `Options for ${title}` });
+  const actions = await holdActions(page);
+
+  // Another row's menu is open when the first answer arrives.
+  await choose(page, "Options for Alpha", "Move to To");
+  await expect(row("Alpha")).toHaveAttribute("aria-busy", "true");
+  await expect(row("Alpha")).toContainText("Moving to To");
+  await button("Alpha").click();
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "Move to To" })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await button("Beta").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeFocused();
+  await (await actions.next()).continue();
+  await expect(row("Alpha")).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeFocused();
+  await page.keyboard.press("Escape");
+
+  await choose(page, "Options for Beta", "Move to To");
+  await choose(page, "Options for Gamma", "Move to To");
+  await expect(row("Beta")).toHaveAttribute("aria-busy", "true");
+  await expect(row("Gamma")).toHaveAttribute("aria-busy", "true");
+  await (await actions.next()).continue();
+  await (await actions.next()).continue();
+  await expect(documents(page)).toHaveCount(0);
+  expect(actions.waiting()).toBe(0);
+  // Focus was on Gamma's button, which left with its row.
+  await expect(page.getByRole("button", { name: "New class note" })).toBeFocused();
+});
+
+test("keeps the moved message on a phone screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const { userId } = await signInAs(page, "longname");
+  const db = sql();
+  const long = "x".repeat(60);
+  const [from] = await db`insert into subjects (owner, name, color) values (${userId}, 'From', 'blue') returning id`;
+  await db`insert into subjects (owner, name, color, created_at) values (${userId}, ${long}, 'pink', now() + interval '1 second')`;
+  await db`insert into documents (owner, subject_id, title) values (${userId}, ${from!.id}, 'Alpha')`;
+  await page.goto("/");
+  await choose(page, "Options for Alpha", `Move to ${long}`);
+  const message = page.getByRole("status").getByText(`Moved to ${long}`);
+  await expect(message).toBeVisible();
+  const box = (await message.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(375);
+});
+
+test("loads in the shape of what arrives", async ({ page, browser }) => {
+  const { userId } = await signInAs(page, "waiting");
+  const db = sql();
+  const [subject] = await db`insert into subjects (owner, name, color) values (${userId}, 'Made-up', 'blue') returning id`;
+  for (const title of ["Alpha", "Beta", "Gamma"]) {
+    await db`insert into documents (owner, subject_id, title) values (${userId}, ${subject!.id}, ${title})`;
+  }
+  // Without scripts the streamed page never swaps in, which leaves the loading screen up.
+  const still = await browser.newContext({ javaScriptEnabled: false, storageState: await page.context().storageState() });
+  const waiting = await still.newPage();
+
+  for (const width of [375, 1440]) {
+    const boxes = async (on: Page) => {
+      await on.setViewportSize({ width, height: 900 });
+      await on.emulateMedia({ reducedMotion: "reduce" });
+      await on.goto("/");
+      const rows = on.locator("section .divide-y:visible > *");
+      await expect(rows).toHaveCount(3);
+      await on.waitForTimeout(200);
+      return rows.evaluateAll((all) => all.map((each) => [Math.round(each.getBoundingClientRect().top), Math.round(each.getBoundingClientRect().height)]));
+    };
+    expect(await boxes(waiting)).toEqual(await boxes(page));
+  }
+  await still.close();
 });
