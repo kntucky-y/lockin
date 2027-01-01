@@ -66,6 +66,7 @@
   --animate-arrive: arrive 400ms var(--ease-soft) backwards;
 
   --animate-fill: fill 600ms var(--ease-soft) backwards;
+  --animate-sweep: sweep 420ms var(--ease-soft) backwards;
 
   --animate-glow: glow 1600ms var(--ease-soft) forwards;
 
@@ -75,6 +76,11 @@
   @keyframes fill {
     from {
       transform: scaleY(0);
+    }
+  }
+  @keyframes sweep {
+    from {
+      transform: scaleX(0);
     }
   }
   @keyframes glow {

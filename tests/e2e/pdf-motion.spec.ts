@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openPdf } from "./pdf";
+import { openPdf, strip } from "./pdf";
 import { sql } from "./queue";
 
 test("the strip fills from left to right, once", async ({ page }) => {
@@ -17,4 +17,28 @@ test("the strip fills from left to right, once", async ({ page }) => {
   // Bars drawn again for another width don't play it again.
   await page.setViewportSize({ width: 900, height: 700 });
   await expect(fills.first()).toHaveCSS("animation-name", "none");
+});
+
+test("a new highlight sweeps across its words, and only then", async ({ page }) => {
+  await openPdf(page, "sweeper", Array.from({ length: 24 }, () => ["Starvation"]));
+  const word = page.locator('[data-page="1"] .textLayer span').first();
+  await expect(word).toBeVisible();
+  const mark = page.locator('[data-page="1"] [data-highlight]');
+  await page.evaluate(() => {
+    const names: string[] = [];
+    document.addEventListener("animationstart", (event) => names.push(event.animationName));
+    Object.assign(window, { names });
+  });
+  const swept = () => page.evaluate(() => (window as unknown as { names: string[] }).names.filter((name) => name === "sweep").length);
+  await word.dblclick();
+  await page.getByRole("button", { name: "Highlight yellow" }).click();
+  await expect(mark).toHaveCount(1);
+  await expect.poll(swept).toBe(1);
+
+  // Drawn again after scrolling away, it is simply there.
+  await strip(page).fill("20");
+  await expect(mark).toHaveCount(0);
+  await strip(page).fill("1");
+  await expect(mark).toHaveCount(1);
+  expect(await swept()).toBe(1);
 });
