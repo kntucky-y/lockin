@@ -9,6 +9,8 @@ export type ActionResult = {
 export const done: ActionResult = { ok: true };
 export const failed = (message: string): ActionResult => ({ ok: false, message });
 
+export const gone = failed("This was deleted. Refresh to see the latest.");
+
 export function invalid(error: z.ZodError): ActionResult {
   const fields: Record<string, string> = {};
   for (const issue of error.issues) {

@@ -14,7 +14,8 @@ const share = z.number().min(0).max(1);
 const day = z.iso.date();
 
 // Postgres can't store a NUL, so it would answer 500 on every retry.
-const text = (max: number) => z.string().max(max).refine((value) => !value.includes("\u0000"));
+const storable = (value: string) => !value.includes("\u0000");
+const text = (max: number) => z.string().max(max).refine(storable);
 
 const note = z
   .object({
@@ -45,3 +46,24 @@ export const requestSchema: z.ZodType<{ owner: string; change: Change; today: st
   ]),
   today,
 });
+
+// A name someone types: the limits are the database's, counted after trimming.
+const label = (max: number, what: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `Type a ${what}.`)
+    .max(max, `Keep the ${what} to ${max} characters or fewer.`)
+    .refine(storable, `The ${what} has a character that can't be saved. Type it again.`);
+
+const subject = {
+  name: label(60, "name"),
+  color: z.enum(["yellow", "blue", "pink"], "Pick a colour."),
+  // Postgres has no year 0.
+  examOn: z.iso
+    .date("Use a real date, or leave it empty.")
+    .refine((value) => !value.startsWith("0000"), "Use a real date, or leave it empty.")
+    .nullable(),
+};
+export const newSubjectSchema = z.object(subject);
+export const subjectSchema = z.object({ id, ...subject });
