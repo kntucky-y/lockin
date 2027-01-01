@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { examLabel, localToday } from "@/lib/dates";
+import { classNoteTitle, examLabel, localToday } from "@/lib/dates";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -35,4 +35,9 @@ describe("examLabel", () => {
     expect(examLabel("2027-03-15", "2027-03-13")).toBe("Exam in 2 days, 15 March");
     expect(examLabel("2027-11-08", "2027-11-06")).toBe("Exam in 2 days, 8 November");
   });
+});
+
+it("titles a class note with the local day", () => {
+  vi.stubEnv("TZ", "Asia/Manila");
+  expect(classNoteTitle(new Date("2026-12-31T20:00:00Z"))).toBe("Class notes, 1 January");
 });

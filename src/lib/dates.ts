@@ -12,3 +12,6 @@ export function examLabel(examOn: string | null, today: string): string {
   if (days < 0) return `Exam was ${date}`;
   return days === 1 ? `Exam tomorrow, ${date}` : `Exam in ${days} days, ${date}`;
 }
+
+export const classNoteTitle = (now: Date = new Date()): string =>
+  `Class notes, ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(now)}`;
