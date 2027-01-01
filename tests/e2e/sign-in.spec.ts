@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signInAs } from "./helpers";
 
+
 test("sends a signed-out visitor from / to the sign-in page", async ({ page }) => {
   await page.goto("/");
   await expect(page).toHaveURL("/sign-in");
@@ -50,4 +51,10 @@ test("starts Google sign-in, and says so plainly when it doesn't finish", async 
   await expect(page.getByRole("alert").filter({ hasText: "Google sign-in didn't finish. Try again." })).toBeVisible();
   await page.getByRole("button", { name: "Continue with Google" }).click();
   await expect(page.getByText("Left the app")).toBeVisible();
+});
+
+test("says which part of signing in failed", async ({ page }) => {
+  const alert = page.getByRole("alert").filter({ hasText: /./ });
+  await page.goto("/sign-in?problem=session");
+  await expect(alert).toHaveText("Lockin couldn't check your sign-in. Try again.");
 });

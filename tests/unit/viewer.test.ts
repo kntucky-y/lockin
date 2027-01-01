@@ -35,11 +35,11 @@ describe("viewer", () => {
     ["nobody is signed in", () => getSession.mockResolvedValue({ data: null, error: null }), "/sign-in"],
     ["the address isn't listed", () => getSession.mockResolvedValue(session({ email: "stranger@example.test" })), "/private"],
     ["the address isn't verified", () => getSession.mockResolvedValue(session({ emailVerified: false })), "/private"],
-    ["the service answers an error", () => getSession.mockResolvedValue({ data: session().data, error: { status: 502 } }), "/sign-in?problem=google"],
-    ["reading the session throws", () => getSession.mockRejectedValue(new Error("internal detail")), "/sign-in?problem=google"],
+    ["the service answers an error", () => getSession.mockResolvedValue({ data: session().data, error: { status: 502 } }), "/sign-in?problem=session"],
+    ["reading the session throws", () => getSession.mockRejectedValue(new Error("internal detail")), "/sign-in?problem=session"],
   ])("lets nobody in when %s", async (_, arrange, to) => {
     arrange();
     expect(await getViewer()).toBeNull();
-    await expect(requireViewer()).rejects.toThrow(`redirect ${to}`);
+    await expect(requireViewer()).rejects.toHaveProperty("message", `redirect ${to}`);
   });
 });

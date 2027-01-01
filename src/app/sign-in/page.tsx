@@ -5,8 +5,14 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export const metadata: Metadata = { title: "Sign in" };
 
-export default async function SignIn({ searchParams }: { searchParams: Promise<{ problem?: string; error?: string }> }) {
+type Params = { problem?: string; error?: string };
+
+export default async function SignIn({ searchParams }: { searchParams: Promise<Params> }) {
   const { problem, error } = await searchParams;
+  const message =
+    problem === "session"
+      ? "Lockin couldn't check your sign-in. Try again."
+      : (problem || error) && "Google sign-in didn't finish. Try again.";
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -19,9 +25,9 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<{
         <form action={signInWithGoogle}>
           <SubmitButton className="min-h-12 px-6 min-[900px]:min-h-12">Continue with Google</SubmitButton>
         </form>
-        {(problem || error) && (
+        {message && (
           <p role="alert" className="text-danger">
-            Google sign-in didn&apos;t finish. Try again.
+            {message}
           </p>
         )}
       </main>
