@@ -16,8 +16,8 @@ const FAILED = "Couldn't sign out. Your changes are still here. Check your conne
 export function SignOut({ owner, className }: { owner: string; className?: string }) {
   const { outbox } = useAutosave();
   const [busy, setBusy] = useState(false);
-  // How many changes the dialog says would be deleted.
-  const [unsaved, setUnsaved] = useState(0);
+  // The queued changes the dialog says would be deleted.
+  const [agreed, setAgreed] = useState<string[]>([]);
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const titleId = useId();
@@ -31,10 +31,10 @@ export function SignOut({ owner, className }: { owner: string; className?: strin
     };
   }, []);
 
-  const count = () => (outbox ? outbox.pending().length + outbox.refused().length : 0);
+  const queued = () => outbox?.keys() ?? [];
 
-  // `deleting` is set once the person has agreed to lose what is queued.
-  async function leave(deleting: boolean) {
+  // Only what the person agreed to lose is deleted. Anything added since stays, for their next sign-in.
+  async function leave(deleting: string[]) {
     setBusy(true);
     setFailed(false);
     try {
@@ -46,7 +46,7 @@ export function SignOut({ owner, className }: { owner: string; className?: strin
         setFailed(true);
         setBusy(false);
       } else if (to === "/sign-in") {
-        if (deleting) outbox?.clear();
+        outbox?.drop(deleting);
       } else {
         // Someone else is signed in, so nothing was signed out and nothing is deleted.
         setOpen(false);
@@ -57,7 +57,7 @@ export function SignOut({ owner, className }: { owner: string; className?: strin
 
   async function submit(event: FormEvent) {
     // With nothing queued, the form posts as it would without this.
-    if (!count()) return;
+    if (!queued().length) return;
     event.preventDefault();
     setBusy(true);
     setFailed(false);
@@ -65,10 +65,10 @@ export function SignOut({ owner, className }: { owner: string; className?: strin
     await Promise.race([outbox?.flush(), new Promise((resolve) => (limit = setTimeout(resolve, WAIT_MS)))]);
     clearTimeout(limit);
     if (!here.current) return;
-    const left = count();
-    if (!left) return leave(false);
+    const left = queued();
+    if (!left.length) return leave([]);
     setBusy(false);
-    setUnsaved(left);
+    setAgreed(left);
     setOpen(true);
   }
 
@@ -80,11 +80,12 @@ export function SignOut({ owner, className }: { owner: string; className?: strin
 
   function anyway() {
     // Another tab may have queued more since the person was asked.
-    const now = count();
-    if (now > unsaved) return setUnsaved(now);
-    void leave(true);
+    const now = queued();
+    if (now.some((key) => !agreed.includes(key))) return setAgreed(now);
+    void leave(agreed);
   }
 
+  const unsaved = agreed.length;
   const one = unsaved === 1;
   return (
     <form ref={form} action={signOut} onSubmit={submit} className={className}>

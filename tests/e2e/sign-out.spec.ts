@@ -35,11 +35,12 @@ const TAKEN = "Someone else is signed in on this browser now, so nothing was sig
 
 for (const terms of [["first's"], []]) {
   test(`signs nobody out from a tab left on another person, with ${terms.length} waiting`, async ({ page, context }) => {
-    const first = await waiting(page, terms.length ? "stalefrom" : "cleanfrom", terms);
+    const first = await waiting(page, terms.length ? "stalefrom" : "cleanfrom", []);
     const other = await context.newPage();
     const second = await setup(other, terms.length ? "staleto" : "cleanto");
 
-    // This tab still shows the first person.
+    // This tab still shows the first person. Queued only now, so nothing can send it while they were signed in.
+    for (const term of terms) await queue(page, first.userId, note(first.documentId, term));
     await signOut(page).click();
     if (terms.length) await dialog(page, "1 change isn't saved yet").getByRole("button", { name: "Sign out anyway" }).click();
     await expect(page.getByRole("alert").filter({ hasText: TAKEN })).toBeVisible();
@@ -94,6 +95,43 @@ test("deletes only this person's changes on Sign out anyway", async ({ page }) =
   expect(await queued(page, "someone-else")).toEqual(["not mine"]);
   await page.goto("/");
   await expect(page).toHaveURL("/sign-in");
+});
+
+test("keeps a change added after the person agreed to sign out", async ({ page }) => {
+  const { userId, documentId } = await waiting(page, "outlate", ["agreed"]);
+  await failing(page);
+  await signOut(page).click();
+  const asked = dialog(page, "1 change isn't saved yet");
+  await expect(asked).toBeVisible();
+  // As another tab would, while the sign-out itself is on its way.
+  await page.route("**/profile", async (route) => {
+    if (route.request().method() === "POST") await queue(page, userId, note(documentId, "added after"));
+    await route.continue();
+  });
+  await asked.getByRole("button", { name: "Sign out anyway" }).click();
+  await expect(page).toHaveURL("/sign-in");
+  expect(await queued(page, userId)).toEqual(["added after"]);
+});
+
+test("asks again when one change was sent and another added", async ({ page }) => {
+  const { userId, documentId } = await waiting(page, "outswap", ["first"]);
+  await failing(page);
+  await signOut(page).click();
+  const asked = dialog(page, "1 change isn't saved yet");
+  await expect(asked).toBeVisible();
+  await page.evaluate((prefix) => {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) localStorage.removeItem(key);
+  }, `lockin:${userId}:`);
+  await queue(page, userId, note(documentId, "second"));
+  await asked.getByRole("button", { name: "Sign out anyway" }).click();
+  // Long enough for a sign-out, had one started, to have left the page.
+  await page.waitForTimeout(1500);
+  await expect(page).toHaveURL("/profile");
+  await expect(asked).toBeVisible();
+  expect(await queued(page, userId)).toEqual(["second"]);
+  await asked.getByRole("button", { name: "Sign out anyway" }).click();
+  await expect(page).toHaveURL("/sign-in");
+  expect(await queued(page, userId)).toEqual([]);
 });
 
 test("loses nothing when signing out offline", async ({ page, context }) => {
