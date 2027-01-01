@@ -19,6 +19,7 @@ Reading, explaining and reviewing usually happen in different places, and it's h
 - **Keep every note.** Changes save as you type. If the connection drops, they wait in the browser and are sent when it's back.
 - **Find it again.** Search all your notes, and group them by subject in any color.
 - **See your streak.** A small flame lights up for each day you study.
+- **Get shown around.** A short tour explains each screen the first time you open it, and plays again from your profile.
 
 It works on a laptop or a phone, in light and dark, and by keyboard alone. There is no AI in it, and your files and notes are never sent to an AI service.
 
