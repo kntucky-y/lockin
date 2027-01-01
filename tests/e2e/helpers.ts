@@ -14,6 +14,7 @@ export async function signInAs(page: Page, name: Name, { verified = true } = {})
   if (!names.includes(name) || !email.endsWith("@example.test")) throw new Error("signInAs only touches the names in names.ts.");
 
   const sql = neon(url);
+  await sql`delete from study_days where owner in (select id::text from neon_auth."user" where email = ${email})`;
   await sql`delete from subjects where owner in (select id::text from neon_auth."user" where email = ${email})`;
   await sql`delete from neon_auth."user" where email = ${email}`;
 

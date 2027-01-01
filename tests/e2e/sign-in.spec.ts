@@ -34,6 +34,7 @@ test("ends the session on sign out, even for a copy of the cookies", async ({ pa
   await expect(page.getByRole("button", { name: "New subject" })).toBeVisible();
   const copy = await context.cookies();
 
+  await page.getByRole("link", { name: /^Profile/ }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/sign-in");
   await page.goto("/");

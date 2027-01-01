@@ -1,11 +1,12 @@
 "use client";
 
-import { Flame } from "lucide-react";
+import { Flame, User } from "lucide-react";
+import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 import { localToday } from "@/lib/dates";
-import { dayNumber, streak } from "@/lib/streak";
+import { dayNumber, initial, streak } from "@/lib/streak";
 
 const never = () => () => {};
 // Only the browser knows what day it is here, so the server renders without one.
@@ -13,6 +14,26 @@ const useToday = () => useSyncExternalStore(never, localToday, () => null);
 
 const count = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
 const WEEKS = 12;
+
+// The top bar's way to the profile. The loading screen has no days or name, and takes the same space.
+export function StreakLink({ days, name }: { days?: string[]; name?: string }) {
+  const today = useToday();
+  const current = days && today ? streak(days, today).current : null;
+  return (
+    <Link
+      href="/profile"
+      aria-label={current === null ? "Profile" : `Profile, ${current} day streak`}
+      className="flex min-h-11 items-center gap-2 rounded-control border border-border bg-surface py-1 pr-1.5 pl-3 transition duration-200 ease-soft hover:-translate-y-px hover:shadow-lift active:translate-y-0 active:scale-[0.98] min-[900px]:min-h-9"
+    >
+      <Flame {...icon} />
+      {/* Wide enough for three digits, so nothing shifts when the number arrives. */}
+      <span className="min-w-[3ch] text-center font-medium tabular-nums">{current}</span>
+      <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-accent text-sm font-medium">
+        {name !== undefined && (initial(name) || <User {...icon} size={16} />)}
+      </span>
+    </Link>
+  );
+}
 
 export function StreakCard({ days }: { days: string[] }) {
   const today = useToday();

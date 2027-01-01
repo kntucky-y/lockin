@@ -1,25 +1,19 @@
-import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
-import { signOut } from "@/actions/auth";
-import { SubmitButton } from "@/components/submit-button";
+import { StreakLink } from "@/components/streak";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 
 // Shared with loading.tsx, so the waiting screen is the real layout.
-export function LibraryFrame({ nav, children }: { nav?: ReactNode; children: ReactNode }) {
+type FrameProps = { nav?: ReactNode; days?: string[]; name?: string; children: ReactNode };
+
+export function LibraryFrame({ nav, days, name, children }: FrameProps) {
   return (
     <>
       <header className="flex items-center justify-between gap-2 px-4 py-2">
         <b className="text-[17px] font-semibold">Lockin</b>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <form action={signOut}>
-            <SubmitButton variant="plain">
-              <LogOut {...icon} />
-              Sign out
-            </SubmitButton>
-          </form>
+          <StreakLink days={days} name={name} />
         </div>
       </header>
       <main
