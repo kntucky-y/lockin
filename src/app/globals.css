@@ -17,6 +17,7 @@
   --flame: #f2b27f;
   --flame-core: #fbe9a6;
   --flame-edge: #b4652f;
+  --lit: #cfe2f4;
 
   /* The PDF page stays white in dark mode, so marks on it keep the light values. */
   --mark-yellow: #fbe9a6;
@@ -50,6 +51,7 @@
   --flame: #d9935f;
   --flame-core: #f3d98b;
   --flame-edge: #e9ae80;
+  --lit: #5688b5;
   --note-yellow: #5a4e22;
   --note-blue: #2f4a62;
   --note-pink: #5e3a40;
@@ -139,6 +141,7 @@
   --color-flame: var(--flame);
   --color-flame-core: var(--flame-core);
   --color-flame-edge: var(--flame-edge);
+  --color-lit: var(--lit);
   --color-mark-yellow: var(--mark-yellow);
   --color-mark-blue: var(--mark-blue);
   --color-mark-pink: var(--mark-pink);
