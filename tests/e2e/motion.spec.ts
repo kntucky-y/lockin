@@ -310,9 +310,11 @@ test("shows a loading screen nothing of the person before a sign-in", async ({ p
 
   // Anyone signing in, in this tab or another, comes through this page.
   const other = await context.newPage();
+  const mark = () => page.evaluate(() => localStorage.getItem("lockin-sign-in"));
+  const before = await mark();
   await other.goto("/sign-in");
-  await expect(other.getByRole("button", { name: "Continue with Google" })).toBeVisible();
-  await other.waitForLoadState("load");
+  // Written by an effect, which can run after the page is shown and loaded.
+  await expect.poll(mark).not.toBe(before);
 
   release = await held();
   await expect(initial).toHaveText("");
