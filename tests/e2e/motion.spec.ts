@@ -1,0 +1,93 @@
+import { neon } from "@neondatabase/serverless";
+import { expect, test, type Page } from "@playwright/test";
+import { signInAs } from "./helpers";
+import type { Name } from "./names";
+
+const sql = () => neon(process.env.DATABASE_URL_OWNER ?? "");
+const bar = (page: Page) => page.getByRole("link", { name: /^Profile/ });
+const back = (page: Page) => page.getByRole("link", { name: "Back to Library" });
+const documents = (page: Page) => page.getByRole("list", { name: "Documents" });
+const subjects = (page: Page) => page.getByRole("navigation", { name: "Subjects" });
+const studied = (page: Page) => page.locator('[data-studied="true"]');
+
+// Two subjects, three documents in the first, and study days counted back from today.
+async function seed(page: Page, name: Name, ago: number[] = []) {
+  const { userId } = await signInAs(page, name);
+  const db = sql();
+  const [first] = await db`insert into subjects (owner, name, hue, strength) values (${userId}, 'First', 247, 30) returning id`;
+  await db`insert into subjects (owner, name, hue, strength, created_at) values (${userId}, 'Second', 12, 34, now() + interval '1 second')`;
+  for (const [index, title] of ["Alpha", "Beta", "Gamma"].entries()) {
+    await db`insert into documents (owner, subject_id, title, created_at) values (${userId}, ${first!.id}, ${title}, now() - ${index} * interval '1 second')`;
+  }
+  await page.goto("/");
+  const today = await page.evaluate(() => new Date().toLocaleDateString("en-CA"));
+  const dates = ago.map((days) => new Date(Date.parse(today) - days * 86_400_000).toISOString().slice(0, 10));
+  await db`insert into study_days (owner, day) select ${userId}, unnest(${dates}::date[])`;
+  if (dates.length) await page.reload();
+  return { userId, today };
+}
+
+// Slows every animation down, so a test can act while one is still running.
+async function slow(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Animation.enable");
+  await cdp.send("Animation.setPlaybackRate", { playbackRate: 0.02 });
+}
+
+const moving = (page: Page) =>
+  page.evaluate(() =>
+    document
+      .getAnimations()
+      .filter((each) => each.playState === "running")
+      .map((each) => (each.effect as KeyframeEffect).pseudoElement ?? (each as CSSAnimation).animationName ?? "script"),
+  );
+
+async function choose(page: Page, menu: string, item: string) {
+  await page.getByRole("button", { name: menu }).click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+
+test("lights the studied days in date order, all within 1.5 s", async ({ page }) => {
+  // Every second day, so lit and unlit alternate.
+  await seed(page, "wave", Array.from({ length: 50 }, (_, n) => n * 2));
+  await bar(page).click();
+  await expect(studied(page).first()).toBeVisible();
+  const cells = await page.locator("[data-studied]").evaluateAll((all) =>
+    all.map((cell) => {
+      const fill = cell.querySelector(".flame-fill");
+      return {
+        studied: cell.getAttribute("data-studied") === "true",
+        delay: fill ? parseFloat(getComputedStyle(fill).animationDelay) * 1000 : null,
+        flickers: fill ? getComputedStyle(fill).animationName.includes("flame-flicker") : false,
+      };
+    }),
+  );
+  for (const cell of cells) expect(cell.delay !== null).toBe(cell.studied);
+  const delays = cells.flatMap((cell) => (cell.delay === null ? [] : [Math.round(cell.delay)]));
+  expect(delays).toEqual(delays.map((_, index) => index * 16));
+  expect(delays.at(-1)! + 460).toBeLessThanOrEqual(1500);
+  // Only today's, which is the last cell.
+  expect(cells.map((cell) => cell.flickers).lastIndexOf(true)).toBe(cells.length - 1);
+  expect(cells.filter((cell) => cell.flickers)).toHaveLength(1);
+  // The big flame is lit with the day studied.
+  await expect(page.getByRole("region", { name: "Streak" }).locator(".flame-fill").first()).toBeAttached();
+});
+
+test("ignites the top bar flame with one ring when the day is first studied", async ({ page }) => {
+  const { userId, today } = await seed(page, "ring");
+  await expect(page.getByRole("link", { name: "Profile, 0 day streak" })).toBeVisible();
+  await expect(bar(page).locator(".flame-fill")).toHaveCount(0);
+
+  await sql()`insert into study_days (owner, day) values (${userId}, ${today})`;
+  // Any save brings the days again to the page already on screen.
+  await choose(page, "Options for First", "Edit subject");
+  await page.locator("dialog[open]").getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("link", { name: "Profile, 1 day streak" })).toBeVisible();
+  await expect(bar(page).locator(".flame-fill")).toHaveCSS("animation-name", "flame-ignite");
+  await expect(bar(page).locator(".flame-ring")).toHaveCSS("animation-name", "flame-ring");
+
+  // A page that opens already lit has no ring.
+  await page.reload();
+  await expect(bar(page).locator(".flame-fill")).toBeAttached();
+  await expect(bar(page).locator(".flame-ring")).toHaveCount(0);
+});

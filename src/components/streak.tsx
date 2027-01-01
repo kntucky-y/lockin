@@ -1,9 +1,10 @@
 "use client";
 
-import { Flame, User } from "lucide-react";
+import { User } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { Flame } from "@/components/flame";
 import { icon } from "@/components/ui/icon";
-import { cn } from "@/lib/cn";
 import { dayNumber, initial, streak } from "@/lib/streak";
 import { useToday } from "@/lib/use-today";
 
@@ -14,13 +15,16 @@ const WEEKS = 12;
 export function StreakLink({ days, name }: { days?: string[]; name?: string }) {
   const today = useToday();
   const current = days && today ? streak(days, today).current : null;
+  // A page loaded from the server learns the date after it appears, so it lights then.
+  const [loaded] = useState(today === null);
   return (
     <Link
       href="/profile"
       aria-label={current === null ? "Profile" : `Profile, ${current} day streak`}
       className="flex min-h-11 items-center gap-2 rounded-control border border-border bg-surface py-1 pr-1.5 pl-3 transition duration-200 ease-soft hover:-translate-y-px hover:shadow-lift active:translate-y-0 active:scale-[0.98] min-[900px]:min-h-9"
     >
-      <Flame {...icon} />
+      {/* The key: learning the date isn't a flame turning lit. */}
+      <Flame key={today ?? ""} lit={!!today && !!days?.includes(today)} size={18} delay={today && loaded ? 0 : undefined} />
       {/* Wide enough for three digits, so nothing shifts when the number arrives. */}
       <span className="min-w-[3ch] text-center font-medium tabular-nums">{current}</span>
       <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-accent text-sm font-medium">
@@ -42,10 +46,17 @@ export function StreakCard({ days }: { days: string[] }) {
     return !today || day > now ? null : studied.has(day);
   });
 
+  const [loaded] = useState(today === null);
+  let order = 0;
+  // 16 ms apart, closer when many are lit, so the last one is done within 1.5 s.
+  const step = Math.min(16, 1040 / Math.max(1, cells.filter(Boolean).length - 1));
+
   return (
     <div className="flex flex-col gap-6 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
       <div className="flex items-start gap-3">
-        <Flame {...icon} size={28} className="mt-1 shrink-0" />
+        <span className="mt-1 flex">
+          <Flame key={today ?? ""} lit={!!today && studied.has(now)} size={28} delay={today && loaded ? 0 : undefined} />
+        </span>
         {days.length === 0 ? (
           <div>
             <p className="text-[22px] leading-snug font-semibold">No streak yet</p>
@@ -64,14 +75,12 @@ export function StreakCard({ days }: { days: string[] }) {
         <div
           role={today ? "img" : undefined}
           aria-label={today ? `Studied on ${cells.filter(Boolean).length} of the last ${WEEKS} weeks' days` : undefined}
-          className="grid grid-flow-col grid-rows-7 gap-1.5"
+          className="grid grid-flow-col grid-rows-7 gap-1.5 [--flame-size:14px] min-[640px]:[--flame-size:18px]"
         >
           {cells.map((cell, index) => (
-            <span
-              key={index}
-              data-studied={cell ?? undefined}
-              className={cn("size-3 rounded-full", cell === true && "bg-fill", cell === false && "border border-muted/50")}
-            />
+            <span key={index} data-studied={cell ?? undefined} className="flex size-3.5 min-[640px]:size-4.5">
+              {cell !== null && <Flame lit={cell} size={14} delay={cell ? Math.round(order++ * step) : undefined} flicker={cell && start + index === now} />}
+            </span>
           ))}
         </div>
         <figcaption className="text-sm text-muted">Last {WEEKS} weeks</figcaption>

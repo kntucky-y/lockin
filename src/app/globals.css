@@ -14,6 +14,9 @@
   --accent: #cfe2f4;
   --fill: #5688b5;
   --danger: #a8443b;
+  --flame: #f2b27f;
+  --flame-core: #fbe9a6;
+  --flame-edge: #b4652f;
 
   /* The PDF page stays white in dark mode, so marks on it keep the light values. */
   --mark-yellow: #fbe9a6;
@@ -42,6 +45,9 @@
   --accent: #2f4659;
   --fill: #86b2d8;
   --danger: #e59a92;
+  --flame: #d9935f;
+  --flame-core: #f3d98b;
+  --flame-edge: #e9ae80;
   --note-yellow: #5a4e22;
   --note-blue: #2f4a62;
   --note-pink: #5e3a40;
@@ -75,6 +81,9 @@
   --color-accent: var(--accent);
   --color-fill: var(--fill);
   --color-danger: var(--danger);
+  --color-flame: var(--flame);
+  --color-flame-core: var(--flame-core);
+  --color-flame-edge: var(--flame-edge);
   --color-mark-yellow: var(--mark-yellow);
   --color-mark-blue: var(--mark-blue);
   --color-mark-pink: var(--mark-pink);
@@ -143,6 +152,64 @@
     transition-duration: 0s !important;
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* A grid can size its flames with --flame-size. */
+@layer components {
+  .flame {
+    position: relative;
+    display: inline-block;
+    flex-shrink: 0;
+    width: var(--flame-size, var(--size));
+    height: var(--flame-size, var(--size));
+  }
+  .flame > svg {
+    position: absolute;
+    inset: 0;
+    /* The foot of the flame. */
+    transform-origin: 50% 88%;
+  }
+  .flame-ignite {
+    animation: flame-ignite 460ms var(--ease-soft) var(--delay) backwards;
+  }
+  .flame-flicker {
+    animation: flame-flicker 900ms ease-in-out 3;
+  }
+  .flame-ignite.flame-flicker {
+    animation:
+      flame-ignite 460ms var(--ease-soft) var(--delay) backwards,
+      flame-flicker 900ms ease-in-out calc(var(--delay) + 460ms) 3;
+  }
+  .flame-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: var(--flame);
+    opacity: 0;
+    animation: flame-ring 900ms var(--ease-soft);
+  }
+
+  @keyframes flame-ignite {
+    from {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+  }
+  @keyframes flame-flicker {
+    50% {
+      transform: scale(0.93, 1.08);
+    }
+  }
+  @keyframes flame-ring {
+    from {
+      opacity: 0.55;
+      transform: scale(0.4);
+    }
+    to {
+      opacity: 0;
+      transform: scale(1.5);
+    }
   }
 }
 
