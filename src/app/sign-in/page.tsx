@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { signInWithGoogle } from "@/actions/auth";
+import { MarkSignIn } from "@/components/mark-sign-in";
 import { SubmitButton } from "@/components/submit-button";
 import { ThemeToggle } from "@/components/theme-toggle";
 
@@ -16,6 +17,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<P
 
   return (
     <div className="flex min-h-dvh flex-col">
+      <MarkSignIn />
       <header className="flex justify-end px-4 py-2">
         <ThemeToggle />
       </header>

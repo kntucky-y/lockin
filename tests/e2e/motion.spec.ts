@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { signInAs } from "./helpers";
 import type { Name } from "./names";
 
@@ -269,4 +269,43 @@ test("ends the screen transition within 300 ms, the old screen gone before the n
     expect(going.length).toBeGreaterThan(0);
     for (const each of going) expect(each.end).toBeLessThanOrEqual(coming.delay);
   }
+});
+
+test("shows a loading screen nothing of the person before a sign-in", async ({ page, context }) => {
+  await seed(page, "shared", [0]);
+  const initial = page.locator("header span.size-10");
+  const flame = page.getByRole("region", { name: "Streak" }).locator(".flame-fill");
+  // Holds the profile itself back, which leaves its loading screen up.
+  const held = async () => {
+    const waiting: Route[] = [];
+    await page.route("**/profile**", (route) => (route.request().headers()["next-router-prefetch"] ? route.fallback() : void waiting.push(route)));
+    await bar(page).click();
+    await expect(page.getByRole("status").getByText("Loading your profile")).toBeAttached();
+    return async () => {
+      await expect.poll(() => waiting.length).toBeGreaterThan(0);
+      for (const route of waiting) await route.continue();
+      await page.unroute("**/profile**");
+      await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+    };
+  };
+
+  await page.reload({ waitUntil: "load" });
+  await expect(bar(page)).toHaveAccessibleName("Profile, 1 day streak");
+  let release = await held();
+  await expect(initial).toHaveText("S");
+  await expect(flame).toHaveCount(1);
+  await release();
+  await back(page).click();
+  await expect(documents(page)).toBeVisible();
+
+  // Anyone signing in, in this tab or another, comes through this page.
+  const other = await context.newPage();
+  await other.goto("/sign-in");
+  await expect(other.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+  await other.waitForLoadState("load");
+
+  release = await held();
+  await expect(initial).toHaveText("");
+  await expect(flame).toHaveCount(0);
+  await release();
 });

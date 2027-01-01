@@ -8,6 +8,7 @@ import { Flame } from "@/components/flame";
 import { icon } from "@/components/ui/icon";
 import { block, line } from "@/components/ui/waiting";
 import { cn } from "@/lib/cn";
+import { signInMark } from "@/lib/sign-in-mark";
 import { dayNumber, initial, streak } from "@/lib/streak";
 import { useToday } from "@/lib/use-today";
 
@@ -16,20 +17,24 @@ const WEEKS = 12;
 
 // What the last screen showed, so a loading screen can carry the same flame and initial across.
 const seen: { days?: string[]; name?: string } = {};
+// Once anyone has been at the sign-in page since this tab loaded, what it saw may be someone else's.
+const opened = signInMark();
+const recall = (): typeof seen => (opened !== null && signInMark() === opened ? seen : {});
 
 function useSeen(days?: string[], name?: string) {
   useEffect(() => {
     if (days) seen.days = days;
     if (name !== undefined) seen.name = name;
   }, [days, name]);
-  return { days: days ?? seen.days, name: name ?? seen.name };
+  const past = recall();
+  return { days: days ?? past.days, name: name ?? past.name };
 }
 
 // The flame and the initial move between the top bar and the profile.
 const travel = { screen: "travel", default: "none" };
 
 export function Initial({ name, large = false }: { name?: string; large?: boolean }) {
-  const shown = name ?? seen.name;
+  const shown = name ?? recall().name;
   return (
     <ViewTransition name="profile-initial" share={travel} default="none">
       <span
