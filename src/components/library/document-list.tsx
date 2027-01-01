@@ -7,18 +7,20 @@ import { useEffect, useLayoutEffect, useRef, useState, ViewTransition, type RefO
 import { createClassNote, deleteDocument, updateDocument } from "@/actions/documents";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { DropArea, ImportDialog, useImport } from "@/components/library/import-dialog";
-import { UploadRow } from "@/components/library/upload-row";
+import { STRIP_WIDTH, UploadRow } from "@/components/library/upload-row";
 import { useSave } from "@/components/library/use-save";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { Toast } from "@/components/ui/toast";
+import { StripBars } from "@/components/strip-bars";
 import { deleteQuestion } from "@/lib/delete-question";
 import { classNoteTitle } from "@/lib/dates";
 import { forgetPdf } from "@/lib/pdf-files";
 import type { listDocuments } from "@/lib/queries";
 import type { Subject } from "@/lib/types";
+import { stripBars } from "@/lib/strip";
 import { onFinished, useUploads, type Upload } from "@/lib/uploads";
 import { useAutosave } from "@/lib/use-autosave";
 import { useSlide } from "@/lib/use-slide";
@@ -85,13 +87,16 @@ function DocumentRow({ item, upload, delay, targets, fallback, onRename, onDelet
               <span className="flex h-[1lh] shrink-0 items-center text-base text-muted">
                 <Kind {...icon} />
               </span>
-              <span className="grid min-w-0">
+              <span className="grid min-w-0 flex-1 items-center gap-x-6 gap-y-2 min-[900px]:grid-cols-[minmax(0,1fr)_auto]">
+                <span className="grid min-w-0">
                 {/* Keyed, so a new name fades in. */}
                 <strong key={item.title} className="animate-arrive text-base font-medium wrap-anywhere">{item.title}</strong>
                 <small className="flex items-center gap-2 text-sm text-muted">
                   {busy && <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />}
                   <span className="min-w-0 wrap-anywhere">{busy ? `Moving to ${to}` : summary(item)}</span>
                 </small>
+                </span>
+                {item.isPdf && <StripBars className="h-5 min-[900px]:w-[220px]" bars={stripBars(item.pageCount ?? 1, item.marks, STRIP_WIDTH)} />}
               </span>
             </Link>
             <Menu
