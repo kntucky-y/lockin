@@ -43,7 +43,8 @@ export function ColourPad({ name, defaultColor, error }: { name: string; default
 
   return (
     <div role="group" aria-labelledby={labelId} className="grid gap-2">
-      <div className="flex justify-between gap-2">
+      {/* Room for the knob when it sits on the top edge. */}
+      <div className="mb-2 flex justify-between gap-2">
         <span id={labelId} className="font-medium">
           Colour
         </span>
@@ -96,7 +97,7 @@ export function ColourPad({ name, defaultColor, error }: { name: string; default
         {["light", "dark"].map((theme) => (
           <div key={theme} className={cn(theme, "flex min-h-11 min-w-0 items-center gap-2 rounded-control border border-border bg-surface px-3 text-text")}>
             <SubjectDot color={color} />
-            <span className="truncate">{name || "Subject name"}</span>
+            <span className="line-clamp-2 min-w-0 py-1 leading-snug wrap-anywhere">{name || "Subject name"}</span>
           </div>
         ))}
       </div>
