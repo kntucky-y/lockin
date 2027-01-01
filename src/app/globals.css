@@ -46,6 +46,14 @@
 
 @theme {
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 640ms var(--ease-soft) both;
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+  }
 }
 
 @theme inline {
