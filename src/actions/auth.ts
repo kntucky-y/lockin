@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
@@ -20,4 +21,18 @@ export async function signInWithGoogle(): Promise<void> {
     url = undefined;
   }
   redirect(typeof url === "string" ? url : FAILED);
+}
+
+export async function signOut(): Promise<void> {
+  try {
+    await auth.signOut();
+  } catch {
+    // The cookies below still have to go.
+  }
+  // The service only clears them when it answers, and this browser must be signed out either way.
+  const store = await cookies();
+  for (const { name } of store.getAll()) {
+    if (name.startsWith("__Secure-neon-auth")) store.set(name, "", { maxAge: 0, path: "/", secure: true, httpOnly: true });
+  }
+  redirect("/sign-in");
 }
