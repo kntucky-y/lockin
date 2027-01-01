@@ -114,7 +114,7 @@ describe("a page's picture", () => {
   });
 
   it("isn't kept once everything was forgotten meanwhile", async () => {
-    let finish = (_: Blob) => {};
+    let finish: (file: Blob) => void = () => {};
     const keeping = keepPicture("doc", "me", 1, new Promise((resolve) => (finish = resolve)));
     await forgetPdfs();
     finish(new Blob(["late"]));
