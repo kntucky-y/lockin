@@ -85,5 +85,7 @@ test("loses nothing when signing out offline", async ({ page, context }) => {
   expect(await queued(page, userId)).toEqual(["osmosis"]);
   await context.setOffline(false);
   await asked.getByRole("button", { name: "Stay" }).click();
+  await expect(asked).toBeHidden();
+  await expect(page.getByText("Couldn't sign out.")).toHaveCount(0);
   await expect(page).toHaveURL("/profile");
 });

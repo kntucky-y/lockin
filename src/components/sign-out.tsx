@@ -67,6 +67,12 @@ export function SignOut({ className }: { className?: string }) {
     setOpen(true);
   }
 
+  // The failure was about this visit to the dialog, so it doesn't follow the person out as a message.
+  function stay() {
+    setOpen(false);
+    setFailed(false);
+  }
+
   function anyway() {
     // Another tab may have queued more since the person was asked.
     const now = count();
@@ -82,7 +88,7 @@ export function SignOut({ className }: { className?: string }) {
         Sign out
       </SubmitButton>
       {/* The button was disabled while it was busy, so the dialog has no opener to give focus back to. */}
-      <Dialog open={open} titleId={titleId} busy={busy} onClose={() => setOpen(false)} onClosed={() => form.current?.querySelector("button")?.focus()}>
+      <Dialog open={open} titleId={titleId} busy={busy} onClose={stay} onClosed={() => form.current?.querySelector("button")?.focus()}>
         <div className="grid gap-4">
           <h2 id={titleId} className="text-[22px] leading-snug font-semibold">
             {unsaved} {one ? "change isn't" : "changes aren't"} saved yet
@@ -97,7 +103,7 @@ export function SignOut({ className }: { className?: string }) {
             <Button variant="danger" busy={busy} onClick={anyway}>
               Sign out anyway
             </Button>
-            <Button autoFocus disabled={busy} onClick={() => setOpen(false)}>
+            <Button autoFocus disabled={busy} onClick={stay}>
               Stay
             </Button>
           </div>
