@@ -31,7 +31,7 @@ export function PageStrip({ pageCount, marks, page, onGo }: PageStripProps) {
 
   const state = marks.find((mark) => mark.page === page)?.state;
   return (
-    <div ref={track} className="relative h-7 rounded-[5px] has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-text">
+    <div ref={track} data-tour="strip" className="relative h-7 rounded-[5px] has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-text">
       {width > 0 && <StripBars className="h-full animate-arrive" bars={stripBars(pageCount, marks, width)} current={page} entering={entering} />}
       <input
         type="range"

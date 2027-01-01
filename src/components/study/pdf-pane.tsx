@@ -115,7 +115,7 @@ const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale
     <div className="absolute" style={{ top, left, width }}>
       {/* White in both themes, so figures keep their colours. */}
       {/* A mouse can click a highlight. The keyboard has its note, which leads here. */}
-      <div data-page={number} onClick={onClick} className="relative isolate overflow-hidden rounded-[4px] border border-border bg-white" style={{ width, height }}>
+      <div data-page={number} data-current={current || undefined} onClick={onClick} className="relative isolate overflow-hidden rounded-[4px] border border-border bg-white" style={{ width, height }}>
         {drawn && (
           <Drawing number={number} scale={scale} width={width} height={height} onDrawn={onDrawn}>
             <HighlightLayer notes={highlights} shown={shown} />

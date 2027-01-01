@@ -216,7 +216,7 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
       </div>
       <nav aria-label="Study views" className="flex gap-2 border-t border-border bg-surface px-3 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] min-[900px]:hidden">
         {(["pdf", "notes"] as const).map((each) => (
-          <Button key={each} variant="plain" aria-pressed={side === each} onClick={() => setSide(each)} className="flex-1 aria-pressed:bg-accent aria-pressed:font-medium">
+          <Button key={each} data-tour={`${each}-tab`} variant="plain" aria-pressed={side === each} onClick={() => setSide(each)} className="flex-1 aria-pressed:bg-accent aria-pressed:font-medium">
             {each === "pdf" ? <FileText {...icon} /> : <NotebookPen {...icon} />}
             {each === "pdf" ? "PDF" : "Notes"}
           </Button>

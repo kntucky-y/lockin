@@ -3,6 +3,7 @@ import Link from "next/link";
 import { cache } from "react";
 import { LibraryFrame } from "@/components/library/frame";
 import { Study } from "@/components/study/study";
+import { Tour } from "@/components/tour";
 import { getStudy, listStudyDays } from "@/lib/queries";
 import { requireViewer } from "@/lib/viewer";
 
@@ -22,7 +23,11 @@ export default async function Document({ params }: PageProps<"/d/[id]">) {
   return (
     <LibraryFrame back={data ? `/?s=${data.subject.id}` : "/"} days={days} name={viewer.name} owner={viewer.id} panes={data?.doc.isPdf}>
       {data ? (
-        <Study key={data.doc.id} owner={viewer.id} data={data} />
+        <>
+          <Study key={data.doc.id} owner={viewer.id} data={data} />
+          {/* Out of the study screen, whose keys would hear those pressed in it. */}
+          {data.doc.isPdf && <Tour owner={viewer.id} part="reading" days={days.length} />}
+        </>
       ) : (
         // The same for one that was never this person's, so nothing is said about it.
         <div className="grid animate-row justify-items-center gap-2 py-12 text-center">

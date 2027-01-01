@@ -98,7 +98,7 @@ export function KeywordList({ documentId, notes, shown, onSave, onDelete, autoFo
       </ul>
       <form onSubmit={add} className="mt-4">
         {/* The margin leaves room for the message a delete shows. */}
-        <TextField ref={input} label="New keyword" placeholder="Type a keyword, press Enter" maxLength={MAX_TERM} autoComplete="off" autoFocus={autoFocus} className="scroll-mb-24" />
+        <TextField ref={input} data-tour="keyword" label="New keyword" placeholder="Type a keyword, press Enter" maxLength={MAX_TERM} autoComplete="off" autoFocus={autoFocus} className="scroll-mb-24" />
       </form>
     </section>
   );
