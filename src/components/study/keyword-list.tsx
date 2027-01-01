@@ -9,7 +9,7 @@ import type { NoteInput } from "@/lib/schemas";
 import type { Note } from "@/lib/types";
 import { useSlide } from "@/lib/use-slide";
 
-const TYPING_MS = 600;
+export const TYPING_MS = 600;
 
 type KeywordListProps = {
   documentId: string;
@@ -58,6 +58,7 @@ export function KeywordList({ documentId, notes, onSave, onDelete, autoFocus, he
           <ViewTransition key={note.id} exit="fade-out" default="none">
             {/* On a phone the meaning takes the second line, under the keyword and its button. */}
             <li
+              id={`note-${note.id}`}
               className="group grid animate-row grid-cols-[minmax(0,1fr)_auto] items-start border-b border-border pb-2 min-[900px]:grid-cols-[180px_minmax(0,1fr)_auto] min-[900px]:gap-2 min-[900px]:py-1"
               // Only the opening staggers: a long list, or a row added later, shouldn't wait.
               style={{ animationDelay: `${opened.has(note.id) ? Math.min(index, 8) * 60 : 0}ms` }}
