@@ -8,9 +8,9 @@ import { icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 
 // Shared with loading.tsx, so the waiting screen is the real layout.
-type FrameProps = { nav?: ReactNode; days?: string[]; name?: string; owner?: string; back?: string; children: ReactNode };
+type FrameProps = { nav?: ReactNode; days?: string[]; name?: string; owner?: string; back?: string; /** The children fill the screen and scroll by themselves. */ panes?: boolean; children: ReactNode };
 
-export function LibraryFrame({ nav, days, name, owner, back, children }: FrameProps) {
+export function LibraryFrame({ nav, days, name, owner, back, panes, children }: FrameProps) {
   return (
     <>
       {/* On a phone the save status has a line of its own, kept even while it says nothing. */}
@@ -31,6 +31,10 @@ export function LibraryFrame({ nav, days, name, owner, back, children }: FramePr
       </header>
       {/* Fades out over what replaces it: the page over its loading screen. */}
       <ViewTransition enter={{ screen: "screen-in", default: "none" }} exit={{ screen: "screen-out", default: "fade-out" }} default="none">
+        {panes ? (
+          // Out of the flow inside, so a long pane can't make the page itself grow.
+          <main className="relative min-h-[420px] flex-1">{children}</main>
+        ) : (
         <main
           className={cn(
             "grid flex-1 grid-cols-[minmax(0,1fr)] gap-1 px-3 pb-3 min-[900px]:gap-3",
@@ -42,6 +46,7 @@ export function LibraryFrame({ nav, days, name, owner, back, children }: FramePr
             <div className="mx-auto w-full max-w-[860px] min-[900px]:py-4">{children}</div>
           </section>
         </main>
+        )}
       </ViewTransition>
     </>
   );
