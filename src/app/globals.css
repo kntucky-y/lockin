@@ -269,6 +269,50 @@
   }
 }
 
+/* A column of numbers that climbs in steps over the real one. */
+@layer components {
+  .count {
+    position: relative;
+    display: inline-block;
+    font-variant-numeric: tabular-nums;
+  }
+  .count-real {
+    animation: count-hide 600ms;
+  }
+  .count-strip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    opacity: 0;
+    text-align: right;
+    animation: count-show 600ms;
+  }
+  .count-strip::before {
+    content: attr(data-strip);
+    display: block;
+    white-space: pre;
+    transform: translateY(calc(var(--steps) * -1lh));
+    animation: count-up 600ms steps(var(--steps)) backwards;
+  }
+  @keyframes count-hide {
+    from,
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes count-show {
+    from,
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes count-up {
+    from {
+      transform: none;
+    }
+  }
+}
+
 /* What moves never takes the click meant for what is under it. */
 ::view-transition {
   pointer-events: none;

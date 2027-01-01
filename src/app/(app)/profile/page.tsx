@@ -1,6 +1,7 @@
 import { Check, Eye, Lightbulb, LogOut } from "lucide-react";
 import type { Metadata } from "next";
 import { signOut } from "@/actions/auth";
+import { Count } from "@/components/count";
 import { ProfileFrame } from "@/components/profile-frame";
 import { Initial, StreakCard } from "@/components/streak";
 import { SubmitButton } from "@/components/submit-button";
@@ -31,9 +32,9 @@ export default async function Profile() {
       }
       card={<StreakCard days={days} />}
       totals={[
-        { label: "Notes explained", icon: <Lightbulb {...icon} />, value: totals.explained },
-        { label: "Pages marked Got it", icon: <Check {...icon} />, value: totals.gotIt },
-        { label: "Pages to look at again", icon: <Eye {...icon} />, value: totals.lookAgain },
+        { label: "Notes explained", icon: <Lightbulb {...icon} />, value: <Count value={totals.explained} /> },
+        { label: "Pages marked Got it", icon: <Check {...icon} />, value: <Count value={totals.gotIt} /> },
+        { label: "Pages to look at again", icon: <Eye {...icon} />, value: <Count value={totals.lookAgain} /> },
       ]}
     />
   );

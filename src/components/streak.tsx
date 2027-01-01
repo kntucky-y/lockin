@@ -3,6 +3,7 @@
 import { User } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState, ViewTransition } from "react";
+import { Count } from "@/components/count";
 import { Flame } from "@/components/flame";
 import { icon } from "@/components/ui/icon";
 import { block, line } from "@/components/ui/waiting";
@@ -10,7 +11,7 @@ import { cn } from "@/lib/cn";
 import { dayNumber, initial, streak } from "@/lib/streak";
 import { useToday } from "@/lib/use-today";
 
-const count = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
+const unit = (days: number) => (days === 1 ? "day" : "days");
 const WEEKS = 12;
 
 // What the last screen showed, so a loading screen can carry the same flame and initial across.
@@ -106,10 +107,16 @@ export function StreakCard({ days }: { days?: string[] }) {
           // Blank until the date is known, and already the height it will be.
           <div>
             <p className="min-h-[1lh] text-[28px] leading-tight font-semibold tracking-tight">
-              {run ? <span className="block animate-arrive">{count(run.current)}</span> : !days && <span className={`${line} w-28`} />}
+              {run ? (
+                <span className="block animate-arrive">
+                  <Count value={run.current} /> {unit(run.current)}
+                </span>
+              ) : (
+                !days && <span className={`${line} w-28`} />
+              )}
             </p>
             <p className="min-h-[1lh] text-muted">
-              {run ? <span className="block animate-arrive">Longest: {count(run.longest)}</span> : !days && <span className={`${line} w-24 [--wave:1]`} />}
+              {run ? <span className="block animate-arrive">Longest: {run.longest} {unit(run.longest)}</span> : !days && <span className={`${line} w-24 [--wave:1]`} />}
             </p>
           </div>
         )}

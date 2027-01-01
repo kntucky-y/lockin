@@ -174,3 +174,16 @@ test("brings a message in, and fades it away", async ({ page }) => {
   const played = await page.evaluate(() => (window as unknown as { names: string[] }).names.filter((name) => name.startsWith("toast")));
   expect(played).toEqual(["toast-in", "toast-out"]);
 });
+
+test("counts the profile's numbers up once, and reads only the final value", async ({ page }) => {
+  await seed(page, "counting", Array.from({ length: 30 }, (_, n) => n));
+  await bar(page).click();
+  const card = page.getByRole("region", { name: "Streak" });
+  const number = card.locator(".count").first();
+  await expect(number).toHaveText("30");
+  // The strip climbs from nothing, and holds the place of the final width.
+  await expect(number.locator(".count-strip")).toHaveAttribute("data-strip", /^0\n[\d\n]+\n30$/);
+  await expect(number.locator(".count-strip")).toHaveAttribute("aria-hidden", "true");
+  await expect(card).toMatchAriaSnapshot(`- paragraph: 30 days`);
+  await expect(number.locator(".count-strip")).toHaveCSS("opacity", "0");
+});
