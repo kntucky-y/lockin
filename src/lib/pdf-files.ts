@@ -2,6 +2,7 @@
 import { openPdf } from "@/actions/uploads";
 import { problemFor, type ImportProblem } from "@/lib/import-problems";
 import { MAX_FILE_BYTES } from "@/lib/limits";
+import { pictureOf } from "@/lib/page-pictures";
 import type { UploadLink } from "@/lib/types";
 
 export const titleFor = (fileName: string) =>
@@ -12,7 +13,7 @@ export const titleFor = (fileName: string) =>
     // The cut must not leave half of a two-unit character.
     .replace(/[\uD800-\uDBFF]$/, "") || "Untitled PDF";
 
-export async function checkPdf(file: File): Promise<{ ok: true; pageCount: number } | { ok: false; problem: ImportProblem }> {
+export async function checkPdf(file: File): Promise<{ ok: true; pageCount: number; picture: Blob | null } | { ok: false; problem: ImportProblem }> {
   // The same rule the server uses.
   const head = new TextDecoder("latin1").decode(await file.slice(0, 1024).arrayBuffer());
   if (!head.includes("%PDF-")) return { ok: false, problem: "not-pdf" };
@@ -21,7 +22,8 @@ export async function checkPdf(file: File): Promise<{ ok: true; pageCount: numbe
   const { pdfjs, pdfOptions } = await import("@/lib/pdfjs");
   const task = pdfjs.getDocument({ ...pdfOptions, data: await file.arrayBuffer() });
   try {
-    return { ok: true, pageCount: (await task.promise).numPages };
+    const pdf = await task.promise;
+    return { ok: true, pageCount: pdf.numPages, picture: await pictureOf(pdf) };
   } catch (error) {
     return { ok: false, problem: problemFor(error as Error) };
   } finally {

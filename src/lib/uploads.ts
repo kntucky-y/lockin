@@ -4,12 +4,12 @@ import { deleteDocument } from "@/actions/documents";
 import { finishUpload, startUpload } from "@/actions/uploads";
 import { notDeleted, type ActionResult } from "@/lib/action-result";
 import { messageFor } from "@/lib/import-problems";
-import { keepPdf, uploadPdf } from "@/lib/pdf-files";
+import { keepPdf, keepPicture, uploadPdf } from "@/lib/pdf-files";
 import type { UploadLink } from "@/lib/types";
 
 export type Upload = { state: "sending" | "cancelling" | "stopped" | "done"; share: number; message?: string };
 type Input = Parameters<typeof startUpload>[0];
-type Job = { owner: string; input: Input; file: File; cancelled?: boolean; abort?: () => void };
+type Job = { owner: string; input: Input; file: File; picture: Blob | null; cancelled?: boolean; abort?: () => void };
 
 const jobs = new Map<string, Job>();
 const listeners = new Set<() => void>();
@@ -57,6 +57,7 @@ async function send(job: Job, link: UploadLink | undefined) {
     if (!result.ok) return stop(id, result.message);
     // So opening it now downloads nothing.
     await keepPdf(id, job.owner, job.file);
+    await keepPicture(id, job.owner, 1, Promise.resolve(job.picture));
     jobs.delete(id);
     show(id, { state: "done", share: 1 });
     for (const listener of finished) listener(job.input);
@@ -66,10 +67,10 @@ async function send(job: Job, link: UploadLink | undefined) {
 }
 
 /** Answers once the upload has started. What happens after that shows on the document's row. */
-export async function beginUpload(owner: string, input: Input, file: File): Promise<ActionResult> {
+export async function beginUpload(owner: string, input: Input, file: File, picture: Blob | null): Promise<ActionResult> {
   const result = await startUpload(input);
   if (!result.ok) return result;
-  const job: Job = { owner, input, file };
+  const job: Job = { owner, input, file, picture };
   jobs.set(input.id, job);
   show(input.id, { state: "sending", share: 0 });
   void send(job, result.link);

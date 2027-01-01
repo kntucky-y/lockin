@@ -42,7 +42,7 @@ export function useImport(owner: string, subjectId: string) {
         const checked = await checkPdf(file);
         if (!checked.ok) return failed(messageFor(checked.problem, file.size));
         const { id, title } = target ?? { id: crypto.randomUUID(), title: titleFor(file.name) };
-        return beginUpload(owner, { id, subjectId, title, pageCount: checked.pageCount, fileSize: file.size }, file);
+        return beginUpload(owner, { id, subjectId, title, pageCount: checked.pageCount, fileSize: file.size }, file, checked.picture);
       },
       (result) => {
         if (result.ok) dialog.hide();

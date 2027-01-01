@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { makePdf } from "../fixtures/make-pdf";
 import { signInAs } from "./helpers";
 import type { Name } from "./names";
+import { picture } from "./pdf";
 import { sql } from "./queue";
 
 const storage = (url: URL) => url.origin === new URL(process.env.STORAGE_ENDPOINT ?? "").origin;
@@ -144,6 +145,9 @@ test("an upload carries on while another subject is open, and doesn't pull the p
   await expect(page.getByRole("heading", { level: 1, name: "Second" })).toBeVisible();
   await (await next()).continue();
   await expect.poll(async () => (await documents(userId))[0]?.ready).toBe(true);
+  // Its first page is there to show before it was ever opened.
+  const [doc] = await documents(userId);
+  await expect.poll(() => picture(page, doc!.id)).toEqual({ page: 1, width: 400 });
   await page.getByRole("link", { name: "First" }).click();
   await expect(rows(page)).toContainText("PDF, 0 of 3 pages");
   expect(page.url()).toContain("?s=");

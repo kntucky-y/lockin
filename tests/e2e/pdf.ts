@@ -30,6 +30,15 @@ export async function openPdf(page: Page, name: Name, pages: number | string[][]
   return { userId, documentId, requests };
 }
 
+/** The page the browser has a picture of, and how wide it is. */
+export const picture = (page: Page, documentId: string) =>
+  page.evaluate(async (key) => {
+    for (const name of await caches.keys()) {
+      const kept = await (await caches.open(name)).match(key);
+      if (kept) return { page: Number(kept.headers.get("x-page")), width: (await createImageBitmap(await kept.blob())).width };
+    }
+    return null;
+  }, `/pdfs/${documentId}/picture`);
 export const reader = (page: Page) => page.getByRole("region", { name: "PDF pages" });
 export const strip = (page: Page) => page.getByRole("slider", { name: "Go to page" });
 export const marks = async (userId: string) =>
