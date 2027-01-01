@@ -1,17 +1,20 @@
 import { ViewTransition, type ReactNode } from "react";
+import { SaveStatus } from "@/components/save-status";
 import { StreakLink } from "@/components/streak";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { cn } from "@/lib/cn";
 
 // Shared with loading.tsx, so the waiting screen is the real layout.
-type FrameProps = { nav?: ReactNode; days?: string[]; name?: string; children: ReactNode };
+type FrameProps = { nav?: ReactNode; days?: string[]; name?: string; owner?: string; children: ReactNode };
 
-export function LibraryFrame({ nav, days, name, children }: FrameProps) {
+export function LibraryFrame({ nav, days, name, owner, children }: FrameProps) {
   return (
     <>
-      <header className="flex items-center justify-between gap-2 px-4 py-2">
+      {/* On a phone the save status has a line of its own, kept even while it says nothing. */}
+      <header className="relative flex items-center gap-2 px-4 py-2 max-sm:pb-7">
         <b className="text-[17px] font-semibold">Lockin</b>
-        <div className="flex items-center gap-2">
+        <SaveStatus owner={owner} className="justify-end max-sm:absolute max-sm:inset-x-4 max-sm:bottom-1 max-sm:justify-start sm:flex-1" />
+        <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />
           <StreakLink days={days} name={name} />
         </div>

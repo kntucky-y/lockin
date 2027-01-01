@@ -1,0 +1,203 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page, type Route } from "@playwright/test";
+import { note, online, queue, queued, saved, setup, sql } from "./queue";
+
+const header = (page: Page) => page.getByRole("banner");
+const heard = (page: Page, text: string) => page.getByRole("status").filter({ hasText: text });
+const profile = (page: Page) => page.getByRole("link", { name: /^Profile/ });
+const back = (page: Page) => page.getByRole("link", { name: "Back to Library" });
+const closingWarns = (page: Page) =>
+  page.evaluate(() => {
+    const event = new Event("beforeunload", { cancelable: true });
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+
+// Holds every send until the test lets it go.
+async function hold(page: Page) {
+  const held: Route[] = [];
+  await page.route("**/api/changes", (route) => void held.push(route));
+  return {
+    held,
+    async release() {
+      for (const route of held) await route.continue();
+      await page.unroute("**/api/changes");
+    },
+  };
+}
+
+test("sends a change left from an earlier visit when a page opens", async ({ page }) => {
+  const { userId, documentId } = await setup(page, "sending");
+  await expect(header(page).getByText(/Saved|Saving/)).toHaveCount(0);
+  await queue(page, userId, note(documentId, "osmosis"));
+  const sends = await hold(page);
+  await page.reload();
+  await expect(header(page).getByText("Saving", { exact: true })).toBeVisible();
+  await expect(heard(page, "Saving")).toHaveCount(0);
+  expect(await closingWarns(page)).toBe(false);
+  await sends.release();
+  await expect(header(page).getByText("Saved", { exact: true })).toBeVisible();
+  await expect(heard(page, "Saved")).toHaveCount(0);
+  expect(await saved(userId)).toEqual(["osmosis"]);
+  expect(await queued(page, userId)).toEqual([]);
+});
+
+test("says it is retrying while the server fails, then recovers", async ({ page }) => {
+  const { userId, documentId } = await setup(page, "failing");
+  await queue(page, userId, note(documentId, "osmosis"));
+  await page.route("**/api/changes", (route) => route.fulfill({ status: 500 }));
+  await online(page);
+  await expect(header(page).getByText("Not saved yet. Retrying")).toBeVisible();
+  await expect(heard(page, "Not saved yet. Retrying")).toHaveCount(1);
+  expect(await queued(page, userId)).toEqual(["osmosis"]);
+  await page.unroute("**/api/changes");
+  await online(page);
+  await expect(header(page).getByText("Saved", { exact: true })).toBeVisible();
+  await expect(heard(page, "Saved")).toHaveCount(1);
+});
+
+test("keeps a change through an expired session", async ({ page }) => {
+  const { userId, documentId } = await setup(page, "expired");
+  await queue(page, userId, note(documentId, "osmosis"));
+  await page.route("**/api/changes", (route) => route.fulfill({ status: 401 }), { times: 1 });
+  await online(page);
+  await expect(header(page).getByText("Signed out.")).toBeVisible();
+  await expect(header(page).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/sign-in");
+  // A page the server still shows to this person is reason to try again.
+  await profile(page).click();
+  await expect(header(page).getByText("Saved", { exact: true })).toBeVisible();
+
+  await queue(page, userId, note(documentId, "diffusion"));
+  await sql()`delete from neon_auth.session where "userId" = ${userId}`;
+  await online(page);
+  await expect(header(page).getByText("Signed out.")).toBeVisible();
+  expect(await queued(page, userId)).toEqual(["diffusion"]);
+  expect(await saved(userId)).toEqual(["osmosis"]);
+});
+
+test("copies refused notes and clears only those", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  const { userId, documentId } = await setup(page, "refusal");
+  const gone = randomUUID();
+  await queue(page, userId, note(gone, "osmosis", "water moving"));
+  await queue(page, userId, note(gone, "diffusion"));
+  await queue(page, userId, note(documentId, "still waiting"));
+  await page.route("**/api/changes", (route) =>
+    route.request().postData()!.includes("still waiting") ? route.fulfill({ status: 500 }) : route.continue(),
+  );
+  await online(page);
+  await expect(header(page).getByText("2 changes couldn't be saved")).toBeVisible();
+  await expect(heard(page, "2 changes couldn't be saved")).toHaveCount(1);
+  await header(page).getByRole("button", { name: "Copy text" }).click();
+  await expect(header(page).getByText("Not saved yet. Retrying")).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("osmosis\nwater moving\n\ndiffusion");
+  expect(await queued(page, userId)).toEqual(["still waiting"]);
+});
+
+test("lets a refused mark be dismissed", async ({ page }) => {
+  const { userId } = await setup(page, "dismissing");
+  await queue(page, userId, { type: "markPage", documentId: randomUUID(), page: 1, state: "got_it" });
+  await online(page);
+  await expect(header(page).getByText("1 change couldn't be saved")).toBeVisible();
+  await header(page).getByRole("button", { name: "Dismiss" }).click();
+  await expect(header(page).getByText("Saved", { exact: true })).toBeVisible();
+  expect(await queued(page, userId)).toEqual([]);
+});
+
+test("clears nothing when the browser refuses to copy", async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error("NotAllowedError"));
+  });
+  const { userId } = await setup(page, "nocopy");
+  await queue(page, userId, note(randomUUID(), "osmosis", "water moving"));
+  await online(page);
+  await header(page).getByRole("button", { name: "Copy text" }).click();
+  const dialog = page.getByRole("dialog", { name: "Copy this text" });
+  await expect(dialog.getByRole("textbox", { name: "Your notes" })).toHaveValue("osmosis\nwater moving");
+  await dialog.getByRole("button", { name: "Close" }).click();
+  await expect(header(page).getByText("1 change couldn't be saved")).toBeVisible();
+  expect(await queued(page, userId)).toEqual(["osmosis"]);
+});
+
+test("still sends when the browser blocks storage, and warns before losing what only the tab holds", async ({ page, context }) => {
+  const { userId, documentId } = await setup(page, "blockedstore");
+  const errors: Error[] = [];
+
+  const closed = await context.newPage();
+  closed.on("pageerror", (error) => errors.push(error));
+  await closed.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new Error("SecurityError");
+      },
+    });
+  });
+  await closed.goto("/");
+  await expect(closed.getByRole("button", { name: "New subject" })).toBeVisible();
+  await profile(closed).click();
+  await expect(closed.getByRole("button", { name: "Sign out" })).toBeVisible();
+  expect(errors).toEqual([]);
+  await closed.close();
+
+  await queue(page, userId, note(documentId, "osmosis"));
+  await queue(page, userId, note(randomUUID(), "refused"));
+  await page.addInitScript(() => {
+    Storage.prototype.setItem = Storage.prototype.removeItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+  });
+  let sends = 0;
+  page.on("request", (request) => void (request.url().endsWith("/api/changes") && sends++));
+  await page.reload();
+  await expect(header(page).getByText("1 change couldn't be saved")).toBeVisible();
+  expect(await saved(userId)).toEqual(["osmosis"]);
+  expect(sends).toBe(2);
+  expect(await closingWarns(page)).toBe(true);
+});
+
+test("sends only the signed-in person's changes from a shared browser", async ({ page }) => {
+  const { userId, documentId } = await setup(page, "pair");
+  await queue(page, "someone-else", note(documentId, "not mine"));
+  await queue(page, userId, note(documentId, "mine"));
+  await page.reload();
+  await expect(header(page).getByText("Saved", { exact: true })).toBeVisible();
+  expect(await saved(userId)).toEqual(["mine"]);
+  expect(await queued(page, "someone-else")).toEqual(["not mine"]);
+});
+
+test("never sends one person's changes as another after an account switch in another tab", async ({ page, context }) => {
+  const first = await setup(page, "switchfrom");
+  const other = await context.newPage();
+  const second = await setup(other, "switchto");
+  await other.close();
+
+  // This tab still shows the first person.
+  await queue(page, first.userId, note(first.documentId, "first's"));
+  await online(page);
+  await expect(header(page).getByText("Signed out.")).toBeVisible();
+
+  await queue(page, second.userId, note(second.documentId, "second's"));
+  // The next page the server renders is the second person's.
+  await profile(page).click();
+  await expect(header(page).getByText("Saved", { exact: true })).toBeVisible();
+  expect(await saved(second.userId)).toEqual(["second's"]);
+  expect(await saved(first.userId)).toEqual([]);
+  expect(await queued(page, first.userId)).toEqual(["first's"]);
+});
+
+test("carries a send across the Library and profile", async ({ page }) => {
+  const { userId, documentId } = await setup(page, "between");
+  await queue(page, userId, note(documentId, "osmosis"));
+  const sends = await hold(page);
+  await page.reload();
+  await expect(header(page).getByText("Saving", { exact: true })).toBeVisible();
+  await profile(page).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await expect(header(page).getByText("Saving", { exact: true })).toBeVisible();
+  await back(page).click();
+  await expect(page.getByRole("button", { name: "New subject" })).toBeVisible();
+  expect(sends.held).toHaveLength(1);
+  await sends.release();
+  await expect(header(page).getByText("Saved", { exact: true })).toBeVisible();
+  expect(await saved(userId)).toEqual(["osmosis"]);
+});

@@ -18,6 +18,7 @@ export default async function Profile() {
 
   return (
     <ProfileFrame
+      owner={viewer.id}
       person={
         <>
           <Initial name={name} large />

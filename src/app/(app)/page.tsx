@@ -14,7 +14,7 @@ export default async function Library({ searchParams }: PageProps<"/">) {
 
   if (!subject) {
     return (
-      <LibraryFrame days={days} name={viewer.name}>
+      <LibraryFrame days={days} name={viewer.name} owner={viewer.id}>
         <div className="grid animate-row justify-items-center gap-4 py-12 text-center">
           <h1 className="text-[28px] leading-tight font-semibold tracking-tight">Add your first subject</h1>
           <p className="max-w-[34ch] text-balance text-muted">A subject holds the notes for one of your classes.</p>
@@ -25,7 +25,7 @@ export default async function Library({ searchParams }: PageProps<"/">) {
   }
 
   return (
-    <LibraryFrame nav={<SubjectList subjects={subjects} selected={subject.id} />} days={days} name={viewer.name}>
+    <LibraryFrame nav={<SubjectList subjects={subjects} selected={subject.id} />} days={days} name={viewer.name} owner={viewer.id}>
       <SubjectHeading key={subject.id} subject={subject} />
       <DocumentList key={`documents-${subject.id}`} subjectId={subject.id} subjects={subjects} documents={documents} />
     </LibraryFrame>
