@@ -3,7 +3,7 @@
 import { Pencil, Plus } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createSubject, updateSubject } from "@/actions/subjects";
 import { ColourPad, SubjectDot } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
@@ -11,9 +11,10 @@ import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
 import { icon } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
-import { examLabel, localToday } from "@/lib/dates";
+import { examLabel } from "@/lib/dates";
 import { freshHue } from "@/lib/hue";
 import type { Subject } from "@/lib/types";
+import { useToday } from "@/lib/use-today";
 
 // The old subject stays on screen while the next one loads, so the link says it heard.
 function Pending() {
@@ -91,12 +92,10 @@ export function SubjectList({ subjects, selected }: { subjects: Subject[]; selec
   );
 }
 
-const never = () => () => {};
-
 export function SubjectHeading({ subject }: { subject: Subject }) {
   const dialog = useFormDialog();
-  // Only the browser knows what day it is here, so the server leaves the countdown's line empty.
-  const today = useSyncExternalStore(never, localToday, () => null);
+  // The server leaves the countdown's line empty.
+  const today = useToday();
 
   return (
     <div className="animate-rise">

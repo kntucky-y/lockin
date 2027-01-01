@@ -2,15 +2,10 @@
 
 import { Flame, User } from "lucide-react";
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
 import { icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
-import { localToday } from "@/lib/dates";
 import { dayNumber, initial, streak } from "@/lib/streak";
-
-const never = () => () => {};
-// Only the browser knows what day it is here, so the server renders without one.
-const useToday = () => useSyncExternalStore(never, localToday, () => null);
+import { useToday } from "@/lib/use-today";
 
 const count = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
 const WEEKS = 12;
