@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { signInWithGoogle } from "@/actions/auth";
+import { Logo } from "@/components/logo";
 import { MarkSignIn } from "@/components/mark-sign-in";
 import { SubmitButton } from "@/components/submit-button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -22,6 +23,7 @@ export default async function SignIn({ searchParams }: { searchParams: Promise<P
         <ThemeToggle />
       </header>
       <main className="flex flex-1 animate-rise flex-col items-center justify-center gap-4 p-6 pb-16 text-center">
+        <Logo size={56} sweep />
         <h1 className="text-[28px] font-semibold">Lockin</h1>
         <p className="max-w-[34ch] text-muted">Read, explain and review your class notes and PDFs in one place.</p>
         <form action={signInWithGoogle}>
