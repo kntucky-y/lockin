@@ -94,3 +94,19 @@ export async function getStudy(owner: string, documentId: string): Promise<Study
   if (!found || !parent) return null;
   return { doc: found, subject: parent, notes: z.array(note).parse(notes).sort(compareNotes), marks: z.array(mark).parse(marks) };
 }
+
+// shortcut: every day goes to the browser, a few hundred short strings a year. Count in SQL if that grows.
+export async function listStudyDays(owner: string): Promise<string[]> {
+  const [rows] = await asOwner(owner, (sql) => [sql`select day::text from study_days order by study_days.day`]);
+  return z.array(z.object({ day: z.string() })).parse(rows).map((row) => row.day);
+}
+
+export async function getTotals(owner: string): Promise<{ explained: number; gotIt: number; lookAgain: number }> {
+  const [rows = []] = await asOwner(owner, (sql) => [
+    sql`
+      select (select count(*)::int from notes where meaning <> '') as explained,
+        (select count(*)::int from page_marks where state = 'got_it') as "gotIt",
+        (select count(*)::int from page_marks where state = 'look_again') as "lookAgain"`,
+  ]);
+  return z.object({ explained: z.number(), gotIt: z.number(), lookAgain: z.number() }).parse(rows[0]);
+}

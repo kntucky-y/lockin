@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { afterEach, beforeEach, expect, test } from "vitest";
 import { asOwner } from "@/lib/db";
-import { getStudy, listDocuments, listSubjects } from "@/lib/queries";
+import { getStudy, getTotals, listDocuments, listStudyDays, listSubjects } from "@/lib/queries";
 import { newOwner, removeAll, seed } from "./seed";
 
 let a: string;
@@ -73,4 +73,21 @@ test("getStudy orders highlights by page then position, then keywords as typed",
 test("getStudy is null for another owner's document or a made-up address", async () => {
   expect(await getStudy(b, ids.document)).toBeNull();
   expect(await getStudy(a, "not-an-id")).toBeNull();
+});
+
+test("listStudyDays gives the owner's days as text, oldest first", async () => {
+  await asOwner(a, (sql) => [sql`insert into study_days (owner, day) values (${a}, '2027-01-02'), (${a}, '2026-12-31')`]);
+  await asOwner(b, (sql) => [sql`insert into study_days (owner, day) values (${b}, '2027-01-01')`]);
+  expect(await listStudyDays(a)).toEqual(["2026-12-31", "2027-01-02"]);
+});
+
+test("getTotals counts only the owner's rows, and an empty meaning isn't explained", async () => {
+  await seed(b);
+  await asOwner(a, (sql) => [
+    sql`insert into notes (id, owner, document_id, term, meaning, color) values (${randomUUID()}, ${a}, ${ids.document}, 'another', 'explained', 'pink')`,
+    sql`insert into page_marks (owner, document_id, page, state) values (${a}, ${ids.document}, 2, 'look_again'), (${a}, ${ids.document}, 3, 'look_again')`,
+  ]);
+  expect(await getTotals(a)).toEqual({ explained: 1, gotIt: 1, lookAgain: 2 });
+  await removeAll(a);
+  expect(await getTotals(a)).toEqual({ explained: 0, gotIt: 0, lookAgain: 0 });
 });
