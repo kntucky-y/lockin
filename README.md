@@ -103,4 +103,5 @@ The design is in `docs/superpowers/specs/`, and `docs/final.html` is the clickab
 
 ## License
 
-Lockin is not open source. You may read the code here. Any other use, including copying, changing or sharing it, needs written permission from Kent Jester Gatchalian. See [LICENSE](LICENSE).
+Lockin is not open source. You may read the code and run an unmodified copy to evaluate it.
+Any other use needs written permission from [kntucky-y](https://github.com/kntucky-y). See [LICENSE](LICENSE).
