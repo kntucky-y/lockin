@@ -1,10 +1,9 @@
-import { Check, Eye, Lightbulb, LogOut } from "lucide-react";
+import { Check, Eye, Lightbulb } from "lucide-react";
 import type { Metadata } from "next";
-import { signOut } from "@/actions/auth";
 import { Count } from "@/components/count";
 import { ProfileFrame } from "@/components/profile-frame";
 import { Initial, StreakCard } from "@/components/streak";
-import { SubmitButton } from "@/components/submit-button";
+import { SignOut } from "@/components/sign-out";
 import { icon } from "@/components/ui/icon";
 import { getTotals, listStudyDays } from "@/lib/queries";
 import { requireViewer } from "@/lib/viewer";
@@ -23,12 +22,7 @@ export default async function Profile() {
         <>
           <Initial name={name} large />
           <h1 className="min-w-0 animate-arrive text-[17px] leading-snug font-semibold wrap-anywhere">{name || "Your profile"}</h1>
-          <form action={signOut} className="ml-auto shrink-0 animate-arrive">
-            <SubmitButton variant="plain">
-              <LogOut {...icon} />
-              Sign out
-            </SubmitButton>
-          </form>
+          <SignOut className="ml-auto shrink-0 animate-arrive" />
         </>
       }
       card={<StreakCard days={days} />}

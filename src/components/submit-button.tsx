@@ -6,5 +6,5 @@ import { Button } from "@/components/ui/button";
 
 export function SubmitButton(props: ComponentProps<typeof Button>) {
   const { pending } = useFormStatus();
-  return <Button {...props} type="submit" busy={pending} />;
+  return <Button {...props} type="submit" busy={pending || props.busy} />;
 }
