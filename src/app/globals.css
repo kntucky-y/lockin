@@ -25,6 +25,12 @@
   --mark-pink: #f6d5d8;
   /* Dots on a page that isn't drawn yet. */
   --dot: #a9b3ad;
+  /* Pages are white in both themes. */
+  --sheet: #ffffff;
+  --sheet-edge: #d5d9d5;
+  --sheet-line: #c3cac6;
+  --sheet-rule: #dfe5ea;
+  --sheet-ink: #1b1d1c;
   --note-yellow: var(--mark-yellow);
   --note-blue: var(--mark-blue);
   --note-pink: var(--mark-pink);
@@ -484,11 +490,10 @@
     inset: 0;
     border-radius: 4px 14px 14px 4px;
   }
-  /* Ruled paper, white in both themes like every page. */
   .notebook-leaf {
     inset: 4px 5px 4px 0;
     border: 1px solid var(--border);
-    background: #fff repeating-linear-gradient(#fff 0 15px, #dfe5ea 15px 16px);
+    background: repeating-linear-gradient(var(--sheet) 0 15px, var(--sheet-rule) 15px 16px);
   }
   .notebook-cover {
     overflow: hidden;
@@ -517,6 +522,7 @@
     padding: 6px;
     border-radius: 6px;
     background: var(--surface);
+    z-index: 1;
     font-size: 13px;
     font-weight: 600;
     line-height: 1.3;
