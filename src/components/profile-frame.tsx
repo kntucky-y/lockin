@@ -16,7 +16,7 @@ export function ProfileFrame({ person, card, totals }: { person: ReactNode; card
         {person}
       </header>
       {/* The layout is already there while loading, so only this fades over to what arrives. */}
-      <ViewTransition enter={{ screen: "screen-in", default: "none" }} exit="fade-out" default="none">
+      <ViewTransition enter={{ screen: "screen-in", default: "none" }} exit={{ screen: "screen-out", default: "fade-out" }} default="none">
         <main className="mx-auto grid w-full max-w-[640px] grid-cols-[minmax(0,1fr)] gap-4 px-3 py-4">
           <section aria-label="Streak" className="rounded-card border border-border bg-surface p-4 min-[640px]:p-6">
             {card}

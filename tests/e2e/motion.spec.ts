@@ -240,3 +240,33 @@ test("counts the profile's numbers up once, and reads only the final value", asy
   await expect(card).toMatchAriaSnapshot(`- paragraph: 30 days`);
   await expect(number.locator(".count-strip")).toHaveCSS("opacity", "0");
 });
+
+test("ends the screen transition within 300 ms, the old screen gone before the new one shows", async ({ page }) => {
+  await seed(page, "timing", [0]);
+  const fetched = page.waitForResponse((response) => {
+    const segment = response.request().headers()["next-router-segment-prefetch"];
+    return response.url().includes("/profile") && segment !== "/_tree";
+  });
+  await page.reload();
+  await (await fetched).finished();
+  await slow(page);
+  const timings = () =>
+    page.evaluate(() =>
+      document.getAnimations().flatMap((each) => {
+        const pseudo = (each.effect as KeyframeEffect).pseudoElement;
+        if (!pseudo?.startsWith("::view-transition")) return [];
+        const { delay, endTime } = each.effect!.getComputedTiming();
+        return [{ pseudo, name: (each as CSSAnimation).animationName, delay: Number(delay), end: Number(endTime) }];
+      }),
+    );
+  for (const go of [bar(page), back(page)]) {
+    await go.click();
+    await expect.poll(async () => (await timings()).map((each) => each.pseudo)).toContain("::view-transition-group(streak-flame)");
+    const all = await timings();
+    expect(all.filter((each) => each.end > 300.5)).toEqual([]);
+    const coming = all.find((each) => each.name === "screen-in")!;
+    const going = all.filter((each) => each.pseudo.startsWith("::view-transition-old(_") && each.name.endsWith("-out"));
+    expect(going.length).toBeGreaterThan(0);
+    for (const each of going) expect(each.end).toBeLessThanOrEqual(coming.delay);
+  }
+});
