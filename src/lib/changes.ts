@@ -68,10 +68,12 @@ async function apply(owner: string, change: Change, today: string): Promise<"ok"
     return "ok";
   }
   return write(owner, documentId, page, today, (sql) => sql`
-    insert into page_marks (owner, document_id, page, state)
-    select ${owner}, ${documentId}::uuid, ${page}::int, ${state}
+    insert into page_marks (owner, document_id, page, state, marked_on)
+    select ${owner}, ${documentId}::uuid, ${page}::int, ${state}, ${today}::date
     where exists (${hasPage(sql, documentId, page)})
-    on conflict (document_id, page) do update set state = excluded.state
+    on conflict (document_id, page) do update set state = excluded.state,
+      -- Sent twice, it is still the page of the first day.
+      marked_on = case when page_marks.state = excluded.state then page_marks.marked_on else excluded.marked_on end
     returning page`);
 }
 

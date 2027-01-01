@@ -193,6 +193,24 @@ describe("markPage", () => {
     expect((await stored(a)).marks).toHaveLength(1);
   });
 
+  test("a mark keeps the day it became what it is", async () => {
+    const day = async () => {
+      const [rows] = await asOwner(a, (sql) => [sql`select marked_on::text as day from page_marks where document_id = ${mine.document} and page = 3`]);
+      return (rows?.[0] as { day: string | null } | undefined)?.day;
+    };
+    await applyChange(a, mark(3, "look_again"), "2027-01-01");
+    expect(await day()).toBe("2027-01-01");
+    await applyChange(a, mark(3, "got_it"), "2027-01-02");
+    expect(await day()).toBe("2027-01-02");
+    // The same answer again, as after a dropped connection, isn't a page read today.
+    await applyChange(a, mark(3, "got_it"), "2027-01-03");
+    expect(await day()).toBe("2027-01-02");
+    // One from before days were kept stays without one.
+    await asOwner(a, (sql) => [sql`update page_marks set marked_on = null where page = 3`]);
+    await applyChange(a, mark(3, "got_it"), "2027-01-03");
+    expect(await day()).toBeNull();
+  });
+
   test("a document that isn't the owner's is gone and untouched", async () => {
     const before = await stored(b);
     expect(await applyChange(a, mark(1, "look_again", theirs.document), "2027-01-01")).toBe("gone");
