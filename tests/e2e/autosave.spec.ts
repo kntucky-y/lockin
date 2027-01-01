@@ -159,6 +159,65 @@ test("still sends when the browser blocks storage, and warns before losing what 
   expect(await closingWarns(page)).toBe(true);
 });
 
+// A refused change that only this tab still holds, which is the one kind a test can make without a screen to type in.
+async function onlyInMemory(page: Page, userId: string) {
+  await queue(page, userId, note(randomUUID(), "held"));
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new Error("QuotaExceededError");
+    };
+  });
+  await online(page);
+  await expect(header(page).getByText("1 change couldn't be saved")).toBeVisible();
+  await page.evaluate(() => {
+    localStorage.clear();
+    // Survives a move within the app, not a page load.
+    document.body.dataset.sameDocument = "yes";
+  });
+}
+const sameDocument = (page: Page) => page.locator("body[data-same-document]");
+
+test("keeps a memory-only change when an ended session sends the tab to sign-in", async ({ page, context }) => {
+  const { userId } = await setup(page, "memended");
+  await profile(page).click();
+  await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
+  await onlyInMemory(page, userId);
+
+  const cookies = await context.cookies();
+  await context.clearCookies();
+  await back(page).click();
+  await expect(page).toHaveURL("/sign-in");
+  await expect(sameDocument(page)).toHaveCount(1);
+  expect(await closingWarns(page)).toBe(true);
+
+  await context.addCookies(cookies);
+  // The sign-in page has no link back in, so the router is asked directly, as signing in from another tab would leave it.
+  await page.evaluate(() => (window as unknown as { next: { router: { push(to: string): void } } }).next.router.push("/profile?signed-in-again"));
+  await expect(header(page).getByText("1 change couldn't be saved")).toBeVisible();
+  await expect(sameDocument(page)).toHaveCount(1);
+});
+
+test("keeps a memory-only change, unseen, while someone else uses the tab", async ({ page, context }) => {
+  const first = await setup(page, "memfrom");
+  await onlyInMemory(page, first.userId);
+  const cookies = await context.cookies();
+  const other = await context.newPage();
+  await setup(other, "memto");
+  await other.close();
+
+  // The next page the server renders is the second person's.
+  await profile(page).click();
+  await expect(page.getByRole("heading", { name: "memto" })).toBeVisible();
+  await expect(header(page).getByText("couldn't be saved")).toHaveCount(0);
+  await expect(heard(page, "couldn't be saved")).toHaveCount(0);
+  expect(await closingWarns(page)).toBe(true);
+
+  await context.addCookies(cookies);
+  await back(page).click();
+  await expect(header(page).getByText("1 change couldn't be saved")).toBeVisible();
+  await expect(sameDocument(page)).toHaveCount(1);
+});
+
 test("sends only the signed-in person's changes from a shared browser", async ({ page }) => {
   const { userId, documentId } = await setup(page, "pair");
   await queue(page, "someone-else", note(documentId, "not mine"));

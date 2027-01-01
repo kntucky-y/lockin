@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { createOutbox, sendChange, type Outbox, type SaveStatus } from "@/lib/outbox";
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createOutbox, sendChange, unstored, type Outbox, type SaveStatus } from "@/lib/outbox";
 import type { Change } from "@/lib/schemas";
 
 // Blocked storage throws on being read at all. One that refuses writes keeps the outbox's changes in memory.
@@ -14,6 +14,23 @@ function storage(): Storage {
     };
     return { length: 0, key: () => null, getItem: () => null, setItem: refuse, removeItem: () => {}, clear: () => {} };
   }
+}
+
+// Outside React, so a change storage refused outlives the outbox and the layout until its owner is back.
+// Keyed by owner, and an outbox is only ever handed its own.
+const kept = new Map<string, Map<string, string>>();
+
+function keptFor(owner: string) {
+  const memory = kept.get(owner) ?? new Map<string, string>();
+  kept.set(owner, memory);
+  return memory;
+}
+
+// Registered once for the tab, so it still asks on the sign-in page.
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", (event) => {
+    if ([...kept.values()].some((memory) => unstored(storage(), memory))) event.preventDefault();
+  });
 }
 
 export function problemOf({ kind, refused }: SaveStatus): string {
@@ -57,6 +74,7 @@ export function AutosaveProvider({ children }: { children: ReactNode }) {
     const next = createOutbox({
       userId: owner,
       storage: storage(),
+      memory: keptFor(owner),
       send: (change) => sendChange(owner, change),
       onStatus(status) {
         setStatus(status);
@@ -67,14 +85,6 @@ export function AutosaveProvider({ children }: { children: ReactNode }) {
     });
     current.current = { owner, outbox: next };
     setOutbox(next);
-  }, []);
-
-  useEffect(() => {
-    const warn = (event: BeforeUnloadEvent) => {
-      if (current.current?.outbox.held()) event.preventDefault();
-    };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
   // A layout effect, so that in Strict Mode this runs before a page's own claim, not after it.

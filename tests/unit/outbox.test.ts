@@ -294,6 +294,20 @@ describe("createOutbox", () => {
     expect(t.outbox.keys()).toHaveLength(1);
   });
 
+  it("sends what only memory holds from the next outbox given the same memory", async () => {
+    storage.full = true;
+    const memory = new Map<string, string>();
+    const first = createOutbox({ userId: "a", storage, memory, send: async () => "signed-out", onStatus: () => {} });
+    first.push(save("n1", "kept"));
+    await tick();
+    first.stop();
+    const sent: Change[] = [];
+    createOutbox({ userId: "a", storage, memory, send: async (c) => (sent.push(c), "ok"), onStatus: () => {} });
+    await tick();
+    expect(terms(sent)).toEqual(["kept"]);
+    expect(memory.size).toBe(0);
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });

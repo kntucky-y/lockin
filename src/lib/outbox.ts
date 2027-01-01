@@ -66,15 +66,16 @@ export function createOutbox({
   storage,
   send,
   onStatus,
+  memory = new Map(),
 }: {
   userId: string;
   storage: Storage;
   send: (change: Change) => Promise<SendResult>;
   onStatus: (status: SaveStatus) => void;
+  /** Holds only what storage refused to take. Pass the same one again to pick those changes up. */
+  memory?: Map<string, string>;
 }) {
   const prefix = `lockin:${userId}:`;
-  // Only what storage refused to take.
-  const memory = new Map<string, string>();
   // Entries that are done with but that storage wouldn't delete.
   const unremovable = new Set<string>();
   let running: Promise<void> | undefined;
