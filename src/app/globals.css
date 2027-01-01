@@ -325,7 +325,8 @@
   animation: none;
 }
 ::view-transition-new(.screen-in) {
-  animation: 400ms var(--ease-soft) both screen-in;
+  /* After the old screen has gone, so their words never cross. */
+  animation: 250ms var(--ease-soft) 150ms both screen-in;
 }
 ::view-transition-group(.travel) {
   z-index: 1;
