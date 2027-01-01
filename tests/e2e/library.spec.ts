@@ -18,6 +18,14 @@ async function addSubject(page: Page, name: string) {
   await expect(page).toHaveURL(/\?s=/);
 }
 
+// A new class note opens, so this comes back to its subject.
+async function addClassNote(page: Page) {
+  await page.getByRole("button", { name: "New class note" }).click();
+  await expect(page).toHaveURL(/\/d\//);
+  await page.getByRole("link", { name: "Library" }).click();
+  await expect(page.getByRole("button", { name: "New class note" })).toBeVisible();
+}
+
 async function choose(page: Page, menu: string, item: string) {
   await page.getByRole("button", { name: menu }).click();
   await page.getByRole("menuitem", { name: item }).click();
@@ -66,7 +74,7 @@ test("keeps subjects and class notes", async ({ page }) => {
   await subjects(page).getByRole("link", { name: "Systems" }).click();
   await expect(heading(page, "Systems")).toBeVisible();
 
-  await page.getByRole("button", { name: "New class note" }).click();
+  await addClassNote(page);
   const title = await page.evaluate(() => `Class notes, ${new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" }).format(new Date())}`);
   await expect(documents(page).getByRole("link", { name: title })).toBeVisible();
   await expect(documents(page).getByText("0 keywords")).toBeVisible();
@@ -111,6 +119,8 @@ test("creates one thing for a double click or a double submit", async ({ page })
   await expect(heading(page, "Twice")).toBeVisible();
 
   await page.getByRole("button", { name: "New class note" }).dblclick();
+  await expect(page).toHaveURL(/\/d\//);
+  await page.getByRole("link", { name: "Library" }).click();
   await expect(documents(page).getByRole("listitem")).toHaveCount(1);
   // Anything still on its way would land by now.
   await page.waitForLoadState("networkidle");
@@ -151,7 +161,7 @@ test("works the menu from the keyboard", async ({ page }) => {
   await addSubject(page, "First");
   await addSubject(page, "Second");
   await addSubject(page, "Third");
-  await page.getByRole("button", { name: "New class note" }).click();
+  await addClassNote(page);
 
   const button = page.getByRole("button", { name: /^Options for Class notes/ });
   const menu = page.getByRole("menu");
@@ -219,7 +229,7 @@ test("fits a phone without sideways scrolling", async ({ page }) => {
   await fits();
   await addSubject(page, "Anunbrokensubjectnamethatisexactlysixtycharacterslongxxxxxx");
   await addSubject(page, "Philippine history and government");
-  await page.getByRole("button", { name: "New class note" }).click();
+  await addClassNote(page);
   await choose(page, (await page.getByRole("button", { name: /^Options for Class notes/ }).getAttribute("aria-label"))!, "Rename");
   await dialog(page).getByLabel("Title").fill("x".repeat(120));
   await fits();

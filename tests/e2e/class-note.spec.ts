@@ -123,6 +123,17 @@ test("shows what was written after going back and forward", async ({ page }) => 
   await expect(page.getByText("1 keyword", { exact: true })).toBeVisible();
 });
 
+test("opens a new class note, ready to type in", async ({ page }) => {
+  const { userId } = await setup(page, "newnote");
+  await page.getByRole("button", { name: "New class note" }).click();
+  await expect(page).toHaveURL(/\/d\/[0-9a-f-]{36}$/);
+  await add(page, "Dispatcher");
+  await savedNow(page);
+  expect(await sql()`select d.title like 'Class notes, %' as named from notes n join documents d on d.id = n.document_id where n.owner = ${userId}`).toEqual([
+    { named: true },
+  ]);
+});
+
 test("returns to the note's own subject", async ({ page }) => {
   const { userId } = await setup(page, "ownsubject");
   const [second] = await sql()`insert into subjects (owner, name, hue, strength, created_at) values (${userId}, 'Second', 12, 34, now() + interval '1 second') returning id`;

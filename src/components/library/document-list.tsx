@@ -2,6 +2,7 @@
 
 import { FileText, FolderInput, NotebookPen, Pencil, SquarePen } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState, ViewTransition, type RefObject } from "react";
 import { createClassNote, updateDocument } from "@/actions/documents";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
@@ -90,6 +91,7 @@ function DocumentRow({ item, delay, targets, fallback, onRename, say }: RowProps
 
 export function DocumentList({ subjectId, subjects, documents }: { subjectId: string; subjects: Subject[]; documents: Row[] }) {
   const { busy, save } = useSave();
+  const router = useRouter();
   const dialog = useFormDialog();
   const [renaming, setRenaming] = useState<Row>();
   const newNote = useRef<HTMLButtonElement>(null);
@@ -116,6 +118,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
               () => createClassNote({ subjectId, title: classNoteTitle() }),
               (result) => {
                 if (!result.ok) say(result.message);
+                else if ("id" in result) router.push(`/d/${result.id}`, { transitionTypes: ["screen"] });
               },
             );
           }}
