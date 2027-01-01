@@ -125,7 +125,11 @@ export function createOutbox({
     const all = entries();
     const refused = all.filter((entry) => entry.refused).length;
     const waiting = all.length - refused;
-    if (!waiting) failures = 0;
+    // With nothing left, as when another tab has sent it all, no earlier failure still holds.
+    if (!waiting) {
+      failures = 0;
+      signedOut = false;
+    }
     const kind = signedOut ? "signed-out" : failures ? "retrying" : waiting ? "saving" : "saved";
     onStatus({ kind, refused });
   }
@@ -212,6 +216,8 @@ export function createOutbox({
   return {
     push(change: Change, delayMs = 0) {
       const all = entries();
+      // Another tab may have sent the queue since the last report, so ask again.
+      if (!all.some((entry) => !entry.refused)) signedOut = false;
       const target = targetOf(change);
       const older = all.filter((entry) => targetOf(entry.change) === target);
       // An undo that hasn't been sent yet must not lose its step and due date to a later edit.

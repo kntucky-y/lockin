@@ -251,6 +251,30 @@ describe("createOutbox", () => {
     expect(t.outbox.held()).toBe(false);
   });
 
+  it("stops saying signed out once another tab has sent the queue", async () => {
+    const t = setup("a", "signed-out");
+    t.outbox.push(save("n1"));
+    await tick();
+    storage.map.clear();
+    await t.outbox.flush();
+    expect(t.status()).toEqual({ kind: "saved", refused: 0 });
+    t.state.answer = "ok";
+    t.outbox.push(save("n2"));
+    await tick();
+    expect(terms(t.sent)).toEqual(["n1", "n2"]);
+  });
+
+  it("sends a new change when another tab emptied the queue and nothing has reported since", async () => {
+    const t = setup("a", "signed-out");
+    t.outbox.push(save("n1"));
+    await tick();
+    storage.map.clear();
+    t.state.answer = "ok";
+    t.outbox.push(save("n2"));
+    await tick();
+    expect(terms(t.sent)).toEqual(["n1", "n2"]);
+  });
+
   it("treats a send that throws as retry", async () => {
     const send = vi.fn(async (): Promise<SendResult> => { throw new Error("boom"); });
     const outbox = createOutbox({ userId: "a", storage, send, onStatus: () => {} });
