@@ -4,7 +4,7 @@ import { isAllowed } from "@/lib/allowed";
 import { auth } from "@/lib/auth";
 import { env } from "@/lib/env";
 
-export type Viewer = { id: string };
+export type Viewer = { id: string; name: string };
 
 const UNREADABLE = "/sign-in?problem=session";
 
@@ -15,7 +15,7 @@ async function check(): Promise<Viewer | string> {
     const { data, error } = await auth.getSession({ query: { disableCookieCache: "true", disableRefresh: "true" } });
     if (error) return UNREADABLE;
     if (!data?.user) return "/sign-in";
-    return isAllowed(data.user, env.allowedEmails()) ? { id: data.user.id } : "/private";
+    return isAllowed(data.user, env.allowedEmails()) ? { id: data.user.id, name: data.user.name ?? "" } : "/private";
   } catch (error) {
     // Next signals "render this per request" by throwing.
     unstable_rethrow(error);

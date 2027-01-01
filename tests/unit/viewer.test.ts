@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
   unstable_rethrow: () => {},
 }));
 
-const user = { id: "user-1", email: "kent@example.test", emailVerified: true };
+const user = { id: "user-1", name: "Made-up Person", email: "kent@example.test", emailVerified: true };
 const session = (patch: Partial<typeof user> = {}) => ({ data: { user: { ...user, ...patch }, session: {} }, error: null });
 
 beforeEach(() => {
@@ -19,10 +19,15 @@ beforeEach(() => {
 });
 
 describe("viewer", () => {
-  it("gives a listed, verified person their id and nothing else", async () => {
+  it("gives a listed, verified person their id and name, and nothing else", async () => {
     getSession.mockResolvedValue(session());
-    expect(await getViewer()).toEqual({ id: "user-1" });
-    expect(await requireViewer()).toEqual({ id: "user-1" });
+    expect(await getViewer()).toEqual({ id: "user-1", name: "Made-up Person" });
+    expect(await requireViewer()).toEqual({ id: "user-1", name: "Made-up Person" });
+  });
+
+  it("gives an empty name when the sign-in has none", async () => {
+    getSession.mockResolvedValue(session({ name: null as unknown as string }));
+    expect(await getViewer()).toEqual({ id: "user-1", name: "" });
   });
 
   it("asks the auth service itself, not the cached cookie", async () => {
