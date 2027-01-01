@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createClassNote, updateDocument } from "@/actions/documents";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { useSave } from "@/components/library/use-save";
@@ -22,40 +22,64 @@ function summary({ isPdf, pageCount, marks, noteCount, toExplain }: Row): string
   return toExplain ? `${what}, ${toExplain} to explain` : what;
 }
 
+type RowProps = {
+  item: Row;
+  delay: number;
+  targets: Subject[];
+  fallback: RefObject<HTMLButtonElement | null>;
+  onRename: () => void;
+  say: (message: string | undefined) => void;
+};
+
+// Each row saves on its own, so one move never holds back another.
+function DocumentRow({ item, delay, targets, fallback, onRename, say }: RowProps) {
+  const { busy, save } = useSave();
+  const [to, setTo] = useState("");
+  const row = useRef<HTMLLIElement>(null);
+
+  // Runs before the row leaves the page. Focus moves only if it would be lost with it.
+  useLayoutEffect(() => {
+    const element = row.current;
+    return () => {
+      if (element?.contains(document.activeElement)) fallback.current?.focus();
+    };
+  }, [fallback]);
+
+  const moves = targets.map((subject) => ({
+    id: subject.id,
+    label: `Move to ${subject.name}`,
+    onSelect: () => {
+      setTo(subject.name);
+      save(
+        () => updateDocument({ id: item.id, subjectId: subject.id }),
+        (result) => say(result.ok ? `Moved to ${subject.name}` : result.message),
+      );
+    },
+  }));
+
+  return (
+    <li ref={row} aria-busy={busy} className="flex animate-rise items-center gap-2 py-1" style={{ animationDelay: `${delay}ms` }}>
+      <Link href={`/d/${item.id}`} className="grid min-w-0 flex-1 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
+        <strong className="text-base font-medium wrap-anywhere">{item.title}</strong>
+        <small className="flex items-center gap-2 text-sm text-muted">
+          {busy && <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+          <span className="min-w-0 wrap-anywhere">{busy ? `Moving to ${to}` : summary(item)}</span>
+        </small>
+      </Link>
+      <Menu label={`Options for ${item.title}`} items={[{ id: "rename", label: "Rename", onSelect: onRename }, ...(busy ? [] : moves)]} />
+    </li>
+  );
+}
+
 export function DocumentList({ subjectId, subjects, documents }: { subjectId: string; subjects: Subject[]; documents: Row[] }) {
   const { busy, save } = useSave();
-  const move = useSave();
   const dialog = useFormDialog();
   const [renaming, setRenaming] = useState<Row>();
   const newNote = useRef<HTMLButtonElement>(null);
   const [toast, setToast] = useState({ message: null as string | null, key: 0 });
   const say = (message: string | undefined) => setToast(({ key }) => ({ message: message ?? null, key: key + 1 }));
 
-  const items = (document: Row) => [
-    {
-      id: "rename",
-      label: "Rename",
-      onSelect: () => {
-        setRenaming(document);
-        dialog.show();
-      },
-    },
-    ...subjects
-      .filter((subject) => subject.id !== subjectId)
-      .map((subject) => ({
-        id: subject.id,
-        label: `Move to ${subject.name}`,
-        onSelect: () =>
-          move.save(
-            () => updateDocument({ id: document.id, subjectId: subject.id }),
-            (result) => {
-              say(result.ok ? `Moved to ${subject.name}` : result.message);
-              // The row and its menu button are gone, so focus needs somewhere to be.
-              if (result.ok) newNote.current?.focus();
-            },
-          ),
-      })),
-  ];
+  const targets = subjects.filter((subject) => subject.id !== subjectId);
 
   return (
     <>
@@ -84,19 +108,20 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
         </p>
       ) : (
         <ul aria-label="Documents" className="divide-y divide-border">
-          {documents.map((document, index) => (
-            <li
-              key={document.id}
-              className="flex animate-rise items-center gap-2 py-1"
+          {documents.map((item, index) => (
+            <DocumentRow
+              key={item.id}
+              item={item}
               // A long list shouldn't keep its last rows waiting.
-              style={{ animationDelay: `${160 + Math.min(index, 8) * 60}ms` }}
-            >
-              <Link href={`/d/${document.id}`} className="grid min-w-0 flex-1 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
-                <strong className="text-base font-medium wrap-anywhere">{document.title}</strong>
-                <small className="text-sm text-muted">{summary(document)}</small>
-              </Link>
-              <Menu label={`Options for ${document.title}`} items={items(document)} />
-            </li>
+              delay={160 + Math.min(index, 8) * 60}
+              targets={targets}
+              fallback={newNote}
+              say={say}
+              onRename={() => {
+                setRenaming(item);
+                dialog.show();
+              }}
+            />
           ))}
         </ul>
       )}
