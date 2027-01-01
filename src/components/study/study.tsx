@@ -47,9 +47,8 @@ function useLastPage(owner: string, id: string, onChange: (page: number) => void
     const picture = canvas && shrink(canvas);
     if (picture) pictured.current = page;
     const saving = updateDocument({ id, lastPage: page });
-    carryUntil(saving);
     // Not without the server's yes, or one could be kept here after signing out.
-    void keepPicture(id, owner, page, saving.then((result) => (result.ok ? picture : null)));
+    carryUntil(keepPicture(id, owner, page, saving.then((result) => (result.ok ? picture : null))));
     // Only a place to come back to, so one that isn't saved is no loss worth a message.
     saving.catch(() => {});
   }, [id, owner]);
