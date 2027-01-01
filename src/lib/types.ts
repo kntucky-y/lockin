@@ -7,3 +7,5 @@ export type Doc = { id: string; subjectId: string; title: string; isPdf: boolean
 export type Note = { id: string; documentId: string; term: string; meaning: string; color: Color; page: number | null; rects: Rect[] | null; step: number; dueOn: string | null; createdAt: string };
 export type PageMark = { page: number; state: MarkState };
 export type StudyData = { doc: Doc; subject: Subject; notes: Note[]; marks: PageMark[] };
+// Kept apart from ActionResult, whose own `fields` holds form errors.
+export type UploadLink = { url: string; fields: Record<string, string> };

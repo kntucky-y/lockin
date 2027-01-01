@@ -18,7 +18,9 @@
     "test:db": "node --env-file-if-exists=.env.test.local node_modules/vitest/vitest.mjs run --project db",
     "test:e2e": "node --env-file-if-exists=.env.test.local node_modules/@playwright/test/cli.js test",
     "migrate": "node --env-file=.env.local scripts/migrate.ts",
-    "migrate:test": "node --env-file=.env.test.local scripts/migrate.ts"
+    "migrate:test": "node --env-file=.env.test.local scripts/migrate.ts",
+    "storage:setup": "node --env-file=.env.local scripts/storage-setup.ts",
+    "storage:setup:test": "node --env-file=.env.test.local scripts/storage-setup.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1200.0",
