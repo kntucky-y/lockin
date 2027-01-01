@@ -46,7 +46,8 @@
 
 @theme {
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
-  --animate-rise: rise 640ms var(--ease-soft) both;
+  /* backwards, not both: a transform left filled would trap the fixed toasts inside the risen element. */
+  --animate-rise: rise 640ms var(--ease-soft) backwards;
 
   @keyframes rise {
     from {

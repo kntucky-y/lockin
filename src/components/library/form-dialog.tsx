@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { useSave } from "@/components/library/use-save";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
+import { Toast } from "@/components/ui/toast";
 import type { ActionResult } from "@/lib/action-result";
 
 /** Open state for a FormDialog. The key gives every opening a fresh form. */
@@ -26,7 +27,14 @@ type FormProps<T extends ActionResult> = {
 
 // One Session for each opening, so a save still on its way belongs to the form that sent it.
 export function FormDialog<T extends ActionResult>({ dialog, ...props }: FormProps<T> & { dialog: ReturnType<typeof useFormDialog> }) {
-  return <Session key={dialog.key} {...props} dialog={dialog} />;
+  const [lost, setLost] = useState<string | null>(null);
+  return (
+    <>
+      <Session key={dialog.key} {...props} dialog={dialog} onLost={setLost} />
+      {/* Waits for a newer dialog to close, since nothing behind a modal is announced. */}
+      <Toast message={dialog.open ? null : lost} onClose={() => setLost(null)} />
+    </>
+  );
 }
 
 function Session<T extends ActionResult>({
@@ -35,8 +43,9 @@ function Session<T extends ActionResult>({
   submitLabel,
   action,
   onSaved,
+  onLost,
   children,
-}: FormProps<T> & { dialog: ReturnType<typeof useFormDialog> }) {
+}: FormProps<T> & { dialog: ReturnType<typeof useFormDialog>; onLost: (message: string) => void }) {
   const titleId = useId();
   const { busy, save } = useSave();
   const [result, setResult] = useState<ActionResult>({ ok: true });
@@ -69,7 +78,10 @@ function Session<T extends ActionResult>({
           save(
             () => action(typed),
             (next) => {
-              if (!current.current) return;
+              if (!current.current) {
+                if (!next.ok) onLost(`Not saved. ${next.message ?? Object.values(next.fields ?? {})[0]}`);
+                return;
+              }
               if (!next.ok) return setResult(next);
               dialog.hide();
               onSaved?.(next);
