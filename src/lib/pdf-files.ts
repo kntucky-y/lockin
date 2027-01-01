@@ -50,9 +50,9 @@ const cacheName = (userId: string) => `lockin-pdfs-${userId}`;
 const cacheKey = (documentId: string) => `/pdfs/${documentId}`;
 
 // A browser with a full or blocked cache only loses the speed.
-async function withCache<T>(use: () => Promise<T>): Promise<T | undefined> {
+async function withCache<T>(work: () => Promise<T>): Promise<T | undefined> {
   try {
-    return await use();
+    return await work();
   } catch {
     return undefined;
   }
