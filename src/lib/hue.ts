@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { SubjectColor } from "@/lib/types";
 
 /** The middle of the widest gap around the circle, so a new subject looks unlike the others. */
@@ -33,3 +34,6 @@ export function colorName({ hue, strength }: SubjectColor): string {
   const name = bands.find(([under]) => hue < under)?.[1] ?? "pink";
   return strength < 45 ? `Pale ${name}` : name[0]!.toUpperCase() + name.slice(1);
 }
+
+// globals.css mixes these two into the theme's own lightness.
+export const tint = ({ hue, strength }: SubjectColor) => ({ "--hue": hue, "--strength": strength }) as CSSProperties;
