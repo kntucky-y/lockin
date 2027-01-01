@@ -126,7 +126,7 @@ export function SubjectHeading({ subject }: { subject: Subject }) {
   return (
     <div className="animate-rise">
       <div className="flex items-start justify-between gap-2">
-        <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight break-words">{subject.name}</h1>
+        <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight wrap-anywhere">{subject.name}</h1>
         <Menu label={`Options for ${subject.name}`} items={[{ label: "Edit subject", onSelect: dialog.show }]} />
       </div>
       <p className="min-h-[1lh] text-sm text-muted">{(today || !subject.examOn) && examLabel(subject.examOn, today ?? "")}</p>

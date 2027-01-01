@@ -24,7 +24,7 @@ export function LibraryFrame({ nav, children }: { nav?: ReactNode; children: Rea
         )}
       >
         {nav}
-        <section className="rounded-pane border border-border bg-surface px-4 py-4 min-[900px]:px-8 min-[900px]:py-6">
+        <section className="min-w-0 rounded-pane border border-border bg-surface px-4 py-4 min-[900px]:px-8 min-[900px]:py-6">
           <div className="mx-auto w-full max-w-[860px] min-[900px]:py-4">{children}</div>
         </section>
       </main>

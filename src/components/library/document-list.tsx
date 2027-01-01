@@ -90,7 +90,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
               style={{ animationDelay: `${160 + Math.min(index, 8) * 60}ms` }}
             >
               <Link href={`/d/${document.id}`} className="grid min-w-0 flex-1 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
-                <strong className="text-base font-medium break-words">{document.title}</strong>
+                <strong className="text-base font-medium wrap-anywhere">{document.title}</strong>
                 <small className="text-sm text-muted">{summary(document)}</small>
               </Link>
               <Menu label={`Options for ${document.title}`} items={items(document)} />

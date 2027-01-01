@@ -83,7 +83,7 @@ export function Menu({ label, items }: MenuProps) {
               close();
               item.onSelect();
             }}
-            className="block min-h-11 w-full rounded-control px-3 py-1.5 text-left break-words hover:bg-text/7 focus-visible:bg-text/7 min-[900px]:min-h-9"
+            className="block min-h-11 w-full rounded-control px-3 py-1.5 text-left wrap-anywhere hover:bg-text/7 focus-visible:bg-text/7 min-[900px]:min-h-9"
           >
             {item.label}
           </button>
