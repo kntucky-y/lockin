@@ -1,5 +1,6 @@
 "use client";
 
+import { FileText, FolderInput, NotebookPen, Pencil, SquarePen } from "lucide-react";
 import Link from "next/link";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createClassNote, updateDocument } from "@/actions/documents";
@@ -7,6 +8,7 @@ import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { useSave } from "@/components/library/use-save";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
+import { icon } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { Toast } from "@/components/ui/toast";
 import { classNoteTitle } from "@/lib/dates";
@@ -49,6 +51,7 @@ function DocumentRow({ item, delay, targets, fallback, onRename, say }: RowProps
   const moves = targets.map((subject) => ({
     id: subject.id,
     label: `Move to ${subject.name}`,
+    icon: <FolderInput {...icon} />,
     onSelect: () => {
       setTo(subject.name);
       save(
@@ -58,16 +61,24 @@ function DocumentRow({ item, delay, targets, fallback, onRename, say }: RowProps
     },
   }));
 
+  const Kind = item.isPdf ? FileText : NotebookPen;
+
   return (
     <li ref={row} aria-busy={busy} className="flex animate-rise items-center gap-2 py-1" style={{ animationDelay: `${delay}ms` }}>
-      <Link href={`/d/${item.id}`} className="grid min-w-0 flex-1 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
-        <strong className="text-base font-medium wrap-anywhere">{item.title}</strong>
-        <small className="flex items-center gap-2 text-sm text-muted">
-          {busy && <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />}
-          <span className="min-w-0 wrap-anywhere">{busy ? `Moving to ${to}` : summary(item)}</span>
-        </small>
+      <Link href={`/d/${item.id}`} className="flex min-w-0 flex-1 gap-3 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4">
+        {/* As tall as the title's first line, to sit level with it. */}
+        <span className="flex h-[1lh] shrink-0 items-center text-base text-muted">
+          <Kind {...icon} />
+        </span>
+        <span className="grid min-w-0">
+          <strong className="text-base font-medium wrap-anywhere">{item.title}</strong>
+          <small className="flex items-center gap-2 text-sm text-muted">
+            {busy && <span aria-hidden="true" className="size-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" />}
+            <span className="min-w-0 wrap-anywhere">{busy ? `Moving to ${to}` : summary(item)}</span>
+          </small>
+        </span>
       </Link>
-      <Menu label={`Options for ${item.title}`} items={[{ id: "rename", label: "Rename", onSelect: onRename }, ...(busy ? [] : moves)]} />
+      <Menu label={`Options for ${item.title}`} items={[{ id: "rename", label: "Rename", icon: <Pencil {...icon} />, onSelect: onRename }, ...(busy ? [] : moves)]} />
     </li>
   );
 }
@@ -99,6 +110,7 @@ export function DocumentList({ subjectId, subjects, documents }: { subjectId: st
             );
           }}
         >
+          <SquarePen {...icon} />
           New class note
         </Button>
       </div>

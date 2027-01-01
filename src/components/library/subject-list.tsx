@@ -1,5 +1,6 @@
 "use client";
 
+import { Pencil, Plus } from "lucide-react";
 import Link, { useLinkStatus } from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -8,6 +9,7 @@ import { ColourPad, SubjectDot } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
+import { icon } from "@/components/ui/icon";
 import { Menu } from "@/components/ui/menu";
 import { examLabel, localToday } from "@/lib/dates";
 import { freshHue } from "@/lib/hue";
@@ -44,6 +46,7 @@ export function NewSubject({ variant, subjects = [] }: { variant: "primary" | "p
   return (
     <>
       <Button variant={variant} onClick={dialog.show} className="shrink-0 justify-start whitespace-nowrap">
+        <Plus {...icon} />
         New subject
       </Button>
       <FormDialog
@@ -99,7 +102,7 @@ export function SubjectHeading({ subject }: { subject: Subject }) {
     <div className="animate-rise">
       <div className="flex items-start justify-between gap-2">
         <h1 className="min-w-0 text-[28px] leading-tight font-semibold tracking-tight wrap-anywhere">{subject.name}</h1>
-        <Menu label={`Options for ${subject.name}`} items={[{ id: "edit", label: "Edit subject", onSelect: dialog.show }]} />
+        <Menu label={`Options for ${subject.name}`} items={[{ id: "edit", label: "Edit subject", icon: <Pencil {...icon} />, onSelect: dialog.show }]} />
       </div>
       <p className="min-h-[1lh] text-sm text-muted">{(today || !subject.examOn) && examLabel(subject.examOn, today ?? "")}</p>
       <FormDialog dialog={dialog} title="Edit subject" submitLabel="Save" action={(form) => updateSubject({ id: subject.id, ...read(form) })}>

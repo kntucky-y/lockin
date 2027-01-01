@@ -1,8 +1,10 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { Ellipsis } from "lucide-react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { icon } from "@/components/ui/icon";
 
-type MenuProps = { label: string; items: { id: string; label: string; onSelect: () => void }[] };
+type MenuProps = { label: string; items: { id: string; label: string; icon: ReactNode; onSelect: () => void }[] };
 
 // A popover gives the top layer, Escape and closing on an outside click. The keys are the menu pattern's.
 // shortcut: placed by CSS anchor positioning, which Safari has from 26. Older ones keep the centred popover.
@@ -40,11 +42,7 @@ export function Menu({ label, items }: MenuProps) {
         }}
         className="grid size-11 shrink-0 place-items-center rounded-control text-muted transition duration-200 ease-soft hover:bg-text/7 hover:text-text active:scale-95 aria-expanded:bg-text/7 aria-expanded:text-text min-[900px]:size-9"
       >
-        <svg viewBox="0 0 24 24" className="size-5" fill="currentColor" aria-hidden="true">
-          <circle cx="5" cy="12" r="1.6" />
-          <circle cx="12" cy="12" r="1.6" />
-          <circle cx="19" cy="12" r="1.6" />
-        </svg>
+        <Ellipsis {...icon} />
       </button>
       <div
         ref={menu}
@@ -84,9 +82,10 @@ export function Menu({ label, items }: MenuProps) {
               close();
               item.onSelect();
             }}
-            className="block min-h-11 w-full rounded-control px-3 py-1.5 text-left wrap-anywhere hover:bg-text/7 focus-visible:bg-text/7 min-[900px]:min-h-9"
+            className="flex min-h-11 w-full items-center gap-2 rounded-control px-3 py-1.5 text-left hover:bg-text/7 focus-visible:bg-text/7 min-[900px]:min-h-9"
           >
-            {item.label}
+            <span className="shrink-0 text-muted">{item.icon}</span>
+            <span className="min-w-0 wrap-anywhere">{item.label}</span>
           </button>
         ))}
       </div>

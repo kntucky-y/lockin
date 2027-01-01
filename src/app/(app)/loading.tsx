@@ -24,13 +24,18 @@ export default function Loading() {
           <div className={`${line} w-64 max-w-full text-[28px] leading-tight`} />
         </div>
         <div className={`${line} w-40 text-sm`} />
-        <div className={`${block} mt-3 mb-4 h-11 w-36 min-[900px]:mb-8 min-[900px]:h-9`} />
+        <div className={`${block} mt-3 mb-4 h-11 w-40 min-[900px]:mb-8 min-[900px]:h-9`} />
         <div className="divide-y divide-border">
           {[0, 1, 2].map((row) => (
             <div key={row} className="py-1">
-              <div className="px-3 py-3">
-                <div className={`${line} w-1/2 text-base`} />
-                <div className={`${line} w-1/4 text-sm`} />
+              <div className="flex gap-3 px-3 py-3">
+                <div className="flex h-[1lh] shrink-0 items-center text-base">
+                  <div className={`${block} size-4`} />
+                </div>
+                <div className="flex-1">
+                  <div className={`${line} w-1/2 text-base`} />
+                  <div className={`${line} w-1/4 text-sm`} />
+                </div>
               </div>
             </div>
           ))}

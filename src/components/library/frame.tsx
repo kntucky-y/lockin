@@ -1,7 +1,9 @@
+import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
 import { signOut } from "@/actions/auth";
 import { SubmitButton } from "@/components/submit-button";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { icon } from "@/components/ui/icon";
 import { cn } from "@/lib/cn";
 
 // Shared with loading.tsx, so the waiting screen is the real layout.
@@ -13,7 +15,10 @@ export function LibraryFrame({ nav, children }: { nav?: ReactNode; children: Rea
         <div className="flex items-center gap-2">
           <ThemeToggle />
           <form action={signOut}>
-            <SubmitButton variant="plain">Sign out</SubmitButton>
+            <SubmitButton variant="plain">
+              <LogOut {...icon} />
+              Sign out
+            </SubmitButton>
           </form>
         </div>
       </header>
