@@ -10,6 +10,11 @@ import { newOwner, removeAll, seed } from "./seed";
 
 const getViewer = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/viewer", () => ({ getViewer }));
+// Passes through, so one test can make one transaction fail.
+vi.mock("@/lib/db", async (original) => {
+  const actual = await original<typeof import("@/lib/db")>();
+  return { ...actual, asOwner: vi.fn(actual.asOwner) };
+});
 
 let a: string;
 let b: string;
@@ -253,6 +258,18 @@ describe("the route", () => {
     // Postgres has no year 0, which the schema's date lets through.
     await answers(await post(body(save(note({ meaning: "made-up" }), { step: 1, dueOn: "0000-01-01" }))), 400);
     expect(log.mock.calls).toEqual([["changes failed 22008"]]);
+    log.mockRestore();
+  });
+
+  // A missing grant shares its code with a row security refusal, and must not make the queue give up.
+  test("answers 500 to a permission that is missing", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    // A real refusal: the app's role has no grant on the migrations table.
+    const refusal = await asOwner(a, (sql) => [sql`select name from migrations`]).catch((error: unknown) => error);
+    expect(refusal).toMatchObject({ code: "42501", message: "permission denied for table migrations" });
+    vi.mocked(asOwner).mockRejectedValueOnce(refusal);
+    await answers(await post(body(save(note()))), 500);
+    expect(log.mock.calls).toEqual([["changes failed 42501"]]);
     log.mockRestore();
   });
 

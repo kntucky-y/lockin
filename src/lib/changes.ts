@@ -71,8 +71,9 @@ export async function applyChange(owner: string, change: Change, today: string):
     return await apply(owner, change, today);
   } catch (error) {
     // The document went while we wrote, or the note id is a row that isn't this owner's.
-    const code = (error as { code?: unknown }).code;
-    if (code === "23503" || code === "42501") return "gone";
+    // A missing grant is 42501 too, and that one has to be retried and logged.
+    const { code, message } = error as { code?: unknown; message?: string };
+    if (code === "23503" || (code === "42501" && message?.includes("row-level security"))) return "gone";
     throw error;
   }
 }
