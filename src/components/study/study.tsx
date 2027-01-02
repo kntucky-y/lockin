@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye, EyeOff, FileText, NotebookPen } from "lucide-react";
+import { Eye, EyeOff, FileText, NotebookPen, ScrollText } from "lucide-react";
+import Link from "next/link";
 import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { flushSync } from "react-dom";
 import { updateDocument } from "@/actions/documents";
@@ -11,7 +12,7 @@ import { NoteList } from "@/components/study/note-list";
 import type { PaneHandle } from "@/components/study/pdf-pane";
 import { PageSummary } from "@/components/study/page-summary";
 import { PdfSide, type Marked } from "@/components/study/pdf-side";
-import { Button } from "@/components/ui/button";
+import { Button, buttonLook } from "@/components/ui/button";
 import { icon } from "@/components/ui/icon";
 import { Toast } from "@/components/ui/toast";
 import { applyPending } from "@/lib/apply-pending";
@@ -222,8 +223,12 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
         <LockInButton onStart={(minutes) => lock.current?.start(minutes)} onClosed={() => lock.current?.focus()} />
       </div>
       {/* Only the browser knows which day that was here, so the line waits for it. */}
-      <div className="mb-3 flex min-h-11 items-center justify-between gap-3 min-[900px]:mb-5 min-[900px]:min-h-9">
-        <p className="text-sm text-muted">{inBrowser && <span className="block animate-arrive">{longDate(study.doc.createdAt)}</span>}</p>
+      <div className="mb-3 flex min-h-11 items-center gap-1 min-[900px]:mb-5 min-[900px]:min-h-9">
+        <p className="mr-auto text-sm text-muted">{inBrowser && <span className="block animate-arrive">{longDate(study.doc.createdAt)}</span>}</p>
+        <Link data-tour="sheet" data-quiet="" href={`/d/${documentId}/sheet`} transitionTypes={["screen"]} aria-label="Study sheet" title="Study sheet" className={buttonLook("plain", "shrink-0 text-sm last:-mr-3 max-sm:min-w-11")}>
+          <ScrollText {...icon} />
+          <span className="max-sm:hidden">Study sheet</span>
+        </Link>
         {study.notes.some((note) => note.meaning.trim()) && (
           <Button
             data-tour="hide"

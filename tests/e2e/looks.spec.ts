@@ -107,6 +107,9 @@ for (const [name, theme, size] of [
     }
     await page.getByRole("button", { name: "Hide meanings" }).click();
     await look("pdf-hidden");
+    await page.goto(page.url().replace(/#.*/, "") + "/sheet");
+    await expect(page.getByRole("button", { name: "Print or save as PDF" })).toBeEnabled();
+    await look("sheet");
     await page.goto(`/d/${classNote!.id}`);
     await expect(page.getByLabel("New keyword")).toBeVisible();
     await look("class-note");

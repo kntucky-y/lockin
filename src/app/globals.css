@@ -226,6 +226,14 @@
   }
 }
 
+/* Paper is white, whatever the theme. */
+@media print {
+  html,
+  body {
+    background: white;
+  }
+}
+
 /* Lock in puts the rest of the screen away. Its place is kept, so nothing moves. */
 [data-quiet] {
   transition:
