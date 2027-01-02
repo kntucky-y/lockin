@@ -97,9 +97,9 @@ export function SearchResults({ children }: { children: ReactNode }) {
       {Array.isArray(found?.hits) && found.hits.length > 0 && (
         <ul aria-label="Notes found" className="divide-y divide-border">
           {found.hits.map((hit) => (
-            <li key={hit.noteId} className="animate-arrive py-1">
+            <li key={hit.noteId ?? `${hit.documentId} ${hit.page}`} className="animate-arrive py-1">
               <Link
-                href={`/d/${hit.documentId}#note-${hit.noteId}`}
+                href={`/d/${hit.documentId}#${hit.noteId ? `note-${hit.noteId}` : `page-${hit.page}`}`}
                 transitionTypes={["screen"]}
                 className="grid gap-0.5 rounded-control px-3 py-3 transition-colors duration-200 hover:bg-text/4"
               >

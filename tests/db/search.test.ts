@@ -35,10 +35,19 @@ test("finds words and meanings in any letter case, newest first, and only the pe
   await add("Aging", "Ends STARVATION.", 2);
   expect(await searchNotes("  starVation ")).toEqual([
     expect.objectContaining({ term: "Aging" }),
-    { noteId: id, documentId: mine.document, documentTitle: "Made-up lecture", term: "Starvation", meaning: "A job never gets a turn." },
+    { noteId: id, page: null, documentId: mine.document, documentTitle: "Made-up lecture", term: "Starvation", meaning: "A job never gets a turn." },
   ]);
   // Both people have this one.
   expect(await searchNotes("made-up term")).toEqual([expect.objectContaining({ noteId: mine.note })]);
+});
+
+test("finds a page's summary, and only the person's own", async () => {
+  // Both people have this one.
+  expect(await searchNotes("MADE-UP summary")).toEqual([
+    { noteId: null, page: 1, documentId: mine.document, documentTitle: "Made-up lecture", term: "Page 1", meaning: "made-up summary" },
+  ]);
+  // Notes come first, newest first. A summary has no date of its own.
+  expect(await found("made-up")).toEqual(["made-up term", "Page 1"]);
 });
 
 test("takes %, _ and \\ as themselves", async () => {
