@@ -1,7 +1,14 @@
 import { MAX_RECTS, MAX_TERM } from "@/lib/limits";
-import type { Rect } from "@/lib/types";
+import type { Note, Rect } from "@/lib/types";
 
 export type Box = { left: number; top: number; width: number; height: number };
+export type Point = { x: number; y: number };
+/** The least a box takes of its page, each way. */
+export const MIN_BOX = 0.02;
+const STEP = 0.01;
+
+const round = (n: number) => Math.round(n * 1e5) / 1e5;
+const between = (least: number, value: number, most: number) => round(Math.min(Math.max(value, least), most));
 
 const right = (b: Box) => b.left + b.width;
 const bottom = (b: Box) => b.top + b.height;
@@ -38,7 +45,6 @@ export function toPageRects(boxes: Box[], page: Box): Rect[] {
     }
     lines.push(box);
   }
-  const round = (n: number) => Math.round(n * 1e5) / 1e5;
   return lines
     .sort((a, b) => a.top - b.top || a.left - b.left)
     .slice(0, MAX_RECTS)
@@ -48,6 +54,37 @@ export function toPageRects(boxes: Box[], page: Box): Rect[] {
       w: round(b.width / page.width),
       h: round(b.height / page.height),
     }));
+}
+
+/** The part of the page between two corners, or nothing when it is small enough to be a slip. */
+export function boxFrom(a: Point, b: Point, page: Box): Rect | null {
+  const [left, right] = [a.x, b.x].map((x) => between(0, (x - page.left) / page.width, 1)).sort((a, b) => a - b) as [number, number];
+  const [top, bottom] = [a.y, b.y].map((y) => between(0, (y - page.top) / page.height, 1)).sort((a, b) => a - b) as [number, number];
+  const rect = { x: left, y: top, w: round(right - left), h: round(bottom - top) };
+  return rect.w < MIN_BOX || rect.h < MIN_BOX ? null : rect;
+}
+
+const arrows: Record<string, [across: number, down: number]> = { ArrowLeft: [-STEP, 0], ArrowRight: [STEP, 0], ArrowUp: [0, -STEP], ArrowDown: [0, STEP] };
+
+/** Moves or resizes a box by one press of an arrow key. */
+export function nudge(rect: Rect, key: string, resize: boolean): Rect {
+  const { x, y, w, h } = rect;
+  const [across, down] = arrows[key] ?? [0, 0];
+  return resize
+    ? { x, y, w: between(MIN_BOX, w + across, 1 - x), h: between(MIN_BOX, h + down, 1 - y) }
+    : { x: between(0, x + across, 1 - w), y: between(0, y + down, 1 - h), w, h };
+}
+
+/** The smallest one there, so a highlight inside a box can still be picked. Of two as small, the one on top. */
+export function hitAt(notes: Note[], x: number, y: number): Note | undefined {
+  let hit: { note: Note; size: number } | undefined;
+  for (const note of notes) {
+    for (const rect of note.rects ?? []) {
+      const size = rect.w * rect.h;
+      if (x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h && size <= (hit?.size ?? Infinity)) hit = { note, size };
+    }
+  }
+  return hit?.note;
 }
 
 export function cleanTerm(text: string): string {

@@ -1,8 +1,71 @@
 import { describe, expect, it } from "vitest";
-import { cleanTerm, toPageRects, type Box } from "@/lib/anchor";
+import { boxFrom, cleanTerm, hitAt, nudge, toPageRects, type Box } from "@/lib/anchor";
+import type { Note, Rect } from "@/lib/types";
 
 const box = (left: number, top: number, width: number, height: number): Box => ({ left, top, width, height });
 const page = box(100, 50, 600, 800);
+
+describe("boxFrom", () => {
+  const at = (x: number, y: number) => ({ x, y });
+  const figure = { x: 0.1, y: 0.1, w: 0.5, h: 0.25 };
+
+  it("is the same box whichever way it is drawn", () => {
+    expect(boxFrom(at(160, 130), at(460, 330), page)).toEqual(figure);
+    expect(boxFrom(at(460, 330), at(160, 130), page)).toEqual(figure);
+    expect(boxFrom(at(160, 330), at(460, 130), page)).toEqual(figure);
+  });
+
+  it("stops at the edge of the page", () => {
+    expect(boxFrom(at(400, 450), at(900, 2000), page)).toEqual({ x: 0.5, y: 0.5, w: 0.5, h: 0.5 });
+    expect(boxFrom(at(400, 450), at(-20, 0), page)).toEqual({ x: 0, y: 0, w: 0.5, h: 0.5 });
+  });
+
+  it("takes a slip for no box at all", () => {
+    expect(boxFrom(at(160, 130), at(166, 138), page)).toBeNull();
+    expect(boxFrom(at(160, 130), at(460, 138), page)).toBeNull();
+    expect(boxFrom(at(160, 130), at(172, 146), page)).toEqual({ x: 0.1, y: 0.1, w: 0.02, h: 0.02 });
+  });
+});
+
+describe("nudge", () => {
+  const press = (rect: Rect, key: string, resize = false, times = 1) => Array.from({ length: times }).reduce<Rect>((each) => nudge(each, key, resize), rect);
+
+  it("moves and resizes by 1%", () => {
+    const rect = { x: 0.3, y: 0.4, w: 0.4, h: 0.2 };
+    expect(press(rect, "ArrowRight")).toEqual({ ...rect, x: 0.31 });
+    expect(press(rect, "ArrowUp")).toEqual({ ...rect, y: 0.39 });
+    expect(press(rect, "ArrowLeft", true)).toEqual({ ...rect, w: 0.39 });
+    expect(press(rect, "ArrowDown", true)).toEqual({ ...rect, h: 0.21 });
+    expect(press(rect, "a")).toEqual(rect);
+  });
+
+  it("never leaves the page, or gets too small", () => {
+    const rect = { x: 0.3, y: 0.4, w: 0.4, h: 0.2 };
+    expect(press(rect, "ArrowRight", false, 99)).toEqual({ ...rect, x: 0.6 });
+    expect(press(rect, "ArrowUp", false, 99)).toEqual({ ...rect, y: 0 });
+    expect(press(rect, "ArrowDown", true, 99)).toEqual({ ...rect, h: 0.6 });
+    expect(press(rect, "ArrowLeft", true, 99)).toEqual({ ...rect, w: 0.02 });
+  });
+});
+
+describe("hitAt", () => {
+  const note = (id: string, ...rects: Rect[]) => ({ id, rects }) as Note;
+  const figure = note("figure", { x: 0.1, y: 0.1, w: 0.5, h: 0.5 });
+  const word = note("word", { x: 0.2, y: 0.2, w: 0.1, h: 0.02 }, { x: 0.2, y: 0.3, w: 0.1, h: 0.02 });
+
+  it("picks a highlight inside a box, whichever came first", () => {
+    for (const notes of [[figure, word], [word, figure]]) {
+      expect(hitAt(notes, 0.25, 0.21)?.id).toBe("word");
+      expect(hitAt(notes, 0.25, 0.31)?.id).toBe("word");
+      expect(hitAt(notes, 0.5, 0.5)?.id).toBe("figure");
+      expect(hitAt(notes, 0.9, 0.9)).toBeUndefined();
+    }
+  });
+
+  it("picks the one on top of two as large", () => {
+    expect(hitAt([word, note("newer", ...word.rects!)], 0.25, 0.21)?.id).toBe("newer");
+  });
+});
 
 describe("toPageRects", () => {
   it("gives page fractions that don't change with zoom", () => {
