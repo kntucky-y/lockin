@@ -2,9 +2,11 @@
 
 import "react-pdf/dist/Page/TextLayer.css";
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react";
+import { BoxLayer } from "@/components/study/box-layer";
 import { Dots } from "@/components/study/dots";
 import { HighlightLayer, type Shown } from "@/components/study/highlight-layer";
 import { PageEnds } from "@/components/study/page-ends";
+import { hitAt } from "@/lib/anchor";
 import { cn } from "@/lib/cn";
 import { ENDS, layoutPages, PAD, pageAt, pagesNear, type Size } from "@/lib/page-layout";
 import { Document, Page, pdfOptions, type pdfjs } from "@/lib/pdfjs";
@@ -33,6 +35,9 @@ type PdfPaneProps = {
   onMark: (page: number, state: MarkState | null) => void;
   /** Nothing, once the text isn't selected or is out of view. */
   onSelect: (selection: PageSelection | null) => void;
+  /** Every page takes a drag, or the one with this number has a box to place from the keyboard. */
+  boxing: "any" | number | null;
+  onBox: (page: number, rect: Rect) => void;
   /** A click on a highlight. */
   onPick: (id: string) => void;
   onReady: () => void;
@@ -97,17 +102,14 @@ function Drawing({ number, scale, width, height, onDrawn, children }: DrawingPro
   );
 }
 
-type SheetProps = Size & { number: number; top: number; left: number; fit: number; scale: number; drawn: boolean; current: boolean; state: MarkState | undefined; highlights: Note[]; shown: Shown } & Pick<PdfPaneProps, "onMark" | "onPick" | "onDrawn">;
+type SheetProps = Size & { number: number; top: number; left: number; fit: number; scale: number; drawn: boolean; current: boolean; state: MarkState | undefined; highlights: Note[]; shown: Shown; boxing: "drag" | "keys" | null } & Pick<PdfPaneProps, "onMark" | "onPick" | "onBox" | "onDrawn">;
 
-const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale, drawn, current, state, highlights, shown, onMark, onPick, onDrawn }: SheetProps) {
+const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale, drawn, current, state, highlights, shown, boxing, onMark, onPick, onBox, onDrawn }: SheetProps) {
   function onClick(event: MouseEvent<HTMLElement>) {
     if (getSelection()?.isCollapsed === false) return;
     const page = event.currentTarget.querySelector(".textLayer")?.getBoundingClientRect();
     if (!page) return;
-    const x = (event.clientX - page.left) / page.width;
-    const y = (event.clientY - page.top) / page.height;
-    // The last one drawn is the one on top.
-    const hit = highlights.findLast((note) => note.rects?.some((rect) => x >= rect.x && x <= rect.x + rect.w && y >= rect.y && y <= rect.y + rect.h));
+    const hit = hitAt(highlights, (event.clientX - page.left) / page.width, (event.clientY - page.top) / page.height);
     if (hit) onPick(hit.id);
   }
 
@@ -119,6 +121,7 @@ const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale
         {drawn && (
           <Drawing number={number} scale={scale} width={width} height={height} onDrawn={onDrawn}>
             <HighlightLayer notes={highlights} shown={shown} />
+            {boxing && <BoxLayer key={boxing} page={number} keys={boxing === "keys"} onBox={onBox} />}
           </Drawing>
         )}
       </div>
@@ -130,7 +133,7 @@ const Sheet = memo(function Sheet({ number, top, left, width, height, fit, scale
   );
 });
 
-export function PdfPane({ handle, file, marks, highlights, shown, page, zoom, onPage, onMark, onSelect, onPick, onReady, onDrawn, onFail, onScan }: PdfPaneProps): ReactNode {
+export function PdfPane({ handle, file, marks, highlights, shown, page, zoom, boxing, onPage, onMark, onSelect, onPick, onBox, onReady, onDrawn, onFail, onScan }: PdfPaneProps): ReactNode {
   const scroller = useRef<HTMLDivElement>(null);
   const [sizes, setSizes] = useState<Size[] | null>(null);
   const [box, setBox] = useState<Size>({ width: 0, height: 0 });
@@ -294,8 +297,10 @@ export function PdfPane({ handle, file, marks, highlights, shown, page, zoom, on
                 // An undrawn page shows none, so it needn't render again when one changes.
                 highlights={(index + 1 >= near[0] && index + 1 <= near[1] && byPage.get(index + 1)) || none}
                 shown={index + 1 >= near[0] && index + 1 <= near[1] ? shown : null}
+                boxing={boxing === "any" ? "drag" : boxing === index + 1 ? "keys" : null}
                 onMark={onMark}
                 onPick={onPick}
+                onBox={onBox}
                 onDrawn={onDrawn}
               />
             ))}

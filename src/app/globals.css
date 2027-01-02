@@ -23,6 +23,7 @@
   --mark-yellow: #fbe9a6;
   --mark-blue: #cfe2f4;
   --mark-pink: #f6d5d8;
+  --mark-line: #5688b5;
   /* Dots on a page that isn't drawn yet. */
   --dot: #a9b3ad;
   /* Pages are white in both themes. */
@@ -173,6 +174,7 @@
   --color-mark-yellow: var(--mark-yellow);
   --color-mark-blue: var(--mark-blue);
   --color-mark-pink: var(--mark-pink);
+  --color-mark-line: var(--mark-line);
   --color-note-yellow: var(--note-yellow);
   --color-note-blue: var(--note-blue);
   --color-note-pink: var(--note-pink);

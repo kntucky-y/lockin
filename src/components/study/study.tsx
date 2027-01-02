@@ -10,7 +10,7 @@ import { LockIn, LockInButton, type LockInHandle } from "@/components/study/lock
 import { NoteList } from "@/components/study/note-list";
 import type { PaneHandle } from "@/components/study/pdf-pane";
 import { PageSummary } from "@/components/study/page-summary";
-import { PdfSide } from "@/components/study/pdf-side";
+import { PdfSide, type Marked } from "@/components/study/pdf-side";
 import { Button } from "@/components/ui/button";
 import { icon } from "@/components/ui/icon";
 import { Toast } from "@/components/ui/toast";
@@ -22,7 +22,6 @@ import { drawnPage, shrink } from "@/lib/page-pictures";
 import { keepPicture } from "@/lib/pdf-files";
 import type { Outbox } from "@/lib/outbox";
 import type { Change } from "@/lib/schemas";
-import type { PageSelection } from "@/lib/selection";
 import type { Color, MarkState, Note, StudyData } from "@/lib/types";
 import { useAutosave } from "@/lib/use-autosave";
 import { useToday } from "@/lib/use-today";
@@ -143,17 +142,20 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
   useEffect(() => read(opened.current), [read]);
 
   const highlights = useMemo(() => study.notes.filter((note) => note.page !== null), [study.notes]);
-  function highlight({ page, term, rects }: PageSelection, color: Color, { explain = false, meaning = "" } = {}) {
-    const id = crypto.randomUUID();
-    const note = { id, documentId, term, meaning, color, page, rects, boxed: false, createdAt: new Date().toISOString() };
-    // Drawn first, so the cursor has somewhere to go, and while still in the tap a phone needs to open its keyboard.
-    flushSync(() => {
-      change({ type: "saveNote", note });
-      show(id);
-      if (explain) setSide("notes");
-    });
-    if (explain) document.getElementById(`note-${id}`)?.querySelector("textarea")?.focus({ preventScroll: true });
-  }
+  const highlight = useCallback(
+    ({ page, term, rects }: Marked, color: Color, { explain = false, meaning = "", boxed = false } = {}) => {
+      const id = crypto.randomUUID();
+      const note = { id, documentId, term, meaning, color, page, rects, boxed, createdAt: new Date().toISOString() };
+      // Drawn first, so the cursor has somewhere to go, and while still in the tap a phone needs to open its keyboard.
+      flushSync(() => {
+        change({ type: "saveNote", note });
+        show(id);
+        if (explain) setSide("notes");
+      });
+      if (explain) document.getElementById(`note-${id}`)?.querySelector("textarea")?.focus({ preventScroll: true });
+    },
+    [change, documentId, show],
+  );
   const pick = useCallback(
     (id: string) => {
       show(id);

@@ -172,7 +172,7 @@ test("zooming keeps the same place in view", async ({ page }) => {
 
 test("says when a PDF is a scan", async ({ page }) => {
   await openPdf(page, "scanned", [[], [], []]);
-  await expect(page.getByText("This PDF is a scan, so its text can't be selected. You can still mark pages and add keywords.")).toBeVisible();
+  await expect(page.getByText("This PDF is a scan, so its text can't be selected. You can still mark pages, box a part of a page and add keywords.")).toBeVisible();
 });
 
 test("a PDF that won't load can be tried again, and the notes still work", async ({ page }) => {

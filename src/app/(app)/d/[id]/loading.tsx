@@ -47,7 +47,7 @@ export default function Loading() {
           <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3 px-3 pb-3 min-[900px]:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
             <div className="flex flex-col overflow-hidden rounded-pane border border-border bg-surface">
               <div className="border-b border-border px-4 pt-1 pb-3">
-                <div className="flex min-h-11 items-center text-sm min-[900px]:min-h-9">
+                <div className="mb-1 flex min-h-11 items-center text-sm min-[900px]:min-h-9">
                   <div className={`${line} w-32`} />
                 </div>
                 <div className="waiting h-7 rounded-[5px] bg-border [--wave:1]" />
