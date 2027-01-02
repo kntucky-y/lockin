@@ -14,14 +14,17 @@
 Reading, explaining and reviewing usually happen in different places, and it's hard to tell how much of a PDF is still unread. Lockin keeps the PDF and your notes side by side, and keeps track of every page.
 
 - **Highlight and explain.** Select text in the PDF, pick a color, and write what it means to you. A single English word can bring up its dictionary meaning.
+- **Box a diagram.** Draw a box around a figure, or any part of a page, and explain it like a highlight. It works on scanned pages too.
+- **Sum up each page.** Write what a page says in your own words, in a field that follows the page you're reading.
 - **Mark every page.** Press `G` for "Got it" or `L` for "Look again". The strip above the PDF shows what's left.
 - **Type keywords in class.** With no PDF, type a word and press Enter, then explain it later.
 - **Keep every note.** Changes save as you type. If the connection drops, they wait in the browser and are sent when it's back.
 - **Flick through your subjects.** Each one is a notebook on a shelf, with its own icon and color. Under it, every document shows its page and what's left.
 - **Know what to do today.** Set an exam date, and Lockin works out how many pages to read each day. One button takes you back to the page where you stopped.
 - **Test yourself.** Hide the meanings you wrote, try to remember each one, then show it.
+- **Take it on paper.** A study sheet puts your summaries, highlights and diagrams on one page, ready to print or save as a PDF.
 - **Lock in.** Study for 15, 25 or 50 minutes with only your pages and notes on screen, then see what you finished.
-- **Find it again.** Search all your notes.
+- **Find it again.** Search all your notes and summaries.
 - **See your streak.** A small flame lights up for each day you study.
 - **Get shown around.** A short tour explains each screen the first time you open it, and plays again from your profile.
 
