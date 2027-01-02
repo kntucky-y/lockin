@@ -1,7 +1,7 @@
 "use client";
 
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createSubject, deleteSubject, updateSubject } from "@/actions/subjects";
 import { ColourPad } from "@/components/library/colour-pad";
 import { FormDialog, useFormDialog } from "@/components/library/form-dialog";
@@ -71,6 +71,15 @@ export function SubjectHeading({ owner, subject, documents, edit, onDeleted }: S
   const heading = useRef<HTMLDivElement>(null);
   const holds = contents(documents);
 
+  // "Add a date" opens the form too, and is gone once there is one: before the form has closed, or after.
+  const keepPlace = () => void (document.activeElement === document.body && heading.current?.querySelector("button")?.focus());
+  const examOn = useRef(subject.examOn);
+  useEffect(() => {
+    if (examOn.current === subject.examOn) return;
+    examOn.current = subject.examOn;
+    keepPlace();
+  }, [subject.examOn]);
+
   return (
     <>
       <div ref={heading} className="flex min-w-0 flex-1 basis-full animate-arrive items-center gap-3 min-[760px]:basis-0">
@@ -97,8 +106,7 @@ export function SubjectHeading({ owner, subject, documents, edit, onDeleted }: S
         title="Edit subject"
         submitLabel="Save"
         action={(form) => updateSubject({ id: subject.id, ...read(form) })}
-        // "Add a date" opens it too, and is gone once there is one.
-        onClosed={() => document.activeElement === document.body && heading.current?.querySelector("button")?.focus()}
+        onClosed={keepPlace}
       >
         {(errors) => <SubjectFields subject={subject} errors={errors} />}
       </FormDialog>

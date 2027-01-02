@@ -72,6 +72,21 @@ test("says what is left before each exam", async ({ page }) => {
   await expect(shelf(page).getByRole("link", { name: "Past" })).toBeFocused();
 });
 
+test("adding a date keeps the keyboard's place when the form closes before the new date arrives", async ({ page }) => {
+  const { userId } = await signInAs(page, "datekeys");
+  const ids = await seed(userId, ["One", "Two", "Three", "Four"].map((name) => ({ name, pages: 5 })));
+  // The form closes at once.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const id of ids) {
+    await page.goto(`/?s=${id}`);
+    await panel(page).getByRole("button", { name: "Add a date" }).press("Enter");
+    await page.locator("dialog[open]").getByLabel("Exam date").fill("2099-01-04");
+    await page.keyboard.press("Enter");
+    await expect(panel(page).getByRole("button", { name: "Add a date" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /^Options for (One|Two|Three|Four)$/ })).toBeFocused();
+  }
+});
+
 test("goes on from the page where reading stopped, with a picture of it", async ({ page, browser }) => {
   const { userId, documentId } = await openPdf(page, "pickup", 24, { lastPage: 14 });
   await expect(strip(page)).toHaveAttribute("aria-valuetext", "Page 14, not marked");
