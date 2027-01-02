@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, type CSSProperties } from "react";
 import { LibraryFrame } from "@/components/library/frame";
 import { Dots } from "@/components/study/dots";
-import { line } from "@/components/ui/waiting";
+import { block, line } from "@/components/ui/waiting";
 import { recall, wait } from "@/lib/opening";
 
 // The heights are the screen's own, so nothing moves when it arrives.
@@ -60,6 +60,8 @@ export default function Loading() {
             </div>
             <div className="overflow-hidden rounded-pane border border-border bg-surface px-4 py-4 max-[899px]:hidden min-[900px]:px-8 min-[900px]:py-6">
               {heading}
+              <div className={`${line} w-48 [--wave:2]`} />
+              <div className={`${block} mt-1 mb-6 h-16 [--wave:2]`} />
               {rows}
             </div>
           </div>

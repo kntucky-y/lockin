@@ -9,6 +9,7 @@ import { KeywordList } from "@/components/study/keyword-list";
 import { LockIn, LockInButton, type LockInHandle } from "@/components/study/lock-in";
 import { NoteList } from "@/components/study/note-list";
 import type { PaneHandle } from "@/components/study/pdf-pane";
+import { PageSummary } from "@/components/study/page-summary";
 import { PdfSide } from "@/components/study/pdf-side";
 import { Button } from "@/components/ui/button";
 import { icon } from "@/components/ui/icon";
@@ -174,8 +175,21 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
     document.querySelector<HTMLElement>(`#note-${id} [data-meaning]`)?.focus();
   }
 
-  // A search result leads to one note. Its address is used once, so a reload later opens the page being read.
+  // A search result leads to one note, or to a page's summary. Its address is used once, so a reload later opens the page being read.
   useEffect(() => {
+    const page = Number(location.hash.match(/^#page-(\d{1,4})$/)?.[1]);
+    if (page >= 1 && page <= (data.doc.pageCount ?? 0)) {
+      const timer = setTimeout(() => {
+        history.replaceState(null, "", location.pathname);
+        // Drawn first, since its summary is a field of its own.
+        flushSync(() => {
+          setSide("notes");
+          pdf.current?.goTo(page, { jump: true });
+        });
+        document.querySelector<HTMLElement>('[data-tour="summary"] textarea')?.focus();
+      });
+      return () => clearTimeout(timer);
+    }
     const id = location.hash.match(/^#note-([0-9a-f-]{36})$/)?.[1];
     const note = id && data.notes.find((note) => note.id === id);
     if (!note) return;
@@ -222,6 +236,11 @@ export function Study({ owner, data }: { owner: string; data: StudyData }) {
       </div>
       {isPdf && (
         <div className="mb-8">
+          <PageSummary
+            page={Math.min(study.doc.lastPage, study.doc.pageCount ?? 1)}
+            summaries={study.summaries}
+            onSave={(page, body, delayMs) => change({ type: "saveSummary", documentId, page, body }, delayMs)}
+          />
           <NoteList notes={highlights} shown={shown} onSave={(note, delayMs) => change({ type: "saveNote", note }, delayMs)} onDelete={remove} covered={covered} onUncover={uncover} onGo={goTo} heading={heading} />
           {highlights.length === 0 && !scan && <p className="text-muted">Select text in the PDF to make your first note.</p>}
         </div>
