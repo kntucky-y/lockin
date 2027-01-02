@@ -164,6 +164,42 @@ test("has no panel for a subject with no documents, and the shelf stays where it
   }
 });
 
+test("keeps its parts clear of each other on a phone, whatever they say", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2027, 0, 2, 9));
+  const { userId } = await signInAs(page, "crowded");
+  const names = ["Few", "Many", "Finished", "Sitting", "Past", "Undated"];
+  const ids = await seed(userId, [
+    { name: "Few", exam: "2027-01-14", pages: 24 },
+    { name: "Many", exam: "2027-01-03", pages: 200 },
+    { name: "Finished", exam: "2027-01-14", pages: 1, got: [[1, "2027-01-01"]] },
+    { name: "Sitting", exam: "2027-01-02", pages: 200 },
+    { name: "Past", exam: "2026-12-14", pages: 200 },
+    { name: "Undated", pages: 200 },
+  ]);
+  await sql()`update documents set title = 'Introduction to process scheduling and deadlocks', read_at = now() where owner = ${userId}`;
+  for (const width of [375, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const [index, id] of ids.entries()) {
+      await page.goto(`/?s=${id}`);
+      await expect(panel(page).getByText(/exam/i).first()).toBeVisible();
+      const gaps = await panel(page).evaluate((section) => {
+        const box = (element: Element) => element.getBoundingClientRect();
+        const [button, pile, exam, around] = [box(section.querySelector("a")!), box(section.querySelector('[aria-hidden="true"]')!), section.lastElementChild!, box(section)];
+        const parts = [...exam.querySelectorAll("*")].map(box).filter((each) => each.width > 1);
+        const top = Math.min(...parts.map((each) => each.top));
+        return {
+          aboveExam: top - button.bottom,
+          belowExam: around.bottom - Math.max(...parts.map((each) => each.bottom)),
+          besideExam: around.right - Math.max(...parts.map((each) => each.right)),
+          // Nothing, where the pages have no room and aren't drawn.
+          besideButton: pile.width ? pile.left - button.right : around.right - button.right,
+        };
+      });
+      for (const [where, gap] of Object.entries(gaps)) expect.soft(gap, `${names[index]} at ${width}, ${where}`).toBeGreaterThanOrEqual(8);
+    }
+  }
+});
+
 test("shows the four latest documents, and then all of them", async ({ page }) => {
   const { userId } = await signInAs(page, "manydocs");
   const [id] = await seed(userId, [{ name: "Busy" }]);

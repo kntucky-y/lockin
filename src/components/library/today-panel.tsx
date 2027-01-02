@@ -22,7 +22,8 @@ export function TodayPanel({ owner, subject, docs, onAddDate }: { owner: string;
   const doc = pickUp(docs);
   return (
     // As tall either way, or the shelf under it would jump while someone goes along it.
-    <div data-tour="today" className="mt-2 h-[264px] overflow-hidden rounded-dialog bg-(--cover) transition-colors duration-600 ease-soft">
+    // On a phone the walkthrough scrolls to it with room underneath for its card.
+    <div data-tour="today" className="mt-2 h-[312px] scroll-mb-[300px] overflow-hidden rounded-dialog bg-(--cover) transition-colors duration-600 ease-soft min-[760px]:h-[264px] min-[760px]:scroll-mb-0">
       {doc ? (
         <section key={doc.id} aria-label="Today" className={inside}>
           <PickUp owner={owner} doc={doc} />
@@ -44,7 +45,7 @@ export function TodayPanel({ owner, subject, docs, onAddDate }: { owner: string;
 }
 
 const inside =
-  "relative h-full animate-arrive p-5 max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto] max-[759px]:grid-rows-[minmax(0,1fr)_auto] max-[759px]:gap-x-4 min-[760px]:flex min-[760px]:items-center min-[760px]:gap-10 min-[760px]:px-9 min-[760px]:py-0";
+  "relative h-full animate-arrive p-5 max-[759px]:grid max-[759px]:grid-cols-[minmax(0,1fr)_auto] max-[759px]:grid-rows-[minmax(0,1fr)_auto] max-[759px]:gap-4 min-[760px]:flex min-[760px]:items-center min-[760px]:gap-10 min-[760px]:px-9 min-[760px]:py-0";
 
 // The pile of pages, in pixels: it is as tall as the panel, and its front page is at most this big, in the middle of it.
 const TALL = 203;
@@ -58,7 +59,8 @@ function Stack({ size = sizeOf(null, WIDE, TALL), children }: { size?: { width: 
   const at = { width: size.width, height: size.height, left: PILE.x - size.width / 2, top: PILE.y - size.height / 2 };
   const behind = "absolute rounded-[4px] border border-(--sheet-edge) bg-(--sheet) transition-transform duration-600 ease-soft";
   return (
-    <div aria-hidden="true" className="group/pile relative w-[124px] shrink-0 min-[760px]:h-full min-[760px]:w-[200px]">
+    // The narrowest phones have room for the words only.
+    <div aria-hidden="true" className="group/pile relative w-[124px] shrink-0 max-[359px]:hidden min-[760px]:h-full min-[760px]:w-[200px]">
       <div className="absolute top-0 left-0 h-[264px] w-[200px] origin-top-left max-[759px]:-top-4 max-[759px]:scale-[0.64]">
         <div style={at} className={`${behind} translate-x-[22px] translate-y-3 rotate-7 opacity-55 group-hover/pile:rotate-10`} />
         <div style={at} className={`${behind} translate-x-3 translate-y-1.5 rotate-2 opacity-80 group-hover/pile:rotate-4`} />
