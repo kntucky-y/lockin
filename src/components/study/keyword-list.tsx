@@ -44,7 +44,7 @@ export function KeywordList({ documentId, notes, shown, onSave, onDelete, covere
     const field = input.current!;
     const term = field.value.trim();
     if (!term) return;
-    onSave({ id: crypto.randomUUID(), documentId, term, meaning: "", color: "yellow", page: null, rects: null, createdAt: new Date().toISOString() });
+    onSave({ id: crypto.randomUUID(), documentId, term, meaning: "", color: "yellow", page: null, rects: null, boxed: false, createdAt: new Date().toISOString() });
     field.value = "";
   }
 

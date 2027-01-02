@@ -38,10 +38,11 @@ async function apply(owner: string, change: Change, today: string): Promise<"ok"
     const rects = note.rects && JSON.stringify(note.rects);
     // An undo puts back work that was already counted.
     return write(owner, note.documentId, note.page, restore ? null : today, (sql) => sql`
-      insert into notes (id, owner, document_id, term, meaning, color, page, rects, step, due_on, created_at)
+      insert into notes (id, owner, document_id, term, meaning, color, page, rects, boxed, step, due_on, created_at)
       select ${note.id}::uuid, ${owner}, ${note.documentId}::uuid, ${note.term}, ${meaning}, ${note.color},
-        ${note.page}::int, ${rects}::jsonb, ${restore?.step ?? 0}::int, ${dueOn}::date, ${note.createdAt}::timestamptz
+        ${note.page}::int, ${rects}::jsonb, ${note.boxed}::boolean, ${restore?.step ?? 0}::int, ${dueOn}::date, ${note.createdAt}::timestamptz
       where exists (${hasPage(sql, note.documentId, note.page)})
+      -- Not boxed: a change from before boxes says nothing of it, and must not turn one into a highlight.
       on conflict (id) do update set
         term = excluded.term, meaning = excluded.meaning, color = excluded.color, page = excluded.page,
         rects = excluded.rects, updated_at = now(),

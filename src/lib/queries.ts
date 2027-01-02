@@ -38,6 +38,7 @@ const note = z.object({
   color,
   page: z.number().nullable(),
   rects: z.array(z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number() })).nullable(),
+  boxed: z.boolean(),
   step: z.number(),
   dueOn: z.string().nullable(),
   createdAt: instant,
@@ -45,7 +46,7 @@ const note = z.object({
 const mark = z.object({ page: z.number(), state: z.enum(["got_it", "look_again"]) });
 const libraryDoc = listed.extend({
   readAt: instant.nullable(),
-  lastNote: note.pick({ term: true, meaning: true, color: true, page: true, rects: true }).nullable(),
+  lastNote: note.pick({ term: true, meaning: true, color: true, page: true, rects: true, boxed: true }).nullable(),
 });
 
 // Ids come from the address bar, and Postgres errors on one that isn't a uuid.
@@ -72,7 +73,7 @@ export async function listLibrary(owner: string): Promise<LibraryDoc[]> {
         from notes n where n.document_id = d.id
       ) counted
       left join lateral (
-        select json_build_object('term', n.term, 'meaning', n.meaning, 'color', n.color, 'page', n.page, 'rects', n.rects) as note
+        select json_build_object('term', n.term, 'meaning', n.meaning, 'color', n.color, 'page', n.page, 'rects', n.rects, 'boxed', n.boxed) as note
         from notes n where n.document_id = d.id
         -- The page being read first, since its picture is what the note is shown beside.
         order by (n.page is not distinct from d.last_page) desc, n.created_at desc, n.id
@@ -100,7 +101,7 @@ export async function getStudy(owner: string, documentId: string): Promise<Study
       from subjects s join documents d on d.subject_id = s.id
       where d.id = ${documentId}`,
     sql`
-      select id, document_id as "documentId", term, meaning, color, page, rects, step, due_on::text as "dueOn", created_at as "createdAt"
+      select id, document_id as "documentId", term, meaning, color, page, rects, boxed, step, due_on::text as "dueOn", created_at as "createdAt"
       from notes where document_id = ${documentId}`,
     sql`select page, state from page_marks where document_id = ${documentId} order by page`,
     sql`select page, body from page_summaries where document_id = ${documentId} order by page`,

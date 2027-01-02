@@ -21,7 +21,7 @@ function fakeStorage() {
 
 const save = (id: string, term = id, documentId = "d1"): Extract<Change, { type: "saveNote" }> => ({
   type: "saveNote",
-  note: { id, documentId, term, meaning: "", color: "yellow", page: null, rects: null, createdAt: "2027-01-18T08:00:00.000Z" },
+  note: { id, documentId, term, meaning: "", color: "yellow", page: null, rects: null, createdAt: "2027-01-18T08:00:00.000Z", boxed: false },
 });
 const terms = (changes: Change[]) => changes.map((c) => (c.type === "saveNote" ? c.note.term : c.type));
 const tick = (ms = 0) => vi.advanceTimersByTimeAsync(ms);

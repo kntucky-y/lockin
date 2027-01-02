@@ -43,7 +43,7 @@ test("listLibrary returns every subject's documents, oldest first", async () => 
       readAt: null,
       noteCount: 1,
       toExplain: 1,
-      lastNote: { term: "made-up term", meaning: "", color: "yellow", page: null, rects: null },
+      lastNote: { term: "made-up term", meaning: "", color: "yellow", page: null, rects: null, boxed: false },
       marks: [
         { page: 1, state: "got_it", on: null },
         { page: 3, state: "look_again", on: "2027-01-02" },
@@ -67,7 +67,7 @@ test("listLibrary's last note is the newest on the page being read, or else the 
     await asOwner(a, (sql) => [sql`update documents set last_page = ${page} where id = ${ids.document}`]);
     return (await listLibrary(a))[0]?.lastNote;
   };
-  expect(await last(2)).toEqual({ term: "newer here", meaning: "", color: "pink", page: 2, rects: [{ x: 0, y: 0, w: 0.5, h: 0.1 }] });
+  expect(await last(2)).toEqual({ term: "newer here", meaning: "", color: "pink", page: 2, rects: [{ x: 0, y: 0, w: 0.5, h: 0.1 }], boxed: false });
   expect(await last(9)).toMatchObject({ term: "newest, elsewhere", page: 5 });
 });
 

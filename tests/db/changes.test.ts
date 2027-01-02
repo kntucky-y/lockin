@@ -39,6 +39,7 @@ const note = (over: Partial<NoteInput> = {}): NoteInput => ({
   page: null,
   rects: null,
   createdAt: "2027-01-01T08:00:00.000Z",
+  boxed: false,
   ...over,
 });
 const save = (value: NoteInput, restore?: { step: number; dueOn: string | null }): Change => ({ type: "saveNote", note: value, restore });
@@ -77,6 +78,17 @@ describe("saveNote", () => {
     expect(after).toMatchObject({ document_id: mine.document, term: "other word", meaning: "explained", color: "pink", page: 3, rects: next.rects, due_on: "2027-01-01" });
     expect(after?.created_at).toEqual(before?.created_at);
     expect(after?.updated_at).not.toEqual(before?.updated_at);
+  });
+
+  test("a box stays one when it is changed, even by a version from before boxes", async () => {
+    const box = note({ page: 2, rects: [{ x: 0.1, y: 0.2, w: 0.3, h: 0.4 }], boxed: true });
+    expect(await applyChange(a, save(box), "2027-01-01")).toBe("ok");
+    expect(await applyChange(a, save({ ...box, term: "Process states", boxed: false }), "2027-01-01")).toBe("ok");
+    expect((await getStudy(a, mine.document))?.notes.find((each) => each.id === box.id)).toMatchObject({ term: "Process states", boxed: true });
+    // Undoing a delete brings it back as it was.
+    await applyChange(a, { type: "deleteNote", id: box.id, documentId: mine.document }, "2027-01-01");
+    await applyChange(a, save(box, { step: 0, dueOn: null }), "2027-01-01");
+    expect((await getStudy(a, mine.document))?.notes.find((each) => each.id === box.id)).toMatchObject({ boxed: true });
   });
 
   test("another owner's note id, or one in another document, answers gone and changes nothing", async () => {

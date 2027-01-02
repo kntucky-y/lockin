@@ -32,8 +32,11 @@ const note = z
     page: page.nullable(),
     rects: z.array(z.object({ x: share, y: share, w: share, h: share })).min(1).max(MAX_RECTS).nullable(),
     createdAt: z.iso.datetime(),
+    // A change queued before boxes has none.
+    boxed: z.boolean().default(false),
   })
-  .refine((n) => (n.page === null) === (n.rects === null));
+  .refine((n) => (n.page === null) === (n.rects === null))
+  .refine((n) => !n.boxed || n.rects?.length === 1);
 
 // The browser may be in another time zone, never more than a day away.
 const today = day.refine((value) => Math.abs(Date.parse(value) - Date.parse(new Date().toISOString().slice(0, 10))) <= 86_400_000);

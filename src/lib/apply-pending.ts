@@ -21,6 +21,8 @@ export function applyPending(data: StudyData, changes: Change[]): StudyData {
       const saved = notes.get(change.note.id);
       notes.set(change.note.id, {
         ...change.note,
+        // As the server does. One queued before boxes doesn't say.
+        boxed: saved?.boxed ?? change.note.boxed ?? false,
         createdAt: saved?.createdAt ?? change.note.createdAt,
         step: change.restore?.step ?? saved?.step ?? 0,
         dueOn: change.restore ? change.restore.dueOn : (saved?.dueOn ?? null),

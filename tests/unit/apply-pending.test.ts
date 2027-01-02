@@ -4,7 +4,7 @@ import type { Change, NoteInput } from "@/lib/schemas";
 import type { Note, StudyData } from "@/lib/types";
 
 const input = (id: string, over: Partial<NoteInput> = {}): NoteInput => ({
-  id, documentId: "d1", term: id, meaning: "", color: "yellow", page: null, rects: null, createdAt: "2027-01-10T00:00:00.000Z", ...over,
+  id, documentId: "d1", term: id, meaning: "", color: "yellow", page: null, rects: null, createdAt: "2027-01-10T00:00:00.000Z", boxed: false, ...over,
 });
 const saved = (id: string, over: Partial<Note> = {}): Note => ({ ...input(id), step: 0, dueOn: null, ...over });
 const at = (page: number, y: number) => ({ page, rects: [{ x: 0.1, y, w: 0.2, h: 0.02 }] });
@@ -46,6 +46,15 @@ describe("applyPending", () => {
     ]);
     expect(out.notes.map((n) => n.id)).toEqual(["p2", "word"]);
     expect(out.marks).toEqual([{ page: 1, state: "look_again" }]);
+  });
+
+  it("keeps a box a box when a change from before boxes is waiting, and takes that one as a highlight when it is new", () => {
+    const old: Partial<NoteInput> = input("figure", at(1, 0.2));
+    delete old.boxed;
+    const boxed = { ...data, notes: [saved("figure", { ...at(1, 0.2), boxed: true })] };
+    expect(applyPending(boxed, [save(old as NoteInput)]).notes[0]).toMatchObject({ boxed: true });
+    expect(applyPending({ ...data, notes: [] }, [save(old as NoteInput)]).notes[0]).toMatchObject({ boxed: false });
+    expect(applyPending({ ...data, notes: [] }, [save(input("figure", { ...at(1, 0.2), boxed: true }))]).notes[0]).toMatchObject({ boxed: true });
   });
 
   it("puts waiting summaries in page order, and takes a blank one away", () => {
