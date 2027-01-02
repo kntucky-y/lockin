@@ -1,7 +1,7 @@
 # Lockin library and study tools design
 
 Date: 2 January 2027
-Status: the look is approved by Kent. This document and its plan wait for Kent's OK. Nothing is built yet.
+Status: approved by Kent and built, in two releases. The second adds page summaries, boxes and the study sheet.
 Screens: `docs/library.html` is the approved drawing. It adds to `2027-01-01-lockin-design.md`, which still holds
 for everything not changed here.
 
