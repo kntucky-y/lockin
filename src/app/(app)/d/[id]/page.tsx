@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { cache } from "react";
+import { Gone } from "@/components/gone";
 import { LibraryFrame } from "@/components/library/frame";
 import { Study } from "@/components/study/study";
 import { Tour } from "@/components/tour";
@@ -29,13 +29,7 @@ export default async function Document({ params }: PageProps<"/d/[id]">) {
           {data.doc.isPdf && <Tour owner={viewer.id} part="reading" days={days.length} />}
         </>
       ) : (
-        // The same for one that was never this person's, so nothing is said about it.
-        <div className="grid animate-row justify-items-center gap-2 py-12 text-center">
-          <h1 className="text-[22px] leading-snug font-semibold">This document was deleted.</h1>
-          <Link href="/" className="inline-flex min-h-11 items-center font-semibold underline underline-offset-2">
-            Go to your Library
-          </Link>
-        </div>
+        <Gone />
       )}
     </LibraryFrame>
   );
