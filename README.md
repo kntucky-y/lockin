@@ -13,34 +13,62 @@
 
 Reading, explaining and reviewing usually happen in different places, and it's hard to tell how much of a PDF is still unread. Lockin keeps the PDF and your notes side by side, and keeps track of every page.
 
+It works on a laptop or a phone, in light and dark, and by keyboard alone. There is no AI in it, and your files and notes are never sent to an AI service.
+
+**Live site:** [lockin-notebook.vercel.app](https://lockin-notebook.vercel.app). Only email addresses on the owner's list can sign in, so the pictures here show what's inside. They use made-up notes.
+
+## What it does
+
+### Read and explain
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/box-dark.png">
+  <img src="docs/screenshots/box-light.png" alt="A box drawn around a chart in the PDF, with its explanation and a summary of the page in the notes" width="100%">
+</picture>
+
 - **Highlight and explain.** Select text in the PDF, pick a color, and write what it means to you. A single English word can bring up its dictionary meaning.
 - **Box a diagram.** Draw a box around a figure, or any part of a page, and explain it like a highlight. It works on scanned pages too.
 - **Sum up each page.** Write what a page says in your own words, in a field that follows the page you're reading.
 - **Mark every page.** Press `G` for "Got it" or `L` for "Look again". The strip above the PDF shows what's left.
 - **Type keywords in class.** With no PDF, type a word and press Enter, then explain it later.
-- **Keep every note.** Changes save as you type. If the connection drops, they wait in the browser and are sent when it's back.
-- **Flick through your subjects.** Each one is a notebook on a shelf, with its own icon and color. Under it, every document shows its page and what's left.
-- **Know what to do today.** Set an exam date, and Lockin works out how many pages to read each day. One button takes you back to the page where you stopped.
-- **Test yourself.** Hide the meanings you wrote, try to remember each one, then show it.
-- **Take it on paper.** A study sheet puts your summaries, highlights and diagrams on one page, ready to print or save as a PDF.
-- **Lock in.** Study for 15, 25 or 50 minutes with only your pages and notes on screen, then see what you finished.
-- **Find it again.** Search all your notes and summaries.
-- **See your streak.** A small flame lights up for each day you study.
-- **Get shown around.** A short tour explains each screen the first time you open it, and plays again from your profile.
 
-It works on a laptop or a phone, in light and dark, and by keyboard alone. There is no AI in it, and your files and notes are never sent to an AI service.
+### Plan your studying
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/library-dark.png">
+  <img src="docs/screenshots/library.png" alt="The library, with the page to go on from, the days until the exam, and subjects as notebooks on a shelf" width="100%">
+</picture>
+
+- **Know what to do today.** Set an exam date, and Lockin works out how many pages to read each day. One button takes you back to the page where you stopped.
+- **Flick through your subjects.** Each one is a notebook on a shelf, with its own icon and color. Under it, every document shows its page and what's left.
+- **Lock in.** Study for 15, 25 or 50 minutes with only your pages and notes on screen, then see what you finished.
+- **See your streak.** A small flame lights up for each day you study.
+
+### Review
 
 <table>
   <tr>
-    <td width="56%"><img src="docs/screenshots/library.png" alt="The library, with subjects as notebooks on a shelf, the page to go on from today, and each document's progress"></td>
-    <td width="22%"><img src="docs/screenshots/phone-pdf.png" alt="The PDF on a phone, with Look again and Got it under the page"></td>
-    <td width="22%"><img src="docs/screenshots/phone-notes.png" alt="The notes for the same PDF on a phone"></td>
+    <td width="50%"><img src="docs/screenshots/hide-meanings.png" alt="The notes with every meaning hidden behind a Show meaning button"></td>
+    <td width="50%"><img src="docs/screenshots/study-sheet.png" alt="A study sheet with page summaries, highlights and a boxed chart, ready to print"></td>
   </tr>
 </table>
 
-The pictures use made-up notes.
+- **Test yourself.** Hide the meanings you wrote, try to remember each one, then show it.
+- **Take it on paper.** A study sheet puts your summaries, highlights and diagrams on one page, ready to print or save as a PDF.
+- **Find it again.** Search all your notes and summaries.
 
-**Status:** reading and note-taking work. Review cards and highlighting scanned pages are planned. Only email addresses on the owner's list can sign in, so the live site isn't open to everyone.
+### On a phone
+
+<div align="center">
+  <img src="docs/screenshots/phone-pdf.png" alt="The PDF on a phone, with Look again and Got it under the page" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/phone-notes.png" alt="The notes for the same PDF on a phone" width="260">
+</div>
+
+- **Keep every note.** Changes save as you type. If the connection drops, they wait in the browser and are sent when it's back.
+- **Get shown around.** A short tour explains each screen the first time you open it, and plays again from your profile.
+
+**Status:** everything above is built. Review cards and highlighting scanned pages are planned.
 
 ## Built with
 
