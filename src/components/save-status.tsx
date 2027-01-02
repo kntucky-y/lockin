@@ -12,7 +12,12 @@ import type { Change } from "@/lib/schemas";
 import { problemOf, useAutosave } from "@/lib/use-autosave";
 
 const textOf = (changes: Change[]) =>
-  changes.flatMap((change) => (change.type === "saveNote" ? [[change.note.term, change.note.meaning].filter(Boolean).join("\n")] : [])).join("\n\n");
+  changes
+    .flatMap((change) => {
+      if (change.type === "saveNote") return [[change.note.term, change.note.meaning].filter(Boolean).join("\n")];
+      return change.type === "saveSummary" && change.body.trim() ? [`Page ${change.page}\n${change.body}`] : [];
+    })
+    .join("\n\n");
 
 // One line of fixed height, placed by the header, so new words never move the page.
 // A loading screen has no owner and shows what the last page did.

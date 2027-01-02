@@ -62,6 +62,20 @@ async function apply(owner: string, change: Change, today: string): Promise<"ok"
     return elsewhere.length > 0 ? "gone" : "ok";
   }
 
+  if (change.type === "saveSummary") {
+    const { documentId, page, body } = change;
+    if (body.trim() === "") {
+      await asOwner(owner, (sql) => [sql`delete from page_summaries where document_id = ${documentId} and page = ${page}`]);
+      return "ok";
+    }
+    return write(owner, documentId, page, today, (sql) => sql`
+      insert into page_summaries (owner, document_id, page, body)
+      select ${owner}, ${documentId}::uuid, ${page}::int, ${body}
+      where exists (${hasPage(sql, documentId, page)})
+      on conflict (document_id, page) do update set body = excluded.body
+      returning page`);
+  }
+
   const { documentId, page, state } = change;
   if (state === null) {
     await asOwner(owner, (sql) => [sql`delete from page_marks where document_id = ${documentId} and page = ${page}`]);

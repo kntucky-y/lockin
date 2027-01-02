@@ -91,6 +91,7 @@ test("getStudy orders highlights by page then position, then keywords as typed",
   expect(study?.subject.id).toBe(ids.subject);
   expect(study?.doc.id).toBe(ids.document);
   expect(study?.marks).toEqual([{ page: 1, state: "got_it" }]);
+  expect(study?.summaries).toEqual([{ page: 1, body: "made-up summary" }]);
 });
 
 test("getStudy is null for another owner's document or a made-up address", async () => {

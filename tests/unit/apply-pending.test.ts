@@ -13,6 +13,7 @@ const data: StudyData = {
   subject: { id: "s", name: "Bio", color: { hue: 247, strength: 30 }, icon: "book-open", examOn: null },
   notes: [saved("low", at(1, 0.8)), saved("p2", at(2, 0.1)), saved("word", { meaning: "old", step: 2, dueOn: "2027-01-20" })],
   marks: [{ page: 2, state: "got_it" }],
+  summaries: [{ page: 2, body: "old words" }],
 };
 const save = (note: NoteInput, restore?: { step: number; dueOn: string | null }): Change => ({ type: "saveNote", note, restore });
 
@@ -47,9 +48,21 @@ describe("applyPending", () => {
     expect(out.marks).toEqual([{ page: 1, state: "look_again" }]);
   });
 
+  it("puts waiting summaries in page order, and takes a blank one away", () => {
+    const words = (page: number, body: string): Change => ({ type: "saveSummary", documentId: "d1", page, body });
+    expect(applyPending(data, [words(3, "last"), words(1, "first"), words(2, "new words")]).summaries).toEqual([
+      { page: 1, body: "first" },
+      { page: 2, body: "new words" },
+      { page: 3, body: "last" },
+    ]);
+    const out = applyPending(data, [words(2, " \n")]);
+    expect(out.summaries).toEqual([]);
+    expect(out.marks).toEqual(data.marks);
+  });
+
   it("ignores other documents and never changes its input", () => {
     const before = structuredClone(data);
-    const out = applyPending(data, [save(input("x", { documentId: "d2" })), { type: "markPage", documentId: "d2", page: 2, state: null }]);
+    const out = applyPending(data, [save(input("x", { documentId: "d2" })), { type: "markPage", documentId: "d2", page: 2, state: null }, { type: "saveSummary", documentId: "d2", page: 2, body: "" }]);
     applyPending(data, [save(input("new"))]);
     expect(out).toEqual(data);
     expect(data).toEqual(before);

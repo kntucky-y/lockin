@@ -19,6 +19,8 @@ describe("requestSchema", () => {
     expect(ok({ type: "deleteNote", id, documentId: id })).toBe(true);
     expect(ok({ type: "markPage", documentId: id, page: 5000, state: null })).toBe(true);
     expect(ok({ type: "markPage", documentId: id, page: 1, state: "got_it" })).toBe(true);
+    expect(ok({ type: "saveSummary", documentId: id, page: 1, body: "s".repeat(500) })).toBe(true);
+    expect(ok({ type: "saveSummary", documentId: id, page: 1, body: "" })).toBe(true);
   });
 
   it.each([
@@ -38,6 +40,9 @@ describe("requestSchema", () => {
     ["bad createdAt", save({ createdAt: "yesterday" })],
     ["step 5", { ...save(), restore: { step: 5, dueOn: null } }],
     ["fractional page", { type: "markPage", documentId: id, page: 1.5, state: null }],
+    ["long summary", { type: "saveSummary", documentId: id, page: 1, body: "s".repeat(501) }],
+    ["NUL in summary", { type: "saveSummary", documentId: id, page: 1, body: "a\u0000b" }],
+    ["summary of no page", { type: "saveSummary", documentId: id, page: null, body: "a" }],
     ["unknown type", { type: "dropTable", id }],
   ])("refuses %s", (_name, change) => expect(ok(change)).toBe(false));
 

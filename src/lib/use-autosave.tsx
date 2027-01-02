@@ -41,8 +41,12 @@ export function problemOf({ kind, refused }: SaveStatus): string {
   return kind === "retrying" ? "Not saved yet. Retrying" : "";
 }
 
-// As the server counts it: an undo or a cleared mark isn't new work.
-const isStudy = (change: Change) => (change.type === "saveNote" ? !change.restore : change.type === "markPage" && change.state !== null);
+// As the server counts it: an undo, a cleared mark or a cleared summary isn't new work.
+function isStudy(change: Change) {
+  if (change.type === "saveNote") return !change.restore;
+  if (change.type === "saveSummary") return change.body.trim() !== "";
+  return change.type === "markPage" && change.state !== null;
+}
 
 type Autosave = {
   /** `owner` is the person whose page made the change, which need not be who the tab is on now. */

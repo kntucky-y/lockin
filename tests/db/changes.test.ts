@@ -231,6 +231,33 @@ describe("markPage", () => {
   });
 });
 
+describe("saveSummary", () => {
+  const words = (page: number, body: string, documentId = mine.document): Change => ({ type: "saveSummary", documentId, page, body });
+  const summaries = async (owner = a, documentId = mine.document) => (await getStudy(owner, documentId))?.summaries;
+
+  test("writes, replaces and, once blank, deletes the words for a page", async () => {
+    expect(await applyChange(a, words(3, "Queues"), "2027-01-01")).toBe("ok");
+    expect(await applyChange(a, words(3, "Three queues"), "2027-01-01")).toBe("ok");
+    expect(await summaries()).toEqual([{ page: 1, body: "made-up summary" }, { page: 3, body: "Three queues" }]);
+    expect(await applyChange(a, words(3, " \n "), "2027-01-01")).toBe("ok");
+    expect(await applyChange(a, words(3, ""), "2027-01-01")).toBe("ok");
+    expect(await summaries()).toEqual([{ page: 1, body: "made-up summary" }]);
+  });
+
+  test("a document that isn't the owner's is gone and untouched", async () => {
+    expect(await applyChange(a, words(1, "mine now", theirs.document), "2027-01-01")).toBe("gone");
+    expect(await applyChange(a, words(2, "mine now", randomUUID()), "2027-01-01")).toBe("gone");
+    expect(await applyChange(a, words(1, "", theirs.document), "2027-01-01")).toBe("ok");
+    expect(await summaries(b, theirs.document)).toEqual([{ page: 1, body: "made-up summary" }]);
+  });
+
+  test("refuses a page past the page count", async () => {
+    const documentId = await secondDocument(3);
+    expect(await applyChange(a, words(3, "The end", documentId), "2027-01-01")).toBe("ok");
+    await expect(applyChange(a, words(4, "Past it", documentId), "2027-01-01")).rejects.toMatchObject({ code: "23514" });
+  });
+});
+
 describe("study days", () => {
   // The owner and the day are the key, so a day can't be there twice.
   async function days(owner = a) {
@@ -246,6 +273,13 @@ describe("study days", () => {
     expect(await applyChange(a, save(note()), "2027-01-02")).toBe("ok");
     expect(await days()).toEqual(["2027-01-01", "2027-01-02"]);
     expect(await days(b)).toEqual([]);
+  });
+
+  test("a written summary adds today, and a cleared one doesn't", async () => {
+    await applyChange(a, { type: "saveSummary", documentId: mine.document, page: 1, body: "" }, "2027-01-01");
+    expect(await days()).toEqual([]);
+    await applyChange(a, { type: "saveSummary", documentId: mine.document, page: 1, body: "Queues" }, "2027-01-02");
+    expect(await days()).toEqual(["2027-01-02"]);
   });
 
   test("the day is written in the change's own transaction", async () => {

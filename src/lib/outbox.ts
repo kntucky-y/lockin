@@ -30,6 +30,7 @@ const documentOf = (change: Change) => (change.type === "saveNote" ? change.note
 
 function targetOf(change: Change) {
   if (change.type === "markPage") return `page:${change.documentId}:${change.page}`;
+  if (change.type === "saveSummary") return `summary:${change.documentId}:${change.page}`;
   return `note:${change.type === "saveNote" ? change.note.id : change.id}`;
 }
 
@@ -41,7 +42,7 @@ function parse(key: string, raw: string): Entry | null {
         ? [change.note.id, change.note.documentId]
         : change.type === "deleteNote"
           ? [change.id, change.documentId]
-          : change.type === "markPage" && typeof change.page === "number"
+          : (change.type === "markPage" || (change.type === "saveSummary" && typeof change.body === "string")) && typeof change.page === "number"
             ? [change.documentId]
             : [null];
     return strings.every((value) => typeof value === "string") ? { key, raw, change, refused: refused === true } : null;

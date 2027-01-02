@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_FILE_BYTES, MAX_MEANING, MAX_QUERY, MAX_RECTS, MAX_TERM } from "@/lib/limits";
+import { MAX_FILE_BYTES, MAX_MEANING, MAX_QUERY, MAX_RECTS, MAX_SUMMARY, MAX_TERM } from "@/lib/limits";
 import { SUBJECT_ICONS } from "@/lib/subject-icons";
 import type { MarkState, Note } from "@/lib/types";
 
@@ -7,7 +7,9 @@ export type NoteInput = Omit<Note, "step" | "dueOn">;
 export type Change =
   | { type: "saveNote"; note: NoteInput; restore?: { step: number; dueOn: string | null } }
   | { type: "deleteNote"; id: string; documentId: string }
-  | { type: "markPage"; documentId: string; page: number; state: MarkState | null };
+  | { type: "markPage"; documentId: string; page: number; state: MarkState | null }
+  // A blank one is deleted.
+  | { type: "saveSummary"; documentId: string; page: number; body: string };
 
 // Lower case, as Postgres writes it back: a file is found by its exact name.
 const id = z.uuid().toLowerCase();
@@ -46,6 +48,7 @@ export const requestSchema: z.ZodType<{ owner: string; change: Change; today: st
     }),
     z.object({ type: z.literal("deleteNote"), id, documentId: id }),
     z.object({ type: z.literal("markPage"), documentId: id, page, state: z.enum(["got_it", "look_again"]).nullable() }),
+    z.object({ type: z.literal("saveSummary"), documentId: id, page, body: text(MAX_SUMMARY) }),
   ]),
   today,
 });

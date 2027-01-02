@@ -90,7 +90,7 @@ export async function listLibrary(owner: string): Promise<LibraryDoc[]> {
 
 export async function getStudy(owner: string, documentId: string): Promise<StudyData | null> {
   if (!isId(documentId)) return null;
-  const [docs, subjects, notes, marks] = await asOwner(owner, (sql) => [
+  const [docs, subjects, notes, marks, summaries] = await asOwner(owner, (sql) => [
     sql`
       select id, subject_id as "subjectId", title, file_path is not null as "isPdf", page_count as "pageCount",
         file_size as "fileSize", ready, last_page as "lastPage", created_at as "createdAt"
@@ -103,11 +103,18 @@ export async function getStudy(owner: string, documentId: string): Promise<Study
       select id, document_id as "documentId", term, meaning, color, page, rects, step, due_on::text as "dueOn", created_at as "createdAt"
       from notes where document_id = ${documentId}`,
     sql`select page, state from page_marks where document_id = ${documentId} order by page`,
+    sql`select page, body from page_summaries where document_id = ${documentId} order by page`,
   ]);
   const [found] = z.array(doc).parse(docs);
   const [parent] = z.array(subject).parse(subjects);
   if (!found || !parent) return null;
-  return { doc: found, subject: parent, notes: z.array(note).parse(notes).sort(compareNotes), marks: z.array(mark).parse(marks) };
+  return {
+    doc: found,
+    subject: parent,
+    notes: z.array(note).parse(notes).sort(compareNotes),
+    marks: z.array(mark).parse(marks),
+    summaries: z.array(z.object({ page: z.number(), body: z.string() })).parse(summaries),
+  };
 }
 
 // shortcut: every day goes to the browser, a few hundred short strings a year. Count in SQL if that grows.

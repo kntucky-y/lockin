@@ -14,6 +14,7 @@ export function compareNotes(a: Note, b: Note): number {
 export function applyPending(data: StudyData, changes: Change[]): StudyData {
   const notes = new Map(data.notes.map((note) => [note.id, note]));
   const marks = new Map(data.marks.map((mark) => [mark.page, mark.state]));
+  const summaries = new Map(data.summaries.map((summary) => [summary.page, summary.body]));
   for (const change of changes) {
     if ((change.type === "saveNote" ? change.note.documentId : change.documentId) !== data.doc.id) continue;
     if (change.type === "saveNote") {
@@ -26,6 +27,9 @@ export function applyPending(data: StudyData, changes: Change[]): StudyData {
       });
     } else if (change.type === "deleteNote") {
       notes.delete(change.id);
+    } else if (change.type === "saveSummary") {
+      if (change.body.trim()) summaries.set(change.page, change.body);
+      else summaries.delete(change.page);
     } else if (change.state) {
       marks.set(change.page, change.state);
     } else {
@@ -36,5 +40,6 @@ export function applyPending(data: StudyData, changes: Change[]): StudyData {
     ...data,
     notes: [...notes.values()].sort(compareNotes),
     marks: [...marks].sort(([a], [b]) => a - b).map(([page, state]) => ({ page, state })),
+    summaries: [...summaries].sort(([a], [b]) => a - b).map(([page, body]) => ({ page, body })),
   };
 }

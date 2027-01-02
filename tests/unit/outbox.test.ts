@@ -468,6 +468,19 @@ describe("createOutbox", () => {
     ]);
   });
 
+  it("keeps only the newest words for a page's summary, apart from its mark, across a reload", async () => {
+    const t = setup("a", "retry");
+    const words = (page: number, body: string): Change => ({ type: "saveSummary", documentId: "d1", page, body });
+    t.outbox.push(words(1, "Short jobs"), 600);
+    t.outbox.push({ type: "markPage", documentId: "d1", page: 1, state: "got_it" }, 600);
+    t.outbox.push(words(2, "Queues"), 600);
+    t.outbox.push(words(1, "Short jobs first"), 600);
+    const kept = [{ type: "markPage", documentId: "d1", page: 1, state: "got_it" }, words(2, "Queues"), words(1, "Short jobs first")];
+    expect(t.outbox.pending("d1")).toEqual(kept);
+    t.outbox.stop();
+    expect(setup("a", "retry").outbox.pending("d1")).toEqual(kept);
+  });
+
   it("filters and drops by document", () => {
     const t = setup();
     t.outbox.push(save("n1", "one", "d1"), 600);
