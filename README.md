@@ -17,7 +17,11 @@ Reading, explaining and reviewing usually happen in different places, and it's h
 - **Mark every page.** Press `G` for "Got it" or `L` for "Look again". The strip above the PDF shows what's left.
 - **Type keywords in class.** With no PDF, type a word and press Enter, then explain it later.
 - **Keep every note.** Changes save as you type. If the connection drops, they wait in the browser and are sent when it's back.
-- **Find it again.** Search all your notes, and group them by subject in any color.
+- **Flick through your subjects.** Each one is a notebook on a shelf, with its own icon and color. Under it, every document shows its page and what's left.
+- **Know what to do today.** Set an exam date, and Lockin works out how many pages to read each day. One button takes you back to the page where you stopped.
+- **Test yourself.** Hide the meanings you wrote, try to remember each one, then show it.
+- **Lock in.** Study for 15, 25 or 50 minutes with only your pages and notes on screen, then see what you finished.
+- **Find it again.** Search all your notes.
 - **See your streak.** A small flame lights up for each day you study.
 - **Get shown around.** A short tour explains each screen the first time you open it, and plays again from your profile.
 
@@ -25,7 +29,7 @@ It works on a laptop or a phone, in light and dark, and by keyboard alone. There
 
 <table>
   <tr>
-    <td width="56%"><img src="docs/screenshots/library.png" alt="The library, with subjects on the left and a PDF's page progress on the right"></td>
+    <td width="56%"><img src="docs/screenshots/library.png" alt="The library, with subjects as notebooks on a shelf, the page to go on from today, and each document's progress"></td>
     <td width="22%"><img src="docs/screenshots/phone-pdf.png" alt="The PDF on a phone, with Look again and Got it under the page"></td>
     <td width="22%"><img src="docs/screenshots/phone-notes.png" alt="The notes for the same PDF on a phone"></td>
   </tr>
